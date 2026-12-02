@@ -224,7 +224,7 @@ namespace GundamGame.Story
             if(selectedSkill<0)
             {
                 previewText.text=battle.Target?$"TARGET LOCK // {battle.Target.displayName.ToUpperInvariant()}":"SELECT A TARGET";
-                inputHint.text="CHỌN KỸ NĂNG  /  1–4";
+                inputHint.text="SELECT SKILL  /  1–4";
                 return;
             }
             int cost=battle.Cost(selectedSkill);
@@ -232,12 +232,12 @@ namespace GundamGame.Story
             if(cost>battle.Burst)
             {
                 previewText.text=$"{battle.SkillName(selectedSkill).ToUpperInvariant()}   /   NEED {cost-battle.Burst} BURST";
-                inputHint.text="CHƯA ĐỦ BURST";
+                inputHint.text="NOT ENOUGH BURST";
                 return;
             }
             string forecast=DamageReadout(selectedSkill);
             previewText.text=$"{forecast}   |   {direction}";
-            inputHint.text=$"{battle.SkillName(selectedSkill).ToUpperInvariant()}  ·  CHẠM LẠI / SPACE";
+            inputHint.text=$"{battle.SkillName(selectedSkill).ToUpperInvariant()}  ·  TAP AGAIN / SPACE";
         }
 
         string DamageReadout(int slot)

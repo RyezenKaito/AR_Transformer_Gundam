@@ -22,8 +22,10 @@ namespace GundamLobby
         CampaignHud hud;
         GameObject previousSelection;
         int selectedStage;
-        bool transitioning;
+        bool transitioning, enteredAtChapters;
+        int closedAtFrame=-1;
         public Page CurrentPage { get; private set; }
+        public bool IsOpen => CurrentPage!=Page.Closed || transitioning || closedAtFrame==Time.frameCount;
         public StoryStage SelectedStage => selectedStage==0 ? stageOne : stageTwo;
 
         void Awake()
@@ -41,10 +43,21 @@ namespace GundamLobby
             StartCoroutine(ChangePage(Page.Modes,1));
         }
 
+        public void OpenChapters()
+        {
+            if(IsOpen)return;
+            if(EventSystem.current)previousSelection=EventSystem.current.currentSelectedGameObject;
+            enteredAtChapters=true;
+            selectedStage=0;
+            hud.FinishDrawerTransition(false);
+            hud.SetProgress(stageOne,stageTwo);
+            StartCoroutine(ChangePage(Page.Chapters,1));
+        }
+
         void Update()
         {
             if(CurrentPage==Page.Closed && !transitioning)return;
-            hud.SafeArea();
+            hud.RefreshWallet();hud.SafeArea();
             hud.TickRadar();
             if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)Back();
         }
@@ -55,7 +68,7 @@ namespace GundamLobby
             switch(CurrentPage)
             {
                 case Page.Modes: StartCoroutine(ChangePage(Page.Closed,-1)); break;
-                case Page.Chapters: StartCoroutine(ChangePage(Page.Modes,-1)); break;
+                case Page.Chapters: StartCoroutine(ChangePage(enteredAtChapters?Page.Closed:Page.Modes,-1)); break;
                 case Page.Stages: StartCoroutine(ChangeDrawer(false)); break;
             }
         }
@@ -88,14 +101,14 @@ namespace GundamLobby
             if(CurrentPage!=Page.Stages || transitioning)return;
             if(!GameSessionManager.EquippedGundam)
             {
-                hud.ShowDeployError("Không tìm thấy dữ liệu Gundam đang trang bị.");
+                hud.ShowDeployError("Equipped Gundam data is unavailable.");
                 return;
             }
             var stage=SelectedStage;
             int scene=SceneUtility.GetBuildIndexByScenePath(stage.scenePath);
             if(scene<0)
             {
-                hud.ShowDeployError("Scene chưa được bật trong Build Settings.");
+                hud.ShowDeployError("Scene is not enabled in Build Settings.");
                 return;
             }
             hud.ShowLoading(stage.locationName);
@@ -152,6 +165,8 @@ namespace GundamLobby
             transitioning=false;
             if(page==Page.Closed)
             {
+                closedAtFrame=Time.frameCount;
+                enteredAtChapters=false;
                 if(EventSystem.current)EventSystem.current.SetSelectedGameObject(previousSelection);
             }
             else if(page!=Page.Loading)

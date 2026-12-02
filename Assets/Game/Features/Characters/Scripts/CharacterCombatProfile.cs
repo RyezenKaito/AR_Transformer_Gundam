@@ -31,12 +31,13 @@ namespace GundamGame.CombatDemo
         public void ApplyStats(DemoFighter fighter)
         {
             fighter.displayName=displayName;
-            fighter.maxHealth=maxHealth;
-            fighter.maxArmor=maxArmor;
-            fighter.attack=attack;
-            fighter.defense=defense;
-            fighter.speed=speed;
-            fighter.breakDamage=breakDamage;
+            var id=this==PlayerSelectionData.Load("StrikeRouge")?"StrikeRouge":"Unicorn";
+            fighter.maxHealth=GundamLobby.PlayerProgress.Scaled(id,maxHealth,"hp");
+            fighter.maxArmor=GundamLobby.PlayerProgress.Scaled(id,maxArmor,"armor");
+            fighter.attack=GundamLobby.PlayerProgress.Scaled(id,attack,"attack");
+            fighter.defense=GundamLobby.PlayerProgress.Scaled(id,defense,"defense");
+            fighter.speed=GundamLobby.PlayerProgress.Scaled(id,speed,"speed");
+            fighter.breakDamage=GundamLobby.PlayerProgress.Scaled(id,breakDamage,"break");
         }
     }
 }

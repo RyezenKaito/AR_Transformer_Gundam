@@ -79,13 +79,13 @@ namespace GundamLobby.Editor
         static void Header(Transform root)
         {
             Shape("Top bar", root, 0, 0, 1920, 60, bg, Color.clear); Shape("Title plate", root, 0, 0, 464, 59, panel, line, LobbyShape.Geometry.Panel); Shape("Header cyan rule", root, 0, 59, 1920, 1, line, Color.clear);
-            Label("Title", "SWITCH GUNDAM", root, 38, 0, 420, 59, 28, white);
+            Label("Title", "SWITCH BREAK STRIKER", root, 38, 0, 420, 59, 28, white);
             string[] values = { "1,960", "17,020", "0", "925" }; Color[] colors = { Hex("3E9E79"), Hex("C9A846"), Hex("C9A846"), cyan };
             for (int i = 0; i < values.Length; i++) { float x = 1340 + i * 140; Shape("Resource icon " + i, root, x, 19, 22, 22, colors[i] * .6f, colors[i], LobbyShape.Geometry.Hexagon); Label("Resource amount " + i, values[i], root, x + 30, 0, 106, 60, 24, white); }
         }
         static void Roster(Transform root)
         {
-            Label("Roster title", "GUNDAM ROSTER", root, 24, 85, 280, 26, 20, muted); controller.counterLabel = Label("Roster counter", "02/02", root, 366, 85, 100, 26, 20, cyan, TextAlignmentOptions.Right);
+            Label("Roster title", "STRIKER ROSTER", root, 24, 85, 280, 26, 20, muted); controller.counterLabel = Label("Roster counter", "02 / 10", root, 366, 85, 100, 26, 20, cyan, TextAlignmentOptions.Right);
             var area = Rect("Roster Scroll", root, 24, 126, 442, 852); var scroll = area.gameObject.AddComponent<ScrollRect>(); scroll.horizontal = false; scroll.vertical = true; scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 40;
             var viewport = Rect("Viewport", area, 0, 0, 442, 852); viewport.gameObject.AddComponent<RectMask2D>(); var hit = viewport.gameObject.AddComponent<Image>(); hit.color = Color.clear;
             var content = Rect("Roster cards", viewport, 0, 0, 442, 852); var layout = content.gameObject.AddComponent<VerticalLayoutGroup>(); layout.spacing = 8; layout.childControlHeight = false; layout.childControlWidth = true; layout.childForceExpandHeight = false; layout.childForceExpandWidth = true; var fitter = content.gameObject.AddComponent<ContentSizeFitter>(); fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize; scroll.viewport = viewport; scroll.content = content;
@@ -109,38 +109,18 @@ namespace GundamLobby.Editor
             controller.nameLabel = Label("Selected unit name", "UNICORN", root, 520, 122, 920, 58, 47, white);
             Label("Specification title", "UNIT SPECIFICATION", root, 1520, 93, 365, 25, 20, muted);
             controller.roleLabel = Label("Role and level", "BALANCED ATTACKER  /  Lv. 20", root, 1520, 144, 365, 42, 21, cyan);
-            var profile = GundamGame.CombatDemo.PlayerSelectionData.Load(GundamGame.CombatDemo.PlayerSelectionData.DefaultId);
-            var rows = GundamStatPresentation.Specification(profile);
-            var row = Rect("StrikerStatRow", null, 0, 0, 362, 29);
-            Label("Label", "Max HP", row, 0, 0, 154, 28, 19, muted);
-            Label("Value", "", row, 157, 0, 205, 28, 20, white, TextAlignmentOptions.Right);
-            Shape("Rule", row, 0, 28, 362, 1, line, Color.clear);
-            var prefab = PrefabUtility.SaveAsPrefabAsset(row.gameObject, Root + "/Prefabs/StrikerStatRow.prefab");
-            UnityEngine.Object.DestroyImmediate(row.gameObject);
-            controller.statValues = new TMP_Text[rows.Length];
-            int index = 0;
-            float y = 218;
-            foreach (var section in GundamStatPresentation.Sections)
+            string[] headings = { "CORE STATS", "OFFENSE", "SURVIVABILITY", "TURN ECONOMY" };
+            string[] names = { "Max HP", "Attack", "Defense", "Speed", "Crit Rate", "Crit DMG", "Break Effect", "Damage Type", "Effect Resistance", "Energy Regeneration", "Aggro", "Shield Capacity", "Max Energy", "Skill Cost", "Basic Attack Gain", "Ultimate Target" };
+            var row = Rect("StrikerStatRow", null, 0, 0, 362, 29); Label("Label", "Max HP", row, 0, 0, 226, 28, 20, muted); Label("Value", "18,240", row, 228, 0, 134, 28, 22, white, TextAlignmentOptions.Right); Shape("Rule", row, 0, 28, 362, 1, line, Color.clear);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(row.gameObject, Root + "/Prefabs/StrikerStatRow.prefab"); UnityEngine.Object.DestroyImmediate(row.gameObject); controller.statValues = new TMP_Text[16];
+            for (int g = 0; g < 4; g++)
             {
-                Label("Heading " + section.name, section.name, root, 1520, y, 362, 28, 19, cyan, TextAlignmentOptions.Center);
-                y += 37;
-                for (int j = 0; j < section.rows; j++, index++, y += 33)
-                {
-                    var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root);
-                    go.name = "Stat " + rows[index].label;
-                    go.GetComponent<RectTransform>().anchoredPosition = new Vector2(1520, -y);
-                    go.transform.Find("Label").GetComponent<TMP_Text>().text = rows[index].label;
-                    var value = go.transform.Find("Value").GetComponent<TMP_Text>();
-                    value.text = rows[index].value;
-                    value.enableAutoSizing = true;
-                    value.fontSizeMin = 13;
-                    value.fontSizeMax = 20;
-                    controller.statValues[index] = value;
-                }
-                y += 23;
+                float y = 222 + g * 164; Label("Heading " + headings[g], headings[g], root, 1520, y, 362, 28, 19, cyan, TextAlignmentOptions.Center);
+                for (int j = 0; j < 4; j++) { int index = g * 4 + j; var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root); go.name = "Stat " + names[index]; var r = go.GetComponent<RectTransform>(); r.anchoredPosition = new Vector2(1520, -(y + 34 + j * 29)); go.transform.Find("Label").GetComponent<TMP_Text>().text = names[index]; controller.statValues[index] = go.transform.Find("Value").GetComponent<TMP_Text>(); }
             }
-            controller.statusLabel = Label("Selection status", "ACTIVE GUNDAM", root, 520, 978, 700, 32, 22, cyan);
-            controller.confirmButton = Button("Confirm Striker", "EQUIP GUNDAM", root, 1520, 974, 362, 48, controller.ConfirmSelection, true);
+            Shape("Power panel", root, 1520, 912, 362, 52, panel, line); Label("Power label", "COMBAT POWER", root, 1536, 912, 205, 52, 21, muted); controller.powerLabel = Label("Power", "18,460", root, 1740, 912, 126, 52, 30, cyan, TextAlignmentOptions.Right);
+            controller.statusLabel = Label("Selection status", "ACTIVE STRIKER", root, 520, 978, 700, 32, 22, cyan);
+            controller.confirmButton = Button("Confirm Striker", "CONFIRM STRIKER", root, 1520, 974, 362, 48, controller.ConfirmSelection, true);
         }
         static void Footer(Transform root)
         {

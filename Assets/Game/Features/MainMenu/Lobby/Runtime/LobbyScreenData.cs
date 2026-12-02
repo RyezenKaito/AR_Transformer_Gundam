@@ -1,5 +1,4 @@
 using System;
-using GundamGame.CombatDemo;
 using UnityEngine;
 using TMPro;
 
@@ -12,9 +11,14 @@ namespace GundamLobby
         public string playerName = "AntAkA";
         public string playerTitle = "Sapphire Seahawk";
         public string[] currencyValues = { "1,960", "17,020", "0", "925" };
-        [Header("Gundam")]
+        [Header("Striker (grades: S A B C D E F)")]
         public string strikerName = "ALYSNES";
         public string strikerClass = "Medium Attacker";
+        public string[] abilities = { "Armor Purge", "Weapon Switch" };
+        public string[] defNames = { "Ballistic DEF", "Energy DEF", "Blast DEF", "Physical DEF" };
+        public string[] defGrades = { "C", "D", "B", "B" };
+        public string[] radarNames = { "Solo Combat", "Team Combat", "Support", "Handling", "Combat Range", "Air Combat", "Armor" };
+        public string[] radarGrades = { "B", "D", "E", "A", "D", "D", "B" };
         [Header("Matchmaking")]
         public string modeName = "OPERATION VERGE";
         public string modeSubtitle = "MATCHMAKING MODE";
@@ -29,19 +33,34 @@ namespace GundamLobby
         public TMP_Text playerTitleLabel;
         public TMP_Text strikerNameLabel;
         public TMP_Text strikerClassLabel;
-        [UnityEngine.Serialization.FormerlySerializedAs("abilitiesLabel")]
-        public TMP_Text gradeBadgeLabel;
+        public TMP_Text abilitiesLabel;
         public TMP_Text modeNameLabel;
         public TMP_Text modeSubtitleLabel;
         public TMP_Text strikeKeyLabel;
         public TMP_Text strikeTextLabel;
         public TMP_Text systemLabel;
         public TMP_Text[] currencyLabels;
+        public TMP_Text[] defNameLabels;
+        public TMP_Text[] defGradeLabels;
         public TMP_Text[] radarLabels;
         public LobbyShape radar;
 
         int lastSecond = -1;
 
+        public static float GradeValue(string grade)
+        {
+            if (string.IsNullOrEmpty(grade)) return .1f;
+            switch (grade.Trim().ToUpperInvariant()[0])
+            {
+                case 'S': return 1f;
+                case 'A': return 1f;
+                case 'B': return .8f;
+                case 'C': return .6f;
+                case 'D': return .4f;
+                case 'E': return .2f;
+                default: return .1f;
+            }
+        }
         static string At(string[] a, int i) { return a != null && i < a.Length ? a[i] : string.Empty; }
         static void Set(TMP_Text t, string s) { if (t) t.text = s; }
 
@@ -52,36 +71,30 @@ namespace GundamLobby
         {
             Set(playerNameLabel, playerName);
             Set(playerTitleLabel, playerTitle);
-            if (!Application.isPlaying)
-            {
-                Set(strikerNameLabel, strikerName);
-                Set(strikerClassLabel, strikerClass);
-            }
+            Set(strikerNameLabel, strikerName);
+            Set(strikerClassLabel, strikerClass);
+            if (abilitiesLabel) abilitiesLabel.text = abilities == null ? string.Empty : string.Join("   <color=#5d7686>|</color>   ", abilities);
             Set(modeNameLabel, modeName);
             Set(modeSubtitleLabel, modeSubtitle);
             Set(strikeKeyLabel, strikeKey);
             Set(strikeTextLabel, strikeText);
             for (int i = 0; currencyLabels != null && i < currencyLabels.Length; i++) Set(currencyLabels[i], At(currencyValues, i));
-            ApplyGundam(PlayerSelectionData.Load(Application.isPlaying ? PlayerSelectionData.EquippedId : PlayerSelectionData.DefaultId));
-            UpdateSystem(true);
-        }
-
-        public void ApplyGundam(CharacterCombatProfile profile)
-        {
-            if (!profile) return;
-            Set(gradeBadgeLabel, profile.gradeBadge);
-            var stats = GundamStatPresentation.CoreStats(profile);
-            var scores = new float[stats.Length];
-            for (int i = 0; i < stats.Length; i++)
+            for (int i = 0; defNameLabels != null && i < defNameLabels.Length; i++) Set(defNameLabels[i], At(defNames, i));
+            for (int i = 0; defGradeLabels != null && i < defGradeLabels.Length; i++) Set(defGradeLabels[i], At(defGrades, i));
+            for (int i = 0; radarLabels != null && i < radarLabels.Length; i++)
+                Set(radarLabels[i], At(radarNames, i) + " <size=118%><b><color=#f4f8fa>" + At(radarGrades, i) + "</color></b></size>");
+            if (radar)
             {
-                var stat = stats[i];
-                scores[i] = stat.score;
-                if (radarLabels != null && i < radarLabels.Length)
-                    Set(radarLabels[i], $"{stat.radarName} <b><color=#82DDF8>{GundamStatPresentation.Grade(stat.score)}</color></b>\n{stat.value:N0}");
+                int n = radarGrades != null ? radarGrades.Length : 0;
+                if (n >= 3)
+                {
+                    var v = new float[n];
+                    for (int i = 0; i < n; i++) v[i] = GradeValue(radarGrades[i]);
+                    radar.radarValues = v;
+                    radar.SetVerticesDirty();
+                }
             }
-            if (!radar) return;
-            radar.radarValues = scores;
-            radar.SetVerticesDirty();
+            UpdateSystem(true);
         }
 
         void UpdateSystem(bool force)

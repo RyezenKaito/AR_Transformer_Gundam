@@ -149,7 +149,7 @@ namespace GundamGame.Unicorn
             combatCues=Array.Empty<AnimationEvent>();nextCombatCue=0;BuffTurns=0;
             DamageEvents=0;SkillCompletions=0;manualPause=false;
             ResetVisual();
-            Notice="RX-0 // HỆ THỐNG SẴN SÀNG";
+            Notice="RX-0 // SYSTEM READY";
             State=deploy?Phase.Deploying:Phase.Select;
             if (!deploy) Advance();
             UpdateCamera();
@@ -211,7 +211,7 @@ namespace GundamGame.Unicorn
             if (!CanDefend) return false;
             var remaining=DefenseRemaining;
             if(remaining>(parry?ParryWindow:DodgeWindow) || remaining<0)
-            { defense=1;Notice="SAI THỜI ĐIỂM";ReactionResolved?.Invoke(BattleReactionResult.Hit);return false; }
+            { defense=1;Notice="MISSED TIMING";ReactionResolved?.Invoke(BattleReactionResult.Hit);return false; }
             if(parry){defense=2;Notice="PARRY // I-FIELD";BeginReaction("Parry",.57f);}
             else
             {
@@ -548,13 +548,13 @@ namespace GundamGame.Unicorn
         void Advance()
         {
             clock=0;cueMask=0;defense=0;
-            if(!player.IsAlive){State=Phase.Defeat;Notice="RX-0 // HẠ GỤC";return;}
-            if(!enemies.Any(e=>e.IsAlive)){State=Phase.Victory;Notice="NHIỆM VỤ HOÀN THÀNH";return;}
+            if(!player.IsAlive){State=Phase.Defeat;Notice="RX-0 // TARGET DOWN";return;}
+            if(!enemies.Any(e=>e.IsAlive)){State=Phase.Victory;Notice="MISSION COMPLETE";return;}
             if(!enemies[TargetIndex].IsAlive)TargetIndex=Array.FindIndex(enemies,e=>e.IsAlive);
             acting=turns.TakeNext();
             enemyBrain=acting==player?null:acting.GetComponent<EnemyBrain>();
             State=acting==player?Phase.Select:Phase.Windup;
-            Notice=acting==player?"CHỌN MỤC TIÊU VÀ KỸ NĂNG":acting.displayName+" // CHUẨN BỊ TẤN CÔNG";
+            Notice=acting==player?"SELECT TARGET AND SKILL":acting.displayName+" // PREPARING ATTACK";
             if(State==Phase.Windup)
             {
                 if(enemyBrain)
@@ -588,8 +588,8 @@ namespace GundamGame.Unicorn
                 player.visual.localRotation=visualRotation;
                 BeginReaction("Defeat",1);
             }
-            Notice=defense==3?"NÉ THÀNH CÔNG":
-                defense==2?(hp==0?"PARRY // CHẶN HOÀN TOÀN":"PARRY // −"+hp+" HP"):"RX-0  /  −"+hp+" HP";
+            Notice=defense==3?"DODGE SUCCESS":
+                defense==2?(hp==0?"PARRY // PERFECT BLOCK":"PARRY // −"+hp+" HP"):"RX-0  /  −"+hp+" HP";
             clock=0;State=Phase.EnemyRecovery;
         }
 

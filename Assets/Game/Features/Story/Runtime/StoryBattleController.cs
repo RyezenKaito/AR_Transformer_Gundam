@@ -27,6 +27,8 @@ namespace GundamGame.Story
         [SerializeField] Button primaryButton, lobbyButton, retryButton, resumeButton;
 
         bool resultShown, changingScene;
+        readonly System.Collections.Generic.List<EnemyProfile> runtimeEnemyProfiles=new();
+        readonly string rewardRunId=Guid.NewGuid().ToString("N");
         string primaryDestination;
         public CharacterBattlePackage ActivePackage { get; private set; }
         bool paused;
@@ -40,20 +42,20 @@ namespace GundamGame.Story
 
             if (!stage || !stage.battlefieldPrefab || !ValidFormation())
             {
-                ShowResult("Không thể mở trận", "Thiếu map hoặc dữ liệu đội hình.");
+                ShowResult("Unable to start battle", "Battlefield or formation data is missing.");
                 yield break;
             }
 
             stageLabel.text = stage.stageId + "  /  " + stage.locationName;
             stageLabel.transform.parent.gameObject.SetActive(false);
-            ShowResult("Đang tải", stage.locationName, showLobby: false);
+            ShowResult("Loading", stage.locationName, showLobby: false);
             if (!battlefield) battlefield = Instantiate(stage.battlefieldPrefab, transform);
 
             var request = GameSessionManager.LoadEquippedGundamAsync();
             yield return request;
             if (request.asset is not CharacterCombatProfile profile || !profile.combatPrefab)
             {
-                ShowResult("Không thể mở trận", "Không tìm thấy gói dữ liệu Gundam.");
+                ShowResult("Unable to start battle", "Gundam combat package was not found.");
                 yield break;
             }
 
@@ -74,25 +76,39 @@ namespace GundamGame.Story
                     var enemy = Instantiate(stage.opponents[i].prefab, slot.position, slot.rotation, root.transform);
                     opponents[i] = enemy.GetComponent<DemoFighter>();
                     if (!opponents[i]) throw new InvalidOperationException("Enemy prefab has no DemoFighter.");
+                    if(!Mathf.Approximately(GundamLobby.SortieSession.EnemyScale,1)&&enemy.TryGetComponent<EnemyBrain>(out var brain))
+                    {
+                     var adjusted=Instantiate(brain.profile);adjusted.moves=(EnemyProfile.Move[])brain.profile.moves.Clone();
+                     for(int m=0;m<adjusted.moves.Length;m++)adjusted.moves[m].damage=Mathf.RoundToInt(adjusted.moves[m].damage*GundamLobby.SortieSession.EnemyScale);
+                     runtimeEnemyProfiles.Add(adjusted);brain.profile=adjusted;
+                    }
+                    opponents[i].maxHealth=Mathf.RoundToInt(opponents[i].maxHealth*GundamLobby.SortieSession.EnemyScale);
+                    opponents[i].attack=Mathf.RoundToInt(opponents[i].attack*GundamLobby.SortieSession.EnemyScale);
                     opponents[i].displayName += $" {i + 1:00}";
                 }
 
                 var playerSlot = playerSlots[1];
                 package.player.transform.SetPositionAndRotation(playerSlot.position, playerSlot.rotation);
+                GundamLobby.PlayerProgress.PrepareSortie(PlayerSelectionData.EquippedId);
                 package.Configure(profile, opponents);
                 package.ConfigureStory(cameraFocus, cameraPitchYaw, cameraDistance);
                 Instantiate(battleHudPrefab, root.transform).Bind(package,profile,stage,TogglePause);
+                var skin=package.player.gameObject.AddComponent<GundamLobby.GundamSkinBinding>();skin.unitId=GundamGame.CombatDemo.PlayerSelectionData.EquippedId;
                 ActivePackage = package;
                 root.SetActive(true);
+                GundamLobby.PlayerProgress.CommitSortie(PlayerSelectionData.EquippedId);
                 resultPanel.SetActive(false);
             }
             catch (Exception exception)
             {
+                GundamLobby.PlayerProgress.ClearBattlePreparation();
                 Destroy(root);
                 Debug.LogException(exception, this);
-                ShowResult("Không thể mở trận", "Không tải được đội hình chiến đấu.");
+                ShowResult("Unable to start battle", "Unable to load the battle formation.");
             }
         }
+
+        void OnDestroy(){GundamLobby.PlayerProgress.ClearBattlePreparation();foreach(var profile in runtimeEnemyProfiles)if(profile)Destroy(profile);}
 
         bool ValidFormation()
         {
@@ -107,16 +123,18 @@ namespace GundamGame.Story
             if (paused || resultShown || !ActivePackage) return;
             if (ActivePackage.Victory)
             {
-                stage.MarkCleared();
+                if(GundamLobby.SortieSession.Mode==0)stage.MarkCleared();
+                int credits=GundamLobby.SortieSession.Reward(stage.creditReward),cores=GundamLobby.SortieSession.Reward(stage.fCoreReward);
+                bool rewarded=!GundamLobby.SortieSession.Practice&&GundamLobby.PlayerProgress.AwardVictory(credits,cores,rewardRunId);
                 resultShown = true;
-                ShowResult("Chiến thắng", stageLabel.text + "\nMục tiêu bị hạ   3 / 3",
-                    stage.nextStage ? "Màn tiếp theo" : null, stage.nextStage ? stage.nextStage.scenePath : null, showRetry: true);
+                ShowResult("Victory", stageLabel.text + "\nTargets defeated   3 / 3"+(rewarded?"\nREWARDS  +"+credits.ToString("N0")+" CREDITS  /  +"+cores+" F-CORE":""),
+                    stage.nextStage ? "Next stage" : null, stage.nextStage ? stage.nextStage.scenePath : null, showRetry: true);
             }
             else if (ActivePackage.Defeat)
             {
                 resultShown = true;
                 int defeated = ActivePackage.Opponents.Count(enemy => !enemy.IsAlive);
-                ShowResult("Thất bại", stageLabel.text + "\nMục tiêu bị hạ   " + defeated + " / 3", showRetry: true);
+                ShowResult("Defeat", stageLabel.text + "\nTargets defeated   " + defeated + " / 3", showRetry: true);
             }
         }
 
@@ -126,7 +144,7 @@ namespace GundamGame.Story
                 ActivePackage.Victory || ActivePackage.Defeat) return;
             paused = !paused;
             ActivePackage.SetPaused(paused);
-            if (paused) ShowResult("Tạm dừng", stageLabel.text, showRetry: true, showResume: true);
+            if (paused) ShowResult("Paused", stageLabel.text, showRetry: true, showResume: true);
             else resultPanel.SetActive(false);
         }
 
@@ -160,11 +178,11 @@ namespace GundamGame.Story
             if (changingScene) return;
             if (!Application.CanStreamedLevelBeLoaded(scenePath))
             {
-                resultDetail.text = "Scene chưa được bật trong Build Settings.";
+                resultDetail.text = "Scene is not enabled in Build Settings.";
                 return;
             }
             changingScene = true;
-            resultTitle.text = "Đang tải";
+            resultTitle.text = "Loading";
             primaryButton.interactable = lobbyButton.interactable = false;
             if (retryButton) retryButton.interactable = false;
             if (resumeButton) resumeButton.interactable = false;

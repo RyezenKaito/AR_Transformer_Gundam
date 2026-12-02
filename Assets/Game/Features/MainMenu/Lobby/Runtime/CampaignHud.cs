@@ -113,7 +113,7 @@ namespace GundamLobby
             for(int i=0;i<radarSweeps.Length;i++)radarSweeps[i].localRotation=Quaternion.Euler(0,0,phase+110f*i);
         }
 
-        public void ShowLoading(string location) => loadText.text = "Đang tải\n" + location;
+        public void ShowLoading(string location) => loadText.text = "Loading\n" + location;
 
         void BuildBattleHeader(RectTransform frame,RectTransform content,Sprite backdrop,Action back)
         {
@@ -185,7 +185,7 @@ namespace GundamLobby
             Banner("Battlefield thumbnail",storyCard,preview,.054f,.391f,.946f,.947f);
             Panel(Area("Preview edge",storyCard,.054f,.391f,.946f,.947f),Color.clear,Line,0);
             ChapterHeading("STORY",storyCard,.06f,.205f,.94f,.388f,64,White,TextAlignmentOptions.Center);
-            var description=Label("Khám phá cốt truyện & chinh phục các cứ điểm",storyCard,.075f,.065f,.925f,.21f,26,White,TextAlignmentOptions.Center);
+            var description=Label("Explore the story and conquer each outpost",storyCard,.075f,.065f,.925f,.21f,26,White,TextAlignmentOptions.Center);
             description.fontSizeMin=12;
 
             var rank=Panel(Area("RANK",parent,.614f,.276f,.779f,.691f),new Color(.04f,.055f,.07f,.98f),
@@ -194,11 +194,11 @@ namespace GundamLobby
             DrawLock(rank,.32f,.52f,.68f,.82f,Soft);
             var ribbon=ImageBox("Rank status ribbon",rank,-.025f,.408f,1.025f,.518f,Amber);
             ribbon.rectTransform.localRotation=Quaternion.Euler(0,0,5f);
-            var status=Label("UNDER DEVELOPMENT /\nĐANG PHÁT TRIỂN",ribbon.transform,.023f,0,.977f,1,19,Deep,TextAlignmentOptions.Center);
+            var status=Label("IN DEVELOPMENT",ribbon.transform,.023f,0,.977f,1,19,Deep,TextAlignmentOptions.Center);
             status.fontStyle=FontStyles.Bold;
             status.fontSizeMin=11;
             ChapterHeading("RANK",rank,.05f,.205f,.95f,.388f,61,new Color(.53f,.59f,.63f),TextAlignmentOptions.Center);
-            Label("Đấu xếp hạng",rank,.06f,.075f,.94f,.20f,25,new Color(.58f,.65f,.68f),TextAlignmentOptions.Center);
+            Label("Ranked battles",rank,.06f,.075f,.94f,.20f,25,new Color(.58f,.65f,.68f),TextAlignmentOptions.Center);
             return playable;
         }
 
@@ -215,29 +215,31 @@ namespace GundamLobby
             ImageBox("Keyway",lockArea,.469f,.17f,.531f,.34f,Deep);
         }
 
+        readonly TMP_Text[] economyLabels=new TMP_Text[2];
+        int economyVersion=-1;
         void Header(RectTransform parent,GameObject rosterCanvas,string heading,Action back)
         {
             var bar=Panel(Area("Campaign header",parent,0,.926f,1,1),new Color(.025f,.045f,.066f),Line,0);
             MakeButton("ESC // BACK",bar,.015f,.12f,.147f,.88f,back,24,false);
             ChapterHeading(heading,bar,.168f,.12f,.675f,.88f,30,White);
-            if(!rosterCanvas)return;
-            var originals=rosterCanvas.GetComponentsInChildren<RectTransform>(true);
-            for(int i=0;i<4;i++)
+            var names=new[]{"CREDITS","CRYSTALS"};
+            for(int i=0;i<2;i++)
             {
-                for(int piece=0;piece<2;piece++)
-                {
-                    string key=(piece==0?"Resource icon ":"Resource amount ")+i;
-                    var original=Array.Find(originals,rect=>rect.name==key);
-                    if(!original)continue;
-                    var copy=UnityEngine.Object.Instantiate(original,bar,false);
-                    float x=.701f+i*.071f;
-                    copy.anchorMin=new Vector2(x+(piece==0?0:.013f),piece==0?.335f:.12f);
-                    copy.anchorMax=new Vector2(x+(piece==0?.012f:.065f),piece==0?.665f:.88f);
-                    copy.offsetMin=copy.offsetMax=Vector2.zero;
-                }
+                float x=.78f+i*.105f;
+                var icon=Panel(Area(names[i]+" icon",bar,x,.30f,x+.010f,.68f),i==0?Amber:Cyan,Color.clear,0);
+                icon.GetComponent<LobbyShape>().geometry=LobbyShape.Geometry.Hexagon;
+                Label(names[i],bar,x+.014f,.56f,x+.071f,.94f,11,Soft);
+                economyLabels[i]=Label("",bar,x+.014f,.08f,x+.071f,.61f,21,White);
             }
+            RefreshWallet();
         }
-
+        public void RefreshWallet()
+        {
+            if(economyVersion==PlayerProgress.Version)return;
+            economyVersion=PlayerProgress.Version;
+            string[] amounts={PlayerProgress.Credits.ToString("N0"),PlayerProgress.Crystals.ToString("N0")};
+            for(int i=0;i<2;i++)if(economyLabels[i])economyLabels[i].text=amounts[i];
+        }
 
         static RectTransform FadingPage(string name,Transform parent)
         {

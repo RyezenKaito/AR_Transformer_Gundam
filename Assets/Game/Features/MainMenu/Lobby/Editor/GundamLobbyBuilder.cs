@@ -83,7 +83,7 @@ namespace GundamLobby.Editor
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
             Selection.activeGameObject = systems;
             EditorApplication.ExecuteMenuItem("Window/General/Game");
-            Debug.Log("Gundam HomeLobby created: " + Root + "/Scenes/HomeLobby.unity. Press Play to preview.");
+            Debug.Log("Gundam HomeLobby created: Assets/Game/Scenes/HomeLobby.unity. Press Play to preview.");
         }
 
         static Material Mat(string name, Color c, float metal = 0, float smooth = .4f, bool emission = false)

@@ -10,6 +10,7 @@ namespace GundamGame.Story
         public const int FormationSize = 3;
 
         public string stageId;
+        [Header("Victory rewards")] public int creditReward=1200,fCoreReward=2;
         public string locationName;
         public string scenePath;
         public GameObject battlefieldPrefab;

@@ -1,6 +1,4 @@
 using TMPro;
-using System.Linq;
-using GundamGame.CombatDemo;
 using UnityEngine;
 using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
@@ -12,7 +10,7 @@ namespace GundamLobby
     [DefaultExecutionOrder(100)]
     public class StrikerSelectionController : MonoBehaviour
     {
-        public const string PreferenceKey = PlayerSelectionData.PreferenceKey;
+        public const string PreferenceKey = "GundamLobby.ActiveStriker";
         [Header("Editable roster and presentation")]
         public StrikerCatalog catalog;
         public int defaultIndex = 1;
@@ -22,7 +20,7 @@ namespace GundamLobby
         public InventoryPanel inventory;
         public Camera lobbyCamera;
         public Button confirmButton;
-        public TMP_Text nameLabel, serialLabel, roleLabel, statusLabel, counterLabel;
+        public TMP_Text nameLabel, serialLabel, roleLabel, powerLabel, statusLabel, counterLabel;
         public TMP_Text[] statValues;
         public CanvasGroup toast;
         public TMP_Text toastLabel;
@@ -30,7 +28,6 @@ namespace GundamLobby
         public int EquippedIndex { get; private set; }
         public bool IsOpen => selectionCanvas && selectionCanvas.activeSelf;
         public GameObject PreviewModel => previewModel;
-        int[] playable;
         GameObject previewModel;
         Vector3 cameraPosition;
         Quaternion cameraRotation;
@@ -45,12 +42,7 @@ namespace GundamLobby
         {
             selectionCanvas.SetActive(false);
             previewMount.SetActive(false);
-            playable = Enumerable.Range(0, catalog.units.Length).Where(i => PlayerSelectionData.Supports(catalog.units[i].id))
-                .OrderBy(i => catalog.units[i].id == PlayerSelectionData.DefaultId ? 0 : 1).ToArray();
-            int saved = System.Array.FindIndex(playable, i => catalog.units[i].id == PlayerSelectionData.EquippedId);
-            SelectedIndex = EquippedIndex = playable[Mathf.Max(0, saved)];
-            foreach (var card in cards) card.gameObject.SetActive(playable.Contains(card.index));
-            foreach (int index in playable) cards[index].transform.SetAsLastSibling();
+            SelectedIndex = EquippedIndex = Mathf.Clamp(defaultIndex, 0, catalog.units.Length - 1);
             homeBaseCameraPosition = lobbyCamera.transform.position;
             homeBaseCameraRotation = lobbyCamera.transform.rotation;
             homeBaseFov = lobbyCamera.fieldOfView;
@@ -58,8 +50,10 @@ namespace GundamLobby
 
         void Start()
         {
-            ApplyToLobby(catalog.units[EquippedIndex]);
-            FrameLobbyUnit(catalog.units[EquippedIndex]);
+            string stored = PlayerPrefs.GetString(PreferenceKey, "");
+            int saved = System.Array.FindIndex(catalog.units, u => u.id == stored);
+            if (saved >= 0) SelectedIndex = EquippedIndex = saved;
+            ApplyToLobby(catalog.units[EquippedIndex]); FrameLobbyUnit(catalog.units[EquippedIndex]);
         }
 
         public void Open()
@@ -83,42 +77,41 @@ namespace GundamLobby
 
         public void Select(int index)
         {
-            if (!playable.Contains(index)) return;
+            if (index < 0 || index >= catalog.units.Length) return;
             SelectedIndex = index;
             StrikerDefinition unit = catalog.units[index];
             if (previewModel) { previewModel.SetActive(false); Destroy(previewModel); }
             previewMount.transform.position = lobby.modelPivot.position;
             previewMount.transform.rotation = Quaternion.Euler(0, -12, 0);
             previewModel = Instantiate(unit.prefab, previewMount.transform);
-            previewModel.name = "Striker Preview / " + unit.id;
+            previewModel.name = "Striker Preview / " + unit.id;var skin=previewModel.AddComponent<GundamSkinBinding>();skin.unitId=unit.id;
             previewModel.transform.localPosition = Vector3.zero;
             previewModel.transform.localRotation = Quaternion.identity;
             nameLabel.text = unit.displayName;
             serialLabel.text = unit.code;
-            roleLabel.text = unit.role + "  /  Lv. " + unit.level;
-            var profile = PlayerSelectionData.Load(unit.id);
-            counterLabel.text = $"{playable.Length:00}/{playable.Length:00}";
-            ApplySpecification(profile);
+            roleLabel.text = unit.role + "  /  LV. " + PlayerProgress.UnitLevel(unit.id);
+            powerLabel.text = unit.power.ToString("N0");
+            counterLabel.text = (index + 1).ToString("00") + " / " + catalog.units.Length.ToString("00");
+            var values = EnglishLobbyStats.Specification(unit);
+            string[] names={"MAX HP","ATTACK","DEFENSE","SPEED","BREAK DAMAGE","ARMOR","SKILL 1","SKILL 2","SKILL 3","FULL BURST","MAX BURST","SKILL COSTS","TURN END GAIN","ULTIMATE COST"};
+            for(int i=0;i<statValues.Length;i++)
+            {
+                statValues[i].transform.parent.gameObject.SetActive(i<values.Length);
+                if(i>=values.Length)continue;
+                statValues[i].text=values[i];
+                var label=statValues[i].transform.parent.Find("Label");
+                if(label)label.GetComponent<TMP_Text>().text=names[i];
+                statValues[i].enableAutoSizing=true;statValues[i].fontSizeMin=13;statValues[i].fontSizeMax=20;
+            }
             statusLabel.text = index == EquippedIndex ? "ACTIVE GUNDAM" : "GUNDAM PREVIEW";
             confirmButton.interactable = index != EquippedIndex;
             var hover = confirmButton.GetComponent<LobbyHover>();
             hover.normal = index == EquippedIndex ? new Color(.063f, .165f, .216f) : new Color(.031f, .486f, .671f);
             hover.enabled = index != EquippedIndex;
             confirmButton.targetGraphic.color = hover.normal;
-            confirmButton.GetComponentInChildren<TMP_Text>().text = index == EquippedIndex ? "GUNDAM EQUIPPED" : "EQUIP GUNDAM";
-            foreach (int visible in playable) cards[visible].Bind(catalog.units[visible], visible == index, visible == EquippedIndex);
+            confirmButton.GetComponentInChildren<TMP_Text>().text = !PlayerProgress.OwnsGundam(unit.id)?"PURCHASE  "+PlayerProgress.Rules.GundamPrice(unit.id).ToString("N0")+" CREDITS":index == EquippedIndex ? "EQUIPPED" : "EQUIP GUNDAM";
+            for (int i = 0; i < cards.Length; i++) cards[i].Bind(catalog.units[i], i == index, i == EquippedIndex);
             FramePreview();
-        }
-
-        public void ApplySpecification(CharacterCombatProfile profile)
-        {
-            var rows = GundamStatPresentation.Specification(profile);
-            for (int i = 0; i < rows.Length; i++)
-            {
-                var value = statValues[i];
-                value.transform.parent.Find("Label").GetComponent<TMP_Text>().text = rows[i].label;
-                value.text = rows[i].value;
-            }
         }
 
         void FramePreview()
@@ -141,21 +134,21 @@ namespace GundamLobby
         public void ConfirmSelection()
         {
             if (!IsOpen) return;
+            var unit = catalog.units[SelectedIndex];
+            if(!PlayerProgress.OwnsGundam(unit.id)&&!PlayerProgress.BuyGundam(unit.id,out var purchaseMessage)){toastLabel.text=purchaseMessage;toastUntil=Time.unscaledTime+3;return;}
             EquippedIndex = SelectedIndex;
-            var unit = catalog.units[EquippedIndex];
-            PlayerSelectionData.Equip(unit.id);
+            PlayerPrefs.SetString(PreferenceKey, unit.id);
+            PlayerPrefs.Save();
             ApplyToLobby(unit);
             Close();
             FrameLobbyUnit(unit);
             lobby.ShowComingSoon();
-            if (lobby.toastLabel) lobby.toastLabel.text = "ĐÃ CHỌN " + unit.displayName;
+            if (lobby.toastLabel) lobby.toastLabel.text = "EQUIPPED " + unit.displayName;
         }
 
         void ApplyToLobby(StrikerDefinition unit)
         {
             lobby.ReplaceGundam(unit.prefab, unit.displayName, unit.role, unit.level);
-            if (lobby.TryGetComponent<LobbyScreenData>(out var screen))
-                screen.ApplyGundam(PlayerSelectionData.Load(unit.id));
             if (inventory) inventory.SetPreviewModel(unit.prefab);
         }
 
@@ -166,7 +159,7 @@ namespace GundamLobby
             if (renderers.Length == 0) return;
             Bounds bounds = renderers[0].bounds;
             foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-            float ratio = Mathf.Clamp(bounds.size.y / 8.65f, .5f, 1.15f);
+            float ratio = Mathf.Clamp(bounds.size.y / 8.65f, .72f, 1.05f);
             Vector3 ground = lobby.modelPivot.position;
             lobbyCamera.transform.SetPositionAndRotation(ground + (homeBaseCameraPosition - ground) * ratio, homeBaseCameraRotation);
             lobbyCamera.fieldOfView = homeBaseFov;
@@ -185,7 +178,7 @@ namespace GundamLobby
             lobby.enabled = lobbyWasEnabled;
         }
 
-        public void Notify() { toastLabel.text = "CHỨC NĂNG ĐANG PHÁT TRIỂN"; toastUntil = Time.unscaledTime + 2.5f; }
+        public void Notify() { LobbyServices.For(FindFirstObjectByType<HomeLobbyDashboard>()).Open("ITEM GUIDE"); }
         void FitScreen()
         {
             screenW = Screen.width; screenH = Screen.height;
@@ -193,22 +186,16 @@ namespace GundamLobby
         }
         void Update()
         {
-            if (!IsOpen) return;
+            if (!IsOpen || LobbyServices.BlocksInput) return;
             if (screenW != Screen.width || screenH != Screen.height) FitScreen();
             toast.alpha = Mathf.MoveTowards(toast.alpha, Time.unscaledTime < toastUntil ? 1 : 0, Time.unscaledDeltaTime * 7);
 #if ENABLE_INPUT_SYSTEM
             if (Keyboard.current == null) return;
             if (Keyboard.current.escapeKey.wasPressedThisFrame) Close();
             else if (Keyboard.current.enterKey.wasPressedThisFrame) ConfirmSelection();
-            else if (Keyboard.current.downArrowKey.wasPressedThisFrame) StepSelection(1);
-            else if (Keyboard.current.upArrowKey.wasPressedThisFrame) StepSelection(-1);
+            else if (Keyboard.current.downArrowKey.wasPressedThisFrame) Select((SelectedIndex + 1) % catalog.units.Length);
+            else if (Keyboard.current.upArrowKey.wasPressedThisFrame) Select((SelectedIndex + catalog.units.Length - 1) % catalog.units.Length);
 #endif
-        }
-
-        void StepSelection(int offset)
-        {
-            int slot = System.Array.IndexOf(playable, SelectedIndex);
-            Select(playable[(slot + offset + playable.Length) % playable.Length]);
         }
     }
 }

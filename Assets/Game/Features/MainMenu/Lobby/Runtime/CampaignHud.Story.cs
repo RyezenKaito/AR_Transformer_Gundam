@@ -49,7 +49,7 @@ namespace GundamLobby
         {
             var map=Area("Campaign node map",parent,0,0,1,.926f);
             mapInput=map.gameObject.AddComponent<CanvasGroup>();
-            var heading=ChapterHeading("TUYẾN CHIẾN DỊCH",map,.044f,.848f,.64f,.974f,50,White);
+            var heading=ChapterHeading("CAMPAIGN ROUTE",map,.044f,.848f,.64f,.974f,50,White);
             heading.font=font;
             ImageBox("Campaign heading accent",map,.045f,.835f,.094f,.839f,Cyan);
 
@@ -86,7 +86,7 @@ namespace GundamLobby
             var badge=Panel(Area("Active chapter badge",card,.061f,.799f,.435f,.909f),Midnight,Cyan,7);
             ChapterHeading("IN PROGRESS",badge,.061f,0,.939f,1,20,Cyan,TextAlignmentOptions.Center);
             ChapterHeading("CHAPTER 1",card,.070f,.329f,.936f,.515f,57,White);
-            var subtitle=Label("Giành quyền kiểm soát trạm tiếp tế và mở tuyến vào thành phố.",
+            var subtitle=Label("Secure the supply outpost and open the route into the city.",
                 card,.070f,.154f,.925f,.307f,25,White);
             subtitle.fontSizeMin=14;
             chapterProgress=Label("",card,.070f,.055f,.50f,.143f,22,Cyan);
@@ -159,6 +159,7 @@ namespace GundamLobby
             }
         }
 
+        TMP_Text rewardText;
         void BuildMissionCard(Transform parent,Action deployStage)
         {
             briefing=Panel(Area("Right Mission Briefing",parent,.550f,.035f,.971f,.899f),MissionGlass,Line,27);
@@ -177,8 +178,8 @@ namespace GundamLobby
             selectedName=ChapterHeading("",briefing,.064f,.276f,.938f,.334f,29,White);
             selectedStats=Label("",briefing,.064f,.226f,.938f,.273f,22,Soft);
             var reward=Panel(Area("Rewards placeholder",briefing,.064f,.139f,.937f,.215f),Midnight,Line,7);
-            ChapterHeading("REWARDS // COMING SOON",reward,.036f,.10f,.963f,.90f,19,Soft);
-            deploy=MakeButton("DEPLOY // XUẤT KÍCH",briefing,.064f,.033f,.937f,.118f,deployStage,30,true);
+            rewardText=ChapterHeading("VICTORY REWARDS",reward,.036f,.10f,.963f,.90f,19,Cyan);
+            deploy=MakeButton("DEPLOY",briefing,.064f,.033f,.937f,.118f,deployStage,30,true);
         }
 
         public void SetProgress(StoryStage firstStage,StoryStage secondStage)
@@ -218,7 +219,8 @@ namespace GundamLobby
         public void ShowMission(StoryStage stage,int index,CharacterCombatProfile profile)
         {
             missionName.text=$"{stage.stageId} / {stage.locationName.ToUpperInvariant()}";
-            missionBrief.text=stage.briefing;
+            missionBrief.text=stage.briefing;var prep=GameItems.Find(PlayerProgress.PreparedItem(GundamGame.CombatDemo.PlayerSelectionData.EquippedId));if(prep!=null)missionBrief.text+="\nPREPARED: "+GameItems.Summary(prep);
+            rewardText.text=SortieSession.Practice?"FREE PRACTICE / NO REWARDS":"VICTORY  +"+SortieSession.Reward(stage.creditReward).ToString("N0")+" CREDITS  /  +"+SortieSession.Reward(stage.fCoreReward)+" F-CORE";
             missionImage.sprite=stage.thumbnail;
             var enemy=stage.opponents[0];
             enemyPortrait.sprite=enemy.portrait;
@@ -226,8 +228,8 @@ namespace GundamLobby
                 enemyPortraitAspect.aspectRatio=enemy.portrait.rect.width/enemy.portrait.rect.height;
             enemyIntel.text=stage.opponents.Length+"× RX-78-2 GUNDAM / "+
                 (enemy.role==EnemyProfile.Role.Ranged?"PART 1 · RANGED":"PART 2 · MELEE");
-            selectedName.text=profile?profile.displayName.ToUpperInvariant():"CHƯA CÓ GUNDAM";
-            selectedStats.text=profile?$"HP {profile.maxHealth}  /  ARM {profile.maxArmor}  /  ATK {profile.attack}  /  SPD {profile.speed}":"";
+            selectedName.text=profile?profile.displayName.ToUpperInvariant():"NO GUNDAM SELECTED";
+            var id=GundamGame.CombatDemo.PlayerSelectionData.EquippedId;selectedStats.text=profile?$"HP {PlayerProgress.Scaled(id,profile.maxHealth,"hp")}  /  ARM {PlayerProgress.Scaled(id,profile.maxArmor,"armor")}  /  ATK {PlayerProgress.Scaled(id,profile.attack,"attack")}  /  SPD {PlayerProgress.Scaled(id,profile.speed,"speed")}":"";
             deploy.interactable=profile!=null;
             for(int i=0;i<stageItems.Length;i++)
                 stageItems[i].SetSelected(i==index);
