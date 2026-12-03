@@ -223,13 +223,40 @@ namespace GundamLobby
             MakeButton("ESC // BACK",bar,.015f,.12f,.147f,.88f,back,24,false);
             ChapterHeading(heading,bar,.168f,.12f,.675f,.88f,30,White);
             var names=new[]{"CREDITS","CRYSTALS"};
+            var symbols=new[]{LobbyHeaderIcon.Symbol.Credits,LobbyHeaderIcon.Symbol.Crystal};
+            var tints=new[]{new Color(.886f,.773f,.459f),new Color(.318f,.780f,.957f)};
+            var pillFill=new Color(.043f,.110f,.157f,1f);
+            var pillBorder=new Color(.149f,.259f,.314f,1f);
+            var socketFill=new Color(.067f,.173f,.224f,1f);
+            var nameColor=new Color(.510f,.631f,.694f,1f);
+            var amountColor=new Color(.882f,.937f,.961f,1f);
+            var plusColor=new Color(.404f,.561f,.639f,1f);
             for(int i=0;i<2;i++)
             {
-                float x=.78f+i*.105f;
-                var icon=Panel(Area(names[i]+" icon",bar,x,.30f,x+.010f,.68f),i==0?Amber:Cyan,Color.clear,0);
-                icon.GetComponent<LobbyShape>().geometry=LobbyShape.Geometry.Hexagon;
-                Label(names[i],bar,x+.014f,.56f,x+.071f,.94f,11,Soft);
-                economyLabels[i]=Label("",bar,x+.014f,.08f,x+.071f,.61f,21,White);
+                string key=names[i];
+                float x=.792f+i*.100f;
+                var chip=Panel(Area("Resource "+key,bar,x,.14f,x+.092f,.86f),pillFill,pillBorder,6f);
+                var shape=chip.GetComponent<LobbyShape>();
+                shape.thickness=1f;shape.raycastTarget=true;
+                var btn=chip.gameObject.AddComponent<Button>();
+                btn.targetGraphic=shape;btn.transition=Selectable.Transition.None;
+                btn.onClick.AddListener(()=>{var d=UnityEngine.Object.FindFirstObjectByType<HomeLobbyDashboard>();if(d)LobbyServices.For(d).Open(key);});
+                var hover=chip.gameObject.AddComponent<LobbyHover>();
+                hover.surface=shape;hover.normal=pillFill;hover.hover=new Color(.071f,.224f,.290f,1f);hover.pressed=new Color(.094f,.325f,.416f,1f);hover.duration=.18f;
+
+                var socket=Panel(Area("Icon socket",chip,.057f,.22f,.253f,.78f),socketFill,Color.clear,4f);
+                var symGo=Area("Currency symbol",socket,.10f,.10f,.90f,.90f);
+                symGo.gameObject.AddComponent<CanvasRenderer>();
+                var sym=symGo.gameObject.AddComponent<LobbyHeaderIcon>();
+                sym.symbol=symbols[i];sym.color=tints[i];sym.raycastTarget=false;
+
+                Label(key,chip,.304f,.56f,.840f,.90f,13,nameColor);
+                economyLabels[i]=Label("",chip,.298f,.08f,.930f,.58f,23,amountColor);
+
+                var plusGo=Area("Add resource",chip,.867f,.64f,.943f,.88f);
+                plusGo.gameObject.AddComponent<CanvasRenderer>();
+                var plus=plusGo.gameObject.AddComponent<LobbyHeaderIcon>();
+                plus.symbol=LobbyHeaderIcon.Symbol.Plus;plus.color=plusColor;plus.raycastTarget=false;
             }
             RefreshWallet();
         }
