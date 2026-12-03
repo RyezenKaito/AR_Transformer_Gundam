@@ -61,9 +61,15 @@ namespace GundamLobby
         {
             if(index<0||index>=catalog.modes.Length)return;SelectedMode=index;var mode=catalog.modes[index];
             modeLabel.text=mode.title;descriptionLabel.text=mode.description;codeLabel.text="TURN-BASED COMBAT  /  "+mode.code;
-            energyLabel.text=index>=3?"PRACTICE / NO REWARDS":"UNRESTRICTED DEPLOYMENT";
-            var preparation=GameItems.Find(PlayerProgress.PreparedItem(dashboard.ActiveUnit.id));if(preparation!=null)energyLabel.text=GameItems.Summary(preparation);
-            launchLabel.text="DEPLOY   >";
+            energyLabel.text=index switch{
+                0=>"STORY PROGRESS  ·  100% REWARDS",
+                1=>"QUICK DEPLOY  ·  100% REWARDS",
+                2=>"ELITE +25%  ·  1.5X REWARDS",
+                3=>"5/5 BURST  ·  FREE PRACTICE",
+                4=>"SANDBOX TOOLS  ·  NO REWARDS",
+                _=>"UNRESTRICTED DEPLOYMENT"};
+            var preparation=GameItems.Find(PlayerProgress.PreparedItem(dashboard.ActiveUnit.id));if(preparation!=null)energyLabel.text=GameItems.Summary(preparation)+(index>=3?" (FREE)":"");
+            launchLabel.text=(index==1||index==3||index==4)?"QUICK DEPLOY   >":"DEPLOY   >";
             for(int i=0;i<cards.Length;i++)cards[i].Bind(catalog.modes[i],i==index);
             SetDifficulty(Advanced);
         }
@@ -100,9 +106,12 @@ namespace GundamLobby
                 return;
             }
             SortieSession.Mode=SelectedMode;SortieSession.Advanced=Advanced;
+            SortieSession.LocationIndex=SelectedLocation;
+            SortieSession.LocationName=catalog.locationNames!=null&&SelectedLocation>=0&&SelectedLocation<catalog.locationNames.Length?catalog.locationNames[SelectedLocation]:"SECTOR 07";
             PlayerSelectionData.Equip(unit.id);
             LaunchCount++;
-            campaignFlow.OpenChapters();
+            if(SelectedMode==1||SelectedMode==3||SelectedMode==4)campaignFlow.DeployQuickSortie(SelectedLocation);
+            else campaignFlow.OpenChapters();
         }
         public void Notify(string message){toastLabel.text=message;toastUntil=Time.unscaledTime+3;}
         public void OpenStrikers(){if(!IsOpen)return;Close();resumeAfterStriker=true;dashboard.striker.Open();}

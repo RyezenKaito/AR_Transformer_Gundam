@@ -51,7 +51,7 @@ namespace GundamLobby
                 if(!laboratorySection)return;
             }
             if(!dashboard)return;
-            int page=LobbyServices.BlocksInput?3:dashboard.weaponry.IsOpen?1:dashboard.design&&dashboard.design.IsOpen?2:dashboard.striker.IsOpen?2:
+            int page=LobbyServices.IsStoryOpen?3:dashboard.weaponry.IsOpen?1:dashboard.design&&dashboard.design.IsOpen?2:dashboard.striker.IsOpen?2:
                 dashboard.inventory.IsOpen||(dashboard.battlePanel&&dashboard.battlePanel.IsOpen)||(dashboard.shopPanel&&dashboard.shopPanel.IsOpen)?-1:0;
             if(page==styledPage)return;styledPage=page;
             var buttons=new[]{lobby,weaponry,strikeDesign,update};
@@ -71,7 +71,7 @@ namespace GundamLobby
             if(item==0)dashboard.OpenLaboratory();
             else if(item==1)dashboard.OpenWeaponry();
             else if(item==2)dashboard.OpenDesign();
-            else LobbyServices.For(dashboard).Open("UPDATE");
+            else GundamStoryJournal.For(dashboard).Open();
             if(horizontalMode){styledPage=int.MinValue;RefreshTabs();}
         }
     }

@@ -7,7 +7,8 @@ namespace GundamLobby
  public static partial class PlayerProgress
  {
   [Serializable] public sealed class ItemStack {public string id;public int count;public ItemStack(string id,int count){this.id=id;this.count=count;}}
-  [Serializable] public sealed class UnitUpgrade {public string id,module,booster;public int rank;public List<PartEquipment> parts;}
+  [Serializable] public sealed class UnitUpgrade {public string id,module,booster;public int rank,hpPoints,atkPoints,defPoints,spdPoints;public List<PartEquipment> parts;}
+  public const int PointsPerLevel=3,HpPerPoint=25,AtkPerPoint=5,DefPerPoint=5,SpdPerPoint=1;
   static void InitializeItems(SaveData s)
   {
    s.items??=new List<ItemStack>();s.units??=new List<UnitUpgrade>();s.claims??=new List<string>();s.history??=new List<string>();
@@ -41,9 +42,55 @@ namespace GundamLobby
   static UnitUpgrade Unit(string id){var u=Data.units.Find(t=>t.id==id);if(u==null){u=new UnitUpgrade{id=id,module=""};Data.units.Add(u);}return u;}
   public static int Rank(string id)=>Unit(id).rank;
   public static int UnitLevel(string id)=>20+Rank(id);
+  public static int StatPoints(string id,string stat){var u=Unit(id);return stat switch{"hp"=>Mathf.Max(0,u.hpPoints),"attack"=>Mathf.Max(0,u.atkPoints),"defense"=>Mathf.Max(0,u.defPoints),"speed"=>Mathf.Max(0,u.spdPoints),_=>0};}
+  public static int StatPointsSpent(string id){var u=Unit(id);return Mathf.Max(0,u.hpPoints)+Mathf.Max(0,u.atkPoints)+Mathf.Max(0,u.defPoints)+Mathf.Max(0,u.spdPoints);}
+  public static int AvailableStatPoints(string id)=>Mathf.Max(0,Rank(id)*PointsPerLevel-StatPointsSpent(id));
+  public static int StatBonusFromPoints(string id,string stat)=>stat switch{"hp"=>StatPoints(id,"hp")*HpPerPoint,"attack"=>StatPoints(id,"attack")*AtkPerPoint,"defense"=>StatPoints(id,"defense")*DefPerPoint,"speed"=>StatPoints(id,"speed")*SpdPerPoint,_=>0};
   public static string Module(string id)=>Parts(id).FirstOrDefault()?.itemId??"";
   public static int UpgradeCredits(string id)=>400+Rank(id)*150;
   public static int UpgradeCores(string id)=>2+Rank(id)/3;
+  public static bool AllocateStatPoint(string id,string stat,out string message)
+  {
+   if(!OwnsGundam(id)){message="Own this Gundam first.";return false;}
+   if(AvailableStatPoints(id)<1){message="No Stat Points available. Level up to earn points.";return false;}
+   var u=Unit(id);string label;int gain;
+   switch(stat)
+   {
+    case "hp":u.hpPoints++;label="HP";gain=HpPerPoint;break;
+    case "attack":u.atkPoints++;label="ATK";gain=AtkPerPoint;break;
+    case "defense":u.defPoints++;label="DEF";gain=DefPerPoint;break;
+    case "speed":u.spdPoints++;label="SPD";gain=SpdPerPoint;break;
+    default:message="Unknown stat.";return false;
+   }
+   Log(id+" +1 "+label+" point (+"+gain+" "+label+")");Save();
+   message="+"+gain+" "+label+" APPLIED  ("+AvailableStatPoints(id)+" PTS LEFT)";return true;
+  }
+  public static bool AllocateStatPoints(string id,int hp,int atk,int def,int spd,out string message)
+  {
+   if(!OwnsGundam(id)){message="Own this Gundam first.";return false;}
+   hp=Mathf.Max(0,hp);atk=Mathf.Max(0,atk);def=Mathf.Max(0,def);spd=Mathf.Max(0,spd);
+   int total=hp+atk+def+spd;
+   if(total<=0){message="Add points with + before applying.";return false;}
+   if(total>AvailableStatPoints(id)){message="Not enough Stat Points available.";return false;}
+   var u=Unit(id);
+   u.hpPoints+=hp;u.atkPoints+=atk;u.defPoints+=def;u.spdPoints+=spd;
+   var parts=new List<string>();
+   if(hp>0)parts.Add("+"+(hp*HpPerPoint)+" HP");
+   if(atk>0)parts.Add("+"+(atk*AtkPerPoint)+" ATK");
+   if(def>0)parts.Add("+"+(def*DefPerPoint)+" DEF");
+   if(spd>0)parts.Add("+"+(spd*SpdPerPoint)+" SPD");
+   Log(id+" applied "+total+" stat pts ("+string.Join(", ",parts)+")");Save();
+   message="APPLIED: "+string.Join(" · ",parts);return true;
+  }
+  public static bool ResetStatPoints(string id,out string message)
+  {
+   if(!OwnsGundam(id)){message="Own this Gundam first.";return false;}
+   int spent=StatPointsSpent(id);
+   if(spent<=0){message="No allocated points to reset.";return false;}
+   var u=Unit(id);u.hpPoints=u.atkPoints=u.defPoints=u.spdPoints=0;
+   Log("Reset "+spent+" stat points on "+id);Save();
+   message="RESET "+spent+" STAT POINTS";return true;
+  }
   public static bool BuyItem(string id,int quantity,out string message)
   {
    var item=GameItems.Find(id);if(item==null||GameItems.IsRewardOnly(item)||quantity<1||quantity>99){message="Invalid item or quantity.";return false;}
@@ -57,7 +104,7 @@ namespace GundamLobby
    if(Rank(id)>=20){message="Maximum level 40 reached.";return false;}
    int price=UpgradeCredits(id),cores=UpgradeCores(id);
    if(Credits<price||FCores<cores||Count("xp_chip")<1){message="Requires "+price+" Credits, "+cores+" F-Cores and 1 Combat Data Chip.";return false;}
-   Data.credits-=price;Data.fCores-=cores;Add("xp_chip",-1);Unit(id).rank++;Data.upgrades++;Log("Upgraded "+id+" to Lv. "+UnitLevel(id));Save();message=id+" upgraded to Lv. "+UnitLevel(id)+". Battle stats increased.";return true;
+   Data.credits-=price;Data.fCores-=cores;Add("xp_chip",-1);Unit(id).rank++;Data.upgrades++;Log("Upgraded "+id+" to Lv. "+UnitLevel(id)+" (+"+PointsPerLevel+" Stat Points)");Save();message="LV. "+UnitLevel(id)+"! +"+PointsPerLevel+" STAT POINTS";return true;
   }
   public static bool UseItem(string id,string unitId,out string message)
   {
@@ -124,9 +171,18 @@ namespace GundamLobby
  }
  public static class SortieSession
  {
-  public static int Mode; public static bool Advanced;public static string BoosterId="",BoosterUnitId="";
+  public static int Mode,LocationIndex; public static bool Advanced;public static string BoosterId="",BoosterUnitId="",LocationName="";
+  public static bool IsCampaign=>Mode==0;
+  public static bool IsSkirmish=>Mode==1;
+  public static bool IsChallenge=>Mode==2;
+  public static bool IsTraining=>Mode==3;
+  public static bool IsSandbox=>Mode==4;
   public static bool Practice=>Mode==3||Mode==4;
-  public static float EnemyScale=>(Mode==2?1.25f:1)*(Advanced?1.15f:1);
-  public static int Reward(int baseReward)=>Practice?0:Mathf.RoundToInt(baseReward*(Mode==2?1.5f:1));
+  public static string ModeTitle=>Mode switch{0=>"CAMPAIGN",1=>"AI SKIRMISH",2=>"CHALLENGE",3=>"TRAINING",4=>"SANDBOX",_=>"CAMPAIGN"};
+  public static float EnemyHpScale=>(Mode==2?1.25f:Mode==1?1.05f:1f)*(Advanced?1.15f:1f);
+  public static float EnemyAtkScale=>(Mode==2?1.25f:Mode==3?.65f:Mode==1?1.05f:1f)*(Advanced?1.15f:1f);
+  public static float EnemyArmorScale=>(Mode==2?1.20f:1f)*(Advanced?1.10f:1f);
+  public static float EnemyScale=>EnemyAtkScale;
+  public static int Reward(int baseReward)=>Practice?0:Mathf.RoundToInt(baseReward*(Mode==2?1.5f:1f));
  }
 }

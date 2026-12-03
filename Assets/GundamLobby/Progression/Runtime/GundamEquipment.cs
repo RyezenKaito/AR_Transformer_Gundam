@@ -61,15 +61,19 @@ namespace GundamLobby
    Data.uses++;Log(unitId+" / "+GundamEquipment.Name(slot)+": "+(id==""?"STOCK":GameItems.Find(id).name));Save();
    message=GundamEquipment.Name(slot)+(id==""?" restored to stock. Module returned to storage.":" equipped. Stats updated for combat.");return true;
   }
-  static int LoadoutStat(string id,int value,string stat,EquipmentSlot? replace=null,string candidate="")
+  static int LoadoutStat(string id,int value,string stat,EquipmentSlot? replace=null,string candidate="",int extraPoints=0)
   {
    float bonus=0;int speed=0;
    foreach(var slot in GundamEquipment.Slots){string item=replace.HasValue&&replace.Value==slot?candidate:PartModule(id,slot);bonus+=GundamEquipment.Bonus(item,stat);speed+=GundamEquipment.Speed(item);}
-   if(stat=="speed")return Mathf.Max(1,value+Rank(id)/2+speed);
-   float multiplier=(1+Rank(id)*.05f)*(1+bonus);
+   int extraBonus=extraPoints>0?stat switch{"hp"=>extraPoints*HpPerPoint,"attack"=>extraPoints*AtkPerPoint,"defense"=>extraPoints*DefPerPoint,"speed"=>extraPoints*SpdPerPoint,_=>0}:0;
+   if(stat=="speed")return Mathf.Max(1,value+StatBonusFromPoints(id,"speed")+extraBonus+speed);
+   int baseWithPoints=value+StatBonusFromPoints(id,stat)+extraBonus;
+   float levelScale=(stat=="armor"||stat=="break")?(1+Rank(id)*.04f):1f;
+   float multiplier=levelScale*(1+bonus);
    if(SortieSession.BoosterUnitId==id){if(stat=="hp"&&SortieSession.BoosterId=="repair_gel")multiplier*=1.15f;if(stat=="attack"&&SortieSession.BoosterId=="overdrive_amp")multiplier*=1.12f;}
-   return Mathf.RoundToInt(value*multiplier);
+   return Mathf.RoundToInt(baseWithPoints*multiplier);
   }
   public static int PreviewPartStat(string id,int value,string stat,EquipmentSlot slot,string candidate)=>LoadoutStat(id,value,stat,slot,candidate);
+  public static int PreviewStatWithPendingPoints(string id,int value,string stat,int extraPoints)=>LoadoutStat(id,value,stat,null,"",extraPoints);
  }
 }

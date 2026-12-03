@@ -156,6 +156,7 @@ namespace GundamGame.Unicorn
         }
 
         public void SetPaused(bool value) { manualPause=value; effects.SetPaused(IsPaused); }
+        public void SetBurst(int value) { Burst = Mathf.Clamp(value, 0, CharacterCombatProfile.MaximumBurst); }
         public void ConfigureArenaCamera(Vector3 focus, Vector2 pitchYaw, float orbitDistance)
         {
             arenaCameraFocus = focus;

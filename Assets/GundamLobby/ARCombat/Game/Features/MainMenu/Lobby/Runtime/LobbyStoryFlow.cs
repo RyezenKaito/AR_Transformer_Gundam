@@ -54,6 +54,34 @@ namespace GundamLobby
             StartCoroutine(ChangePage(Page.Chapters,1));
         }
 
+        public void DeployQuickSortie(int locationIndex)
+        {
+            if(IsOpen)return;
+            if(!GameSessionManager.EquippedGundam)
+            {
+                hud.ShowDeployError("Equipped Gundam data is unavailable.");
+                return;
+            }
+            bool useSecondStage = locationIndex == 1 || locationIndex == 4;
+            var stage = useSecondStage && stageTwo ? stageTwo : stageOne;
+            if(!stage)
+            {
+                hud.ShowDeployError("Battlefield stage asset is missing.");
+                return;
+            }
+            int scene = SceneUtility.GetBuildIndexByScenePath(stage.scenePath);
+            if(scene < 0)
+            {
+                hud.ShowDeployError("Scene is not enabled in Build Settings.");
+                return;
+            }
+            string banner = string.IsNullOrEmpty(SortieSession.LocationName)
+                ? SortieSession.ModeTitle + "  /  " + stage.locationName
+                : SortieSession.ModeTitle + "  /  " + SortieSession.LocationName;
+            hud.ShowLoading(banner);
+            StartCoroutine(LoadStage(scene));
+        }
+
         void Update()
         {
             if(CurrentPage==Page.Closed && !transitioning)return;

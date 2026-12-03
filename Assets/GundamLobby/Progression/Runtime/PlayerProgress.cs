@@ -17,7 +17,16 @@ namespace GundamLobby
   }
   static SaveData data;static EconomyRules rules;
   public static int Version {get;private set;}
+  public static event Action<string,string> Saved;
   public static EconomyRules Rules {get {if(!rules)rules=Resources.Load<EconomyRules>("GundamEconomyRules");if(!rules)rules=ScriptableObject.CreateInstance<EconomyRules>();return rules;}}
+  static void Normalize(SaveData s)
+  {
+   s.gundams??=new List<string>();s.skins??=new List<string>();s.rewardClaims??=new List<string>();
+   s.credits=Mathf.Max(0,s.credits);s.crystals=Mathf.Max(0,s.crystals);s.fCores=Mathf.Max(0,s.fCores);
+   s.inventorySlots=Mathf.Clamp(s.inventorySlots,Rules.initialInventorySlots,Rules.maximumInventorySlots);
+   if(!s.gundams.Contains("Unicorn"))s.gundams.Add("Unicorn");
+   InitializeItems(s);
+  }
   static SaveData Data
   {
    get
@@ -31,10 +40,7 @@ namespace GundamLobby
      data.gundams.Add("Unicorn");
      if(PlayerPrefs.GetString(StrikerSelectionController.PreferenceKey,"")=="StrikeRouge")data.gundams.Add("StrikeRouge");
     }
-    data.gundams??=new List<string>();data.skins??=new List<string>();data.rewardClaims??=new List<string>();
-    data.credits=Mathf.Max(0,data.credits);data.crystals=Mathf.Max(0,data.crystals);data.fCores=Mathf.Max(0,data.fCores);
-    data.inventorySlots=Mathf.Clamp(data.inventorySlots,Rules.initialInventorySlots,Rules.maximumInventorySlots);
-    if(!data.gundams.Contains("Unicorn"))data.gundams.Add("Unicorn");InitializeItems(data);return data;
+    Normalize(data);return data;
    }
   }
   public static int Credits=>Data.credits;
@@ -46,7 +52,29 @@ namespace GundamLobby
   public static bool OwnsSkin(string id,int skin)=>skin==0||Data.skins.Contains(id+":"+skin);
   public static int EquippedSkin(string id)=>id=="Unicorn"?Data.unicornSkin:Data.rougeSkin;
   public static void Reload(){data=null;Version++;}
-  static void Save(){PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(Data));PlayerPrefs.Save();Version++;}
+  public static string ExportJson()=>JsonUtility.ToJson(Data);
+  public static bool ImportFromCloud(string saveDataJson)
+  {
+   if(string.IsNullOrWhiteSpace(saveDataJson))return false;
+   SaveData parsed;
+   try{parsed=JsonUtility.FromJson<SaveData>(saveDataJson);}catch(ArgumentException){return false;}
+   if(parsed==null)return false;
+   Normalize(parsed);
+   data=parsed;
+   PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(data));
+   PlayerPrefs.Save();
+   Version++;
+   return true;
+  }
+  static void Save()
+  {
+   string json=JsonUtility.ToJson(Data);
+   PlayerPrefs.SetString(SaveKey,json);
+   PlayerPrefs.Save();
+   Version++;
+   string summary=Data.history!=null&&Data.history.Count>0?Data.history[0]:"Synced profile from Unity";
+   Saved?.Invoke(json,summary);
+  }
   public static bool BuyGundam(string id,out string message)
   {
    if(id!="Unicorn"&&id!="StrikeRouge"){message="Gundam is unavailable.";return false;}

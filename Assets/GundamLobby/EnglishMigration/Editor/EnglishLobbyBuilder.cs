@@ -117,7 +117,7 @@ namespace GundamLobby.Editor
                 dropdown.menuRoot=menu.gameObject;dropdown.group=menu.gameObject.AddComponent<CanvasGroup>();
                 var blocker=Rect("Dismiss menu",menu,0,0,1920,1080).gameObject.AddComponent<Image>();blocker.color=Color.clear;dropdown.dismiss=blocker.gameObject.AddComponent<Button>();
                 var bg=Shape("Dropdown Panel",menu,420,84,252,224,"071721FF","20C8F687");
-                Button[] items=new Button[4];string[] names={"LOBBY","WEAPONRY","STRIKE DESIGN","UPDATE"};
+                Button[] items=new Button[4];string[] names={"LOBBY","WEAPONRY","STRIKE DESIGN","STORY"};
                 for(int i=0;i<4;i++)items[i]=Button(names[i],names[i],bg.transform,5,5+i*53,242,51);
                 dropdown.lobby=items[0];dropdown.weaponry=items[1];dropdown.strikeDesign=items[2];dropdown.update=items[3];
                 var label=nav.laboratory.GetComponentInChildren<TMP_Text>();label.text="LABORATORY  ▾";

@@ -14,7 +14,7 @@ namespace GundamLobby
   public Image[] partIcons=new Image[7],optionIcons=new Image[4];
   public TMP_Text[] partStates=new TMP_Text[7],optionStates=new TMP_Text[4],statRows=new TMP_Text[6];
   public TMP_Text partTitle,currentLabel,itemTitle,itemSummary,itemDescription,availability;
-  public Image selectedIcon;public Button equip,remove,shop,kit;public RectTransform selectionFrame;
+  public Image selectedIcon;public Button equip,remove,shop,kit,overviewButton;public RectTransform selectionFrame;
   public EquipmentSlot SelectedPart{get;private set;}=EquipmentSlot.RightArm;
   public string Candidate{get;private set;}="";
   public bool LoadoutMode{get;private set;}=true;
@@ -60,7 +60,7 @@ namespace GundamLobby
    for(int i=0;i<7;i++){
     int n=i;markers[i]=ProgressionUi.Button("Hotspot "+(EquipmentSlot)i,(i+1).ToString("00"),hotspotPanel.transform,font,0,0,34,29,()=>SelectPart((EquipmentSlot)n));markers[i].GetComponentInChildren<TMP_Text>().fontSizeMax=16;
    }
-   var frame=ProgressionUi.Shape("Selected part outline",hotspotPanel.transform,0,0,90,90,Color.clear,Cyan);frame.geometry=LobbyShape.Geometry.Box;frame.thickness=1;selectionFrame=frame.rectTransform;
+   var frame=ProgressionUi.Shape("Selected part outline",hotspotPanel.transform,0,0,90,90,Color.clear,Cyan);frame.geometry=LobbyShape.Geometry.Box;frame.thickness=1;selectionFrame=frame.rectTransform;selectionFrame.gameObject.SetActive(false);
    // Above the 3D hit region, below navigation and modal/toast layers.
    hotspotPanel.transform.SetSiblingIndex(owner.cards[0].transform.GetSiblingIndex());
    wired=true;
@@ -71,13 +71,31 @@ namespace GundamLobby
    if(wired)return;wired=true;
    for(int i=0;i<7;i++){int n=i;partButtons[i].onClick.RemoveAllListeners();partButtons[i].onClick.AddListener(()=>SelectPart((EquipmentSlot)n));markers[i].onClick.RemoveAllListeners();markers[i].onClick.AddListener(()=>SelectPart((EquipmentSlot)n));}
    for(int i=0;i<4;i++){int n=i;optionButtons[i].onClick.RemoveAllListeners();optionButtons[i].onClick.AddListener(()=>ChooseOption(n));}
+   if(overviewButton)Bind(overviewButton,()=>owner.ResetCameraToOverview());
    Bind(equip,Equip);Bind(remove,Remove);Bind(shop,OpenShop);Bind(kit,ClaimKit);
   }
   static void Bind(Button b,UnityEngine.Events.UnityAction action){b.onClick.RemoveAllListeners();b.onClick.AddListener(action);}
   public void ApplyLayout()
   {
-   var change=owner.cards[0].transform.parent.Find("Weaponry Change Gundam") as RectTransform;if(change)change.anchoredPosition=new Vector2(1204,-168);
-   foreach(var tab in new[]{owner.activeTab,owner.passiveTab}){var r=tab.rectTransform;r.anchoredPosition=new Vector2(r.anchoredPosition.x,-54);r.sizeDelta=new Vector2(r.sizeDelta.x,40);}
+   var screenRoot=owner.cards[0].transform.parent;
+   var change=screenRoot.Find("Weaponry Change Gundam") as RectTransform;if(change)change.anchoredPosition=new Vector2(1204,-168);
+   if(!overviewButton)
+   {
+    var existing=screenRoot.Find("Weaponry Full View");
+    if(existing)overviewButton=existing.GetComponent<Button>();
+    else
+    {
+     overviewButton=ProgressionUi.Button("Weaponry Full View","FULL VIEW",screenRoot,owner.titleLabel.font,1204,220,200,36,()=>owner.ResetCameraToOverview());
+     overviewButton.GetComponentInChildren<TMP_Text>().fontSizeMax=18;
+    }
+   }
+   if(owner.activeTab)owner.activeTab.gameObject.SetActive(false);
+   if(owner.passiveTab)
+   {
+    var r=owner.passiveTab.rectTransform;r.anchoredPosition=new Vector2(0,-54);r.sizeDelta=new Vector2(424,40);
+    var lbl=owner.passiveTab.GetComponentInChildren<TMP_Text>(true);
+    if(lbl){lbl.text="LOADOUT";lbl.alignment=TextAlignmentOptions.Center;var lr=lbl.rectTransform;lr.anchorMin=lr.anchorMax=lr.pivot=new Vector2(0,1);lr.anchoredPosition=Vector2.zero;lr.sizeDelta=new Vector2(424,40);}
+   }
    ((RectTransform)detailPanel.transform).anchoredPosition=new Vector2(0,-104);
    SetY(itemDescription,183,76);
    detailPanel.transform.Find("Compatible heading").GetComponent<RectTransform>().anchoredPosition=new Vector2(0,-266);
@@ -91,22 +109,25 @@ namespace GundamLobby
   public void Opened()
   {
    EnsureUi();ApplyLayout();Wire();shownModel=owner.PreviewModel;shownModel.AddComponent<WeaponryModelMarker>();Rig=shownModel.GetComponent<GundamPartRig>();if(!Rig)Rig=shownModel.AddComponent<GundamPartRig>();Rig.Configure(UnitId,true);
-   SetMode(true);SelectPart(SelectedPart);
+   Candidate=PlayerProgress.PartModule(UnitId,SelectedPart);
+   SetMode(true);
   }
   public void SetMode(bool loadout)
   {
-   EnsureUi();Wire();LoadoutMode=loadout;leftPanel.SetActive(loadout);detailPanel.SetActive(loadout);hotspotPanel.SetActive(loadout);
-   foreach(var c in owner.cards)c.gameObject.SetActive(!loadout);
-   foreach(Transform t in owner.activeTab.transform.parent){if(t==owner.activeTab.transform||t==owner.passiveTab.transform||t==detailPanel.transform)continue;t.gameObject.SetActive(!loadout);}
-   foreach(var name in new[]{"Roster heading","Skill count","Data hint"}){var t=owner.cards[0].transform.parent.Find(name);if(t)t.gameObject.SetActive(!loadout);}
-   owner.activeTab.GetComponentInChildren<TMP_Text>().text="SKILLS";owner.passiveTab.GetComponentInChildren<TMP_Text>().text="LOADOUT";
-   Style(owner.activeTab,!loadout);Style(owner.passiveTab,loadout);
-   if(loadout)Refresh();
+   EnsureUi();Wire();LoadoutMode=true;leftPanel.SetActive(true);detailPanel.SetActive(true);hotspotPanel.SetActive(true);
+   foreach(var c in owner.cards)c.gameObject.SetActive(false);
+   foreach(Transform t in owner.activeTab.transform.parent){if(t==owner.passiveTab.transform||t==detailPanel.transform)continue;t.gameObject.SetActive(false);}
+   foreach(var name in new[]{"Roster heading","Skill count","Data hint"}){var t=owner.cards[0].transform.parent.Find(name);if(t)t.gameObject.SetActive(false);}
+   if(owner.activeTab)owner.activeTab.gameObject.SetActive(false);
+   if(owner.passiveTab){owner.passiveTab.gameObject.SetActive(true);owner.passiveTab.GetComponentInChildren<TMP_Text>().text="LOADOUT";Style(owner.passiveTab,true);}
+   Refresh();
   }
   static void Style(LobbyShape s,bool selected){s.color=selected?new Color(.035f,.26f,.34f):new Color(.025f,.07f,.10f,.92f);s.border=selected?Cyan:new Color(.12f,.24f,.29f);s.SetVerticesDirty();var h=s.GetComponent<LobbyHover>();if(h){h.normal=s.color;h.hover=selected?new Color(.05f,.34f,.44f):new Color(.05f,.17f,.23f);}}
   public void SelectPart(EquipmentSlot slot)
   {
-   if(LobbyServices.BlocksInput)return;SelectedPart=slot;Candidate=PlayerProgress.PartModule(UnitId,slot);SetMode(true);
+   if(LobbyServices.BlocksInput)return;SelectedPart=slot;Candidate=PlayerProgress.PartModule(UnitId,slot);
+   if(owner)owner.FocusPart(slot);
+   SetMode(true);
   }
   public void FocusItem(string id){SelectPart(GundamEquipment.Preferred(id));Candidate=id;Refresh();}
   void ChooseOption(int n){if(n<0||n>=options.Length)return;Candidate=options[n].id;Refresh();}
@@ -144,15 +165,14 @@ namespace GundamLobby
   void LateUpdate()
   {
    if(!owner||!owner.IsOpen||!LoadoutMode||!Rig)return;if(version!=PlayerProgress.Version)Refresh();
+   if(overviewButton)overviewButton.gameObject.SetActive(owner.IsPartFocused);
    var parent=(RectTransform)hotspotPanel.transform;var camera=owner.previewCamera;
    for(int i=0;i<7;i++){
     var p=camera.WorldToScreenPoint(Rig.anchors[i].position);RectTransformUtility.ScreenPointToLocalPointInRectangle(parent,p,null,out var local);var rt=markers[i].GetComponent<RectTransform>();rt.anchoredPosition=new Vector2(local.x,local.y);
     bool front=Vector3.Dot(owner.PreviewModel.transform.forward,camera.transform.position-Rig.anchors[i].position)<0;
     markers[i].gameObject.SetActive(p.z>0&&local.x>416&&local.x<1424&&(i!=6||!front));Style(markers[i].GetComponent<LobbyShape>(),SelectedPart==(EquipmentSlot)i);
    }
-   var b=Rig.targets[(int)SelectedPart].bounds;Vector2 min=new Vector2(float.MaxValue,float.MaxValue),max=new Vector2(float.MinValue,float.MinValue);
-   for(int i=0;i<8;i++){var p=camera.WorldToScreenPoint(new Vector3((i&1)==0?b.min.x:b.max.x,(i&2)==0?b.min.y:b.max.y,(i&4)==0?b.min.z:b.max.z));RectTransformUtility.ScreenPointToLocalPointInRectangle(parent,p,null,out var v);min=Vector2.Min(min,v);max=Vector2.Max(max,v);}
-   selectionFrame.anchoredPosition=new Vector2(min.x,max.y);selectionFrame.sizeDelta=max-min;
+   if(selectionFrame&&selectionFrame.gameObject.activeSelf)selectionFrame.gameObject.SetActive(false);
   }
  }
 }

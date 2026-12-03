@@ -130,7 +130,7 @@ namespace GundamLobby
   {
    if(bulkMode){bulkMode=false;bulk.Clear();Select(selectedIndex);return;}
    if(!tiles.Any(t=>t.gameObject.activeSelf&&t.dataIndex==selectedIndex))return;var item=GameItems.Find(items[selectedIndex].id);if(item==null)return;var d=FindFirstObjectByType<HomeLobbyDashboard>();
-   if(item.effect==ItemEffect.Upgrade){LobbyServices.For(d).Open("UPDATE");return;}
+   if(item.effect==ItemEffect.Upgrade){PlayerProgress.UpgradeUnit(d.ActiveUnit.id,out var upgradeMsg);Notify(upgradeMsg);RefreshProgression();return;}
    if(GameItems.IsEquipment(item)){Close();d.OpenWeaponry();d.weaponry.Loadout.FocusItem(item.id);return;}
    PlayerProgress.UseItem(item.id,d.ActiveUnit.id,out var message);Notify(message);RefreshProgression();
   }

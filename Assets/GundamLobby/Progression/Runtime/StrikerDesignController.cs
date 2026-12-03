@@ -29,8 +29,14 @@ namespace GundamLobby
    detail=ProgressionUi.Text("Selected skin","",body,font,42,801,455,52,24,Color.white);detail.textWrappingMode=TextWrappingModes.Normal;
    action=ProgressionUi.Button("Skin action","",body,font,40,866,455,64,PurchaseOrEquip,true);
    notice=ProgressionUi.Text("Design notice","",body,font,42,942,570,38,21,ProgressionUi.Muted);
-   ProgressionUi.Text("Controls","DRAG TO ROTATE  /  SKIN PREVIEW",body,font,760,1015,650,36,20,ProgressionUi.Muted).alignment=TextAlignmentOptions.Center;
-   ProgressionUi.Button("Return to Lobby","ESC  RETURN",body,font,1680,1010,190,42,Close);
+   ProgressionUi.Text("Controls","DRAG TO ROTATE  /  SKIN PREVIEW",body,font,760,1036,650,36,20,ProgressionUi.Muted).alignment=TextAlignmentOptions.Center;
+   var ret=ProgressionUi.Button("Return to Lobby","Esc   BACK",body,font,1680,1038,212,33,Close);
+   var retShape=ret.GetComponent<LobbyShape>();
+   retShape.geometry=LobbyShape.Geometry.Panel;retShape.cut=14;retShape.thickness=1;
+   retShape.color=new Color(7f/255f,17f/255f,23f/255f,1f);retShape.border=new Color(33f/255f,70f/255f,84f/255f,1f);retShape.SetVerticesDirty();
+   var retHover=ret.GetComponent<LobbyHover>();if(retHover)retHover.normal=retShape.color;
+   var retLabel=ret.GetComponentInChildren<TMP_Text>();
+   if(retLabel){retLabel.enableAutoSizing=false;retLabel.fontSize=21;retLabel.alignment=TextAlignmentOptions.Center;retLabel.rectTransform.anchoredPosition=new Vector2(12,0);retLabel.rectTransform.sizeDelta=new Vector2(188,33);}
   }
   public void Open()
   {
