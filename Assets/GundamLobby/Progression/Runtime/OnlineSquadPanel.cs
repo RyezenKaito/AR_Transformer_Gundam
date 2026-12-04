@@ -20,6 +20,7 @@ namespace GundamLobby
         public static bool IsOpen => instance && instance.root && instance.root.activeSelf;
         public static bool BlocksInput => IsOpen || closedFrame == Time.frameCount;
         public static string ActiveRoomCode => instance ? instance.activeRoomCode : "";
+        public static RoomDto LastLaunchedRoom { get; private set; }
         public static int ActivePlayerCount => instance && instance.currentRoom != null && instance.currentRoom.members != null
             ? Mathf.Max(1, instance.currentRoom.members.Length)
             : 1;
@@ -508,6 +509,9 @@ namespace GundamLobby
 
                     if (evt == "room_launched" && currentRoom.hostPlayerId != CloudSyncClient.PlayerId)
                     {
+                        LastLaunchedRoom = currentRoom;
+                        SortieSession.OnlineRoomCode = currentRoom.code;
+                        SortieSession.OnlineSquadCount = currentRoom.members != null ? Mathf.Max(1, currentRoom.members.Length) : 1;
                         ShowNotice("HOST LAUNCHED ONLINE MATCH!", Green);
                         Close();
                         launchCallback?.Invoke();
@@ -714,6 +718,7 @@ namespace GundamLobby
             }
             int sqCount = ActivePlayerCount;
             string code = activeRoomCode;
+            LastLaunchedRoom = currentRoom;
             currentRoom = null;
             activeRoomCode = "";
             SortieSession.OnlineRoomCode = code;

@@ -158,6 +158,42 @@ class LaunchRoomRequest(BaseModel):
     playerId: str = Field(..., min_length=1, max_length=40)
 
 
+class BattleEnemyInit(BaseModel):
+    index: int = Field(..., ge=0, le=5)
+    name: str = Field(default="RX-78-2", max_length=64)
+    maxHp: int = Field(..., ge=1, le=999999)
+    maxArmor: float = Field(default=0, ge=0, le=999999)
+
+
+class BattleInitRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    commanderName: str = Field(default="Commander", max_length=40)
+    unitId: str = Field(default="Unicorn", max_length=32)
+    maxHp: int = Field(..., ge=1, le=999999)
+    maxArmor: float = Field(default=0, ge=0, le=999999)
+    enemies: list[BattleEnemyInit] = Field(default_factory=list)
+
+
+class BattleHitRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    commanderName: str = Field(default="Commander", max_length=40)
+    unitId: str = Field(default="Unicorn", max_length=32)
+    targetIndex: int = Field(default=0, ge=0, le=5)
+    targetPlayerId: str = Field(default="", max_length=40)
+    damage: int = Field(default=0, ge=0, le=999999)
+    armorDamage: float = Field(default=0, ge=0, le=999999)
+    armorBroken: bool = False
+    skillName: str = Field(default="ATTACK", max_length=48)
+
+
+class BattleSelfSyncRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    hp: int = Field(..., ge=0, le=999999)
+    maxHp: int = Field(..., ge=1, le=999999)
+    armor: float = Field(default=0, ge=0, le=999999)
+    maxArmor: float = Field(default=0, ge=0, le=999999)
+
+
 class OnlineRoomStore:
     """In-memory real-time Online Squad / PvP Room manager (capped at 4 players per room)."""
 
@@ -288,7 +324,154 @@ class OnlineRoomStore:
         if room["hostPlayerId"] != player_id:
             raise HTTPException(status_code=403, detail="Only the room host can launch deployment")
         room["status"] = "deployed"
+        room["battle"] = {
+            "mode": room["mode"],
+            "enemies": [],
+            "players": {
+                m["playerId"]: {
+                    "playerId": m["playerId"],
+                    "commanderName": m["commanderName"],
+                    "unitId": m["unitId"],
+                    "hp": 1000,
+                    "maxHp": 1000,
+                    "armor": 250.0,
+                    "maxArmor": 250.0,
+                    "totalDamage": 0,
+                    "alive": True,
+                }
+                for m in room["members"]
+            },
+            "feed": [f"ONLINE {room['mode']} MATCH STARTED ({len(room['members'])} PILOTS)"],
+            "winner": "",
+            "seq": 1,
+        }
         return self._serialize(room), [x["playerId"] for x in room["members"]]
+
+    def _serialize_battle(self, room: dict[str, Any]) -> dict[str, Any]:
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
+        return {
+            "code": room["code"],
+            "mode": b["mode"],
+            "winner": b["winner"],
+            "seq": b["seq"],
+            "enemies": b["enemies"],
+            "players": list(b["players"].values()),
+            "feed": b["feed"][:6],
+        }
+
+    def battle_init(self, code: str, req: BattleInitRequest) -> tuple[dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
+        players = b["players"]
+        existing = players.get(req.playerId)
+        if existing is None or existing.get("maxHp") == 1000:
+            players[req.playerId] = {
+                "playerId": req.playerId,
+                "commanderName": req.commanderName or req.playerId,
+                "unitId": req.unitId or "Unicorn",
+                "hp": req.maxHp,
+                "maxHp": req.maxHp,
+                "armor": float(req.maxArmor),
+                "maxArmor": float(req.maxArmor),
+                "totalDamage": existing.get("totalDamage", 0) if existing else 0,
+                "alive": True,
+            }
+        if not b["enemies"] and req.enemies:
+            is_pvp = room["mode"] == "PVP ARENA"
+            coop_scale = 1.0 if is_pvp else (1.0 + 0.35 * max(0, len(room["members"]) - 1))
+            b["enemies"] = [
+                {
+                    "index": e.index,
+                    "name": e.name,
+                    "hp": max(1, int(round(e.maxHp * coop_scale))),
+                    "maxHp": max(1, int(round(e.maxHp * coop_scale))),
+                    "armor": float(e.maxArmor),
+                    "maxArmor": float(e.maxArmor),
+                }
+                for e in req.enemies
+            ]
+        b["seq"] += 1
+        return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
+
+    def battle_hit(self, code: str, req: BattleHitRequest) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
+        is_pvp = room["mode"] == "PVP ARENA"
+        actor = b["players"].setdefault(
+            req.playerId,
+            {
+                "playerId": req.playerId,
+                "commanderName": req.commanderName or req.playerId,
+                "unitId": req.unitId or "Unicorn",
+                "hp": 1000,
+                "maxHp": 1000,
+                "armor": 250.0,
+                "maxArmor": 250.0,
+                "totalDamage": 0,
+                "alive": True,
+            },
+        )
+        actor["totalDamage"] = int(actor.get("totalDamage", 0)) + req.damage
+
+        hit_meta = {
+            "actorId": req.playerId,
+            "actorName": actor["commanderName"],
+            "targetIndex": req.targetIndex,
+            "targetPlayerId": req.targetPlayerId,
+            "damage": req.damage,
+            "armorDamage": req.armorDamage,
+            "armorBroken": req.armorBroken,
+        }
+
+        if is_pvp and req.targetPlayerId and req.targetPlayerId in b["players"]:
+            target = b["players"][req.targetPlayerId]
+            target["hp"] = max(0, int(target["hp"]) - req.damage)
+            target["armor"] = max(0.0, float(target["armor"]) - req.armorDamage)
+            target["alive"] = target["hp"] > 0
+            b["feed"].insert(0, f"{actor['commanderName']} -> {target['commanderName']}: -{req.damage} HP")
+            alive_players = [p for p in b["players"].values() if p["alive"]]
+            if len(b["players"]) >= 2 and len(alive_players) == 1:
+                b["winner"] = f"PVP:{alive_players[0]['playerId']}"
+                b["feed"].insert(0, f"WINNER: {alive_players[0]['commanderName']}!")
+        else:
+            for e in b["enemies"]:
+                if e["index"] == req.targetIndex:
+                    e["hp"] = max(0, int(e["hp"]) - req.damage)
+                    e["armor"] = max(0.0, float(e["armor"]) - req.armorDamage)
+                    b["feed"].insert(0, f"{actor['commanderName']} HIT {e['name']}: -{req.damage} HP")
+                    break
+            if b["enemies"] and all(e["hp"] <= 0 for e in b["enemies"]):
+                b["winner"] = "SQUAD_VICTORY"
+                b["feed"].insert(0, "SQUAD VICTORY — ALL TARGETS NEUTRALIZED!")
+
+        del b["feed"][10:]
+        b["seq"] += 1
+        return self._serialize_battle(room), hit_meta, [x["playerId"] for x in room["members"]]
+
+    def battle_self(self, code: str, req: BattleSelfSyncRequest) -> tuple[dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
+        if req.playerId in b["players"]:
+            p = b["players"][req.playerId]
+            p["hp"] = req.hp
+            p["maxHp"] = req.maxHp
+            p["armor"] = float(req.armor)
+            p["maxArmor"] = float(req.maxArmor)
+            p["alive"] = req.hp > 0
+        b["seq"] += 1
+        return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
+
+    def battle_state(self, code: str) -> dict[str, Any]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        return self._serialize_battle(room)
 
 
 room_store = OnlineRoomStore()
@@ -759,6 +942,36 @@ async def launch_online_room(code: str, body: LaunchRoomRequest):
     await hub.push_to_room(members, event)
     await hub.broadcast_dashboard(event)
     return {"room": room}
+
+
+@app.get("/api/rooms/{code}/battle")
+def get_battle_state(code: str):
+    return {"battle": room_store.battle_state(code)}
+
+
+@app.post("/api/rooms/{code}/battle/init")
+async def init_room_battle(code: str, body: BattleInitRequest):
+    battle, members = room_store.battle_init(code, body)
+    event = {"event": "battle_sync", "battle": battle}
+    await hub.push_to_room(members, event)
+    return {"battle": battle}
+
+
+@app.post("/api/rooms/{code}/battle/hit")
+async def report_room_battle_hit(code: str, body: BattleHitRequest):
+    battle, hit_meta, members = room_store.battle_hit(code, body)
+    event = {"event": "battle_sync", "battle": battle, "hit": hit_meta}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard({"event": "room_updated"})
+    return {"battle": battle, "hit": hit_meta}
+
+
+@app.post("/api/rooms/{code}/battle/self")
+async def sync_room_battle_self(code: str, body: BattleSelfSyncRequest):
+    battle, members = room_store.battle_self(code, body)
+    event = {"event": "battle_sync", "battle": battle}
+    await hub.push_to_room(members, event)
+    return {"battle": battle}
 
 
 @app.websocket("/ws/dashboard")

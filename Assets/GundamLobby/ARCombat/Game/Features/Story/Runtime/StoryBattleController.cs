@@ -109,6 +109,11 @@ namespace GundamGame.Story
                 root.SetActive(true);
                 GundamLobby.PlayerProgress.CommitSortie(PlayerSelectionData.EquippedId);
                 resultPanel.SetActive(false);
+                if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode))
+                {
+                    var sync = root.AddComponent<GundamLobby.OnlineBattleSync>();
+                    sync.Bind(GundamLobby.SortieSession.OnlineRoomCode, package, stageLabel ? stageLabel.font : null);
+                }
                 if (GundamLobby.SortieSession.Practice)
                 {
                     BuildPracticeToolbar(root.transform);
@@ -124,7 +129,7 @@ namespace GundamGame.Story
             }
         }
 
-        void OnDestroy(){GundamLobby.PlayerProgress.ClearBattlePreparation();foreach(var profile in runtimeEnemyProfiles)if(profile)Destroy(profile);}
+        void OnDestroy(){GundamLobby.PlayerProgress.ClearBattlePreparation();GundamLobby.SortieSession.OnlineRoomCode="";GundamLobby.SortieSession.OnlineSquadCount=1;foreach(var profile in runtimeEnemyProfiles)if(profile)Destroy(profile);}
 
         bool ValidFormation()
         {

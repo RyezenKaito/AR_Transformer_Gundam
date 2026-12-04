@@ -18,7 +18,7 @@ namespace GundamLobby
     {
         public const string UrlPrefKey = "Gundam.Cloud.BaseUrl";
         public const string PlayerIdPrefKey = "Gundam.Cloud.PlayerId";
-        public const string DefaultBaseUrl = "http://localhost:8000";
+        public const string DefaultBaseUrl = "https://gundam-cloud-api.onrender.com";
         public const string DefaultPlayerId = "commander_01";
 
         public static CloudSyncClient Instance { get; private set; }
@@ -27,7 +27,17 @@ namespace GundamLobby
 
         public static string BaseUrl
         {
-            get => NormalizeUrl(PlayerPrefs.GetString(UrlPrefKey, DefaultBaseUrl));
+            get
+            {
+                string saved = PlayerPrefs.GetString(UrlPrefKey, DefaultBaseUrl);
+                if (string.IsNullOrWhiteSpace(saved) || saved.Trim().TrimEnd('/') == "http://localhost:8000")
+                {
+                    PlayerPrefs.SetString(UrlPrefKey, DefaultBaseUrl);
+                    PlayerPrefs.Save();
+                    return DefaultBaseUrl;
+                }
+                return NormalizeUrl(saved);
+            }
             private set
             {
                 PlayerPrefs.SetString(UrlPrefKey, NormalizeUrl(value));
@@ -39,13 +49,20 @@ namespace GundamLobby
         {
             get
             {
-                string id = (PlayerPrefs.GetString(PlayerIdPrefKey, DefaultPlayerId) ?? "").Trim();
-                return string.IsNullOrEmpty(id) ? DefaultPlayerId : id;
+                string id = (PlayerPrefs.GetString(PlayerIdPrefKey, "") ?? "").Trim();
+                if (string.IsNullOrEmpty(id))
+                {
+                    // Auto-assign a unique pilot ID per device so friends on PC/Android never collide by default.
+                    id = "pilot_" + UnityEngine.Random.Range(1000, 9999);
+                    PlayerPrefs.SetString(PlayerIdPrefKey, id);
+                    PlayerPrefs.Save();
+                }
+                return id;
             }
             private set
             {
                 string clean = (value ?? "").Trim();
-                if (string.IsNullOrEmpty(clean)) clean = DefaultPlayerId;
+                if (string.IsNullOrEmpty(clean)) clean = "pilot_" + UnityEngine.Random.Range(1000, 9999);
                 if (clean.Length > 32) clean = clean.Substring(0, 32);
                 PlayerPrefs.SetString(PlayerIdPrefKey, clean);
                 PlayerPrefs.Save();
@@ -391,7 +408,7 @@ namespace GundamLobby
                 StateChanged?.Invoke();
                 return;
             }
-            if (evt == "room_updated" || evt == "room_launched")
+            if (evt == "room_updated" || evt == "room_launched" || evt == "battle_sync")
             {
                 RoomEventReceived?.Invoke(evt, raw);
                 if (evt == "room_launched")
