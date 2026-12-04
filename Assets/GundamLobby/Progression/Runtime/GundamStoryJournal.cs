@@ -368,29 +368,34 @@ namespace GundamLobby
             stageRoot = new GameObject("Story 3D Hover Stage");
             stageRoot.transform.position = StageOrigin;
 
-            // RenderTexture matching the 840x996 viewport aspect with transparent background
+            // RenderTexture matching the 840x996 viewport aspect with transparent background.
+            // Keep antiAliasing = 1 so Unity 6 URP RenderGraph does not fail with a bindMS resolve error.
             stageTexture = new RenderTexture(1080, 1280, 24, RenderTextureFormat.ARGB32);
-            stageTexture.antiAliasing = 4;
+            stageTexture.antiAliasing = 1;
             stageTexture.Create();
             if (previewDisplay) previewDisplay.texture = stageTexture;
 
             // Dedicated URP camera framed very large on the floating Gundam (transparent background)
             var camGo = new GameObject("Story Hover Camera");
             camGo.transform.SetParent(stageRoot.transform, false);
-            camGo.transform.localPosition = new Vector3(0f, 4.50f, -11.2f);
-            camGo.transform.LookAt(StageOrigin + new Vector3(0f, 4.50f, 0f));
+            camGo.transform.localPosition = new Vector3(0f, 4.35f, -11.4f);
+            camGo.transform.LookAt(StageOrigin + new Vector3(0f, 4.35f, 0f));
             stageCamera = camGo.AddComponent<Camera>();
             stageCamera.clearFlags = CameraClearFlags.SolidColor;
             stageCamera.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            stageCamera.fieldOfView = 41f;
+            stageCamera.fieldOfView = 42f;
             stageCamera.nearClipPlane = .3f;
             stageCamera.farClipPlane = 80f;
+            stageCamera.allowMSAA = false;
+            stageCamera.allowHDR = false;
             stageCamera.cullingMask = 1 << PreviewLayer;
             stageCamera.targetTexture = stageTexture;
             var urp = camGo.AddComponent<UniversalAdditionalCameraData>();
             urp.renderType = CameraRenderType.Base;
             urp.renderPostProcessing = false;
             urp.antialiasing = AntialiasingMode.None;
+            urp.requiresColorOption = CameraOverrideOption.Off;
+            urp.requiresDepthOption = CameraOverrideOption.Off;
 
             // Studio 3-point sci-fi lighting on Layer 30 (clean, balanced, no harsh blue wash)
             AddSpotLight("Key Light", new Vector3(-4.5f, 10.0f, -7.5f), new Vector3(0f, 3.8f, 0f), new Color(.94f, .97f, 1f), 46f, 60f);
@@ -460,9 +465,8 @@ namespace GundamLobby
             spawnedUnit.name = "Story Floating Gundam / " + unitId;
             spawnedUnit.transform.localPosition = Vector3.zero;
             spawnedUnit.transform.localRotation = Quaternion.identity;
-            // Both preview prefabs share the exact same canonical Hangar scale (~8.65u tall);
-            // using one uniform scale keeps Unicorn and Strike Rouge Ootori identical in body size.
-            spawnedUnit.transform.localScale = Vector3.one * .92f;
+            float unitScale = unitId == "StrikeRouge" ? 1.06f : .92f;
+            spawnedUnit.transform.localScale = Vector3.one * unitScale;
             spawnedUnitId = unitId;
 
             foreach (var t in spawnedUnit.GetComponentsInChildren<Transform>(true))
@@ -470,13 +474,16 @@ namespace GundamLobby
             foreach (var col in spawnedUnit.GetComponentsInChildren<Collider>(true))
                 col.enabled = false;
 
-            var renderers = spawnedUnit.GetComponentsInChildren<Renderer>();
+            var renderers = spawnedUnit.GetComponentsInChildren<Renderer>()
+                .Where(r => !(r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) && !r.GetComponentInParent<PartAddon>())
+                .ToArray();
             if (renderers.Length > 0)
             {
                 Bounds b = renderers[0].bounds;
                 foreach (var r in renderers) b.Encapsulate(r.bounds);
-                Vector3 localOffset = hoverPivot.InverseTransformPoint(new Vector3(b.center.x, b.min.y, b.center.z));
-                spawnedUnit.transform.localPosition -= localOffset;
+                // Center horizontally and align vertical center to the camera look height (localY = 3.85 => worldY = 4.35).
+                Vector3 localCenter = hoverPivot.InverseTransformPoint(b.center);
+                spawnedUnit.transform.localPosition += new Vector3(-localCenter.x, 3.85f - localCenter.y, -localCenter.z);
             }
 
             hoverPivot.localRotation = savedRot;

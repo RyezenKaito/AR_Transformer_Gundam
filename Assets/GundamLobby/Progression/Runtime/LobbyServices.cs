@@ -10,7 +10,7 @@ namespace GundamLobby
  {
   public HomeLobbyDashboard dashboard;
   static LobbyServices instance; static int closedFrame=-1;
-  public static bool BlocksInput=>GundamStoryJournal.BlocksInput||instance&&instance.root&&instance.root.activeSelf||closedFrame==Time.frameCount;
+  public static bool BlocksInput=>OnlineSquadPanel.BlocksInput||GundamStoryJournal.BlocksInput||instance&&instance.root&&instance.root.activeSelf||closedFrame==Time.frameCount;
   public static bool IsStoryOpen=>GundamStoryJournal.IsOpen;
   GameObject root;RectTransform box;TMP_FontAsset font;TMP_Text title,notice,cloudStatus;string page;int version=-1;TMP_InputField nameInput,urlInput,playerIdInput;
   public static LobbyServices For(HomeLobbyDashboard d){if(!instance){instance=d.gameObject.GetComponent<LobbyServices>();if(!instance)instance=d.gameObject.AddComponent<LobbyServices>();instance.dashboard=d;}return instance;}

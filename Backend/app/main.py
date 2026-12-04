@@ -1,5 +1,7 @@
 import json
 import os
+import random
+import string
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -52,6 +54,10 @@ class ConnectionHub:
                 dead.append(ws)
         for ws in dead:
             await self.disconnect_player(player_id, ws)
+
+    async def push_to_room(self, member_ids: list[str], message: dict[str, Any]) -> None:
+        for pid in list(dict.fromkeys(member_ids)):
+            await self.push_to_player(pid, message)
 
     async def broadcast_all_players(self, message: dict[str, Any]) -> None:
         for pid in list(self.player_sockets.keys()):
@@ -121,6 +127,171 @@ class LiveConfigRequest(BaseModel):
     creditRewardMultiplier: float = Field(default=1.0, ge=0.5, le=5.0)
     maintenanceMode: bool = False
     motd: str = Field(default="", max_length=240)
+
+
+MAX_ROOM_PLAYERS = 4
+
+
+class RoomMemberPayload(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    commanderName: str = Field(default="Commander", max_length=40)
+    unitId: str = Field(default="Unicorn", max_length=32)
+    level: int = Field(default=20, ge=1, le=99)
+    power: int = Field(default=1000, ge=0, le=999999)
+
+
+class CreateRoomRequest(RoomMemberPayload):
+    mode: str = Field(default="CAMPAIGN", max_length=32)
+    stageId: str = Field(default="1-1", max_length=32)
+
+
+class ReadyRoomRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    ready: bool = True
+
+
+class LeaveRoomRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+
+
+class LaunchRoomRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+
+
+class OnlineRoomStore:
+    """In-memory real-time Online Squad / PvP Room manager (capped at 4 players per room)."""
+
+    def __init__(self) -> None:
+        self.rooms: dict[str, dict[str, Any]] = {}
+
+    def _gen_code(self) -> str:
+        alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        for _ in range(40):
+            code = "".join(random.choices(alphabet, k=4))
+            if code not in self.rooms:
+                return code
+        return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
+
+    def _serialize(self, room: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "code": room["code"],
+            "mode": room["mode"],
+            "stageId": room["stageId"],
+            "hostPlayerId": room["hostPlayerId"],
+            "status": room["status"],
+            "maxPlayers": MAX_ROOM_PLAYERS,
+            "playerCount": len(room["members"]),
+            "createdAt": room["createdAt"],
+            "members": room["members"],
+        }
+
+    def list_rooms(self) -> list[dict[str, Any]]:
+        return [self._serialize(r) for r in list(self.rooms.values())[-20:]]
+
+    def get_room(self, code: str) -> dict[str, Any] | None:
+        r = self.rooms.get(code.upper())
+        return self._serialize(r) if r else None
+
+    def create(self, req: CreateRoomRequest) -> dict[str, Any]:
+        # Remove player from any previous room first
+        self.remove_player_everywhere(req.playerId)
+        code = self._gen_code()
+        room = {
+            "code": code,
+            "mode": req.mode.upper(),
+            "stageId": req.stageId,
+            "hostPlayerId": req.playerId,
+            "status": "open",
+            "createdAt": datetime.now(timezone.utc).isoformat(),
+            "members": [
+                {
+                    "playerId": req.playerId,
+                    "commanderName": req.commanderName or req.playerId,
+                    "unitId": req.unitId or "Unicorn",
+                    "level": req.level,
+                    "power": req.power,
+                    "ready": True,
+                    "isHost": True,
+                }
+            ],
+        }
+        self.rooms[code] = room
+        return self._serialize(room)
+
+    def join(self, code: str, req: RoomMemberPayload) -> tuple[dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail=f"Room {code.upper()} not found")
+        if room["status"] == "deployed":
+            raise HTTPException(status_code=409, detail="Room has already deployed")
+        for m in room["members"]:
+            if m["playerId"] == req.playerId:
+                m["commanderName"] = req.commanderName or m["commanderName"]
+                m["unitId"] = req.unitId or m["unitId"]
+                m["level"] = req.level
+                m["power"] = req.power
+                return self._serialize(room), [x["playerId"] for x in room["members"]]
+        if len(room["members"]) >= MAX_ROOM_PLAYERS:
+            raise HTTPException(status_code=409, detail=f"Room is full ({MAX_ROOM_PLAYERS}/{MAX_ROOM_PLAYERS} players)")
+        self.remove_player_everywhere(req.playerId)
+        room["members"].append(
+            {
+                "playerId": req.playerId,
+                "commanderName": req.commanderName or req.playerId,
+                "unitId": req.unitId or "Unicorn",
+                "level": req.level,
+                "power": req.power,
+                "ready": True,
+                "isHost": False,
+            }
+        )
+        return self._serialize(room), [x["playerId"] for x in room["members"]]
+
+    def set_ready(self, code: str, player_id: str, ready: bool) -> tuple[dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        found = False
+        for m in room["members"]:
+            if m["playerId"] == player_id:
+                m["ready"] = ready
+                found = True
+                break
+        if not found:
+            raise HTTPException(status_code=404, detail="Player not in room")
+        return self._serialize(room), [x["playerId"] for x in room["members"]]
+
+    def leave(self, code: str, player_id: str) -> tuple[dict[str, Any] | None, list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            return None, []
+        affected = [x["playerId"] for x in room["members"]]
+        room["members"] = [m for m in room["members"] if m["playerId"] != player_id]
+        if not room["members"]:
+            self.rooms.pop(code.upper(), None)
+            return None, affected
+        if room["hostPlayerId"] == player_id:
+            room["hostPlayerId"] = room["members"][0]["playerId"]
+            room["members"][0]["isHost"] = True
+        return self._serialize(room), affected
+
+    def remove_player_everywhere(self, player_id: str) -> None:
+        for code in list(self.rooms.keys()):
+            room = self.rooms[code]
+            if any(m["playerId"] == player_id for m in room["members"]):
+                self.leave(code, player_id)
+
+    def launch(self, code: str, player_id: str) -> tuple[dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        if room["hostPlayerId"] != player_id:
+            raise HTTPException(status_code=403, detail="Only the room host can launch deployment")
+        room["status"] = "deployed"
+        return self._serialize(room), [x["playerId"] for x in room["members"]]
+
+
+room_store = OnlineRoomStore()
 
 
 def default_save_data(commander_name: str = "AntAkA") -> dict[str, Any]:
@@ -517,6 +688,77 @@ async def send_cloud_gift(player_id: str, body: GiftRequest):
     await hub.push_to_player(player_id, event)
     await hub.broadcast_dashboard(event)
     return event
+
+
+@app.get("/api/rooms")
+def list_online_rooms():
+    return {"rooms": room_store.list_rooms(), "maxPlayers": MAX_ROOM_PLAYERS}
+
+
+@app.get("/api/rooms/{code}")
+def get_online_room(code: str):
+    room = room_store.get_room(code)
+    if not room:
+        raise HTTPException(status_code=404, detail="Room not found")
+    return {"room": room}
+
+
+@app.post("/api/rooms")
+async def create_online_room(body: CreateRoomRequest):
+    room = room_store.create(body)
+    event = {"event": "room_updated", "room": room}
+    await hub.push_to_room([m["playerId"] for m in room["members"]], event)
+    await hub.broadcast_dashboard(event)
+    return {"room": room}
+
+
+@app.post("/api/rooms/{code}/join")
+async def join_online_room(code: str, body: RoomMemberPayload):
+    room, members = room_store.join(code, body)
+    event = {"event": "room_updated", "room": room}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard(event)
+    return {"room": room}
+
+
+@app.post("/api/rooms/{code}/ready")
+async def ready_online_room(code: str, body: ReadyRoomRequest):
+    room, members = room_store.set_ready(code, body.playerId, body.ready)
+    event = {"event": "room_updated", "room": room}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard(event)
+    return {"room": room}
+
+
+@app.post("/api/rooms/{code}/leave")
+async def leave_online_room(code: str, body: LeaveRoomRequest):
+    room, affected = room_store.leave(code, body.playerId)
+    event = {"event": "room_updated", "room": room, "closedCode": code.upper() if room is None else None}
+    await hub.push_to_room(affected, event)
+    await hub.broadcast_dashboard(event)
+    return {"room": room, "left": True}
+
+
+@app.post("/api/rooms/{code}/launch")
+async def launch_online_room(code: str, body: LaunchRoomRequest):
+    room, members = room_store.launch(code, body.playerId)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO transactions (player_id, tx_type, summary, payload)
+                VALUES (%s, 'online_deploy', %s, %s::jsonb);
+                """,
+                (
+                    body.playerId,
+                    f"Online {room['mode']} deployed ({room['code']}, {room['playerCount']}/{MAX_ROOM_PLAYERS} players)",
+                    json.dumps(room),
+                ),
+            )
+    event = {"event": "room_launched", "room": room}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard(event)
+    return {"room": room}
 
 
 @app.websocket("/ws/dashboard")

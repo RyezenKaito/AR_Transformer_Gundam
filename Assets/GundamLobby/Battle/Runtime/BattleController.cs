@@ -35,6 +35,11 @@ namespace GundamLobby
         Vector3 savedCameraPosition;Quaternion savedCameraRotation;float savedFov,toastUntil,mapYaw;
         bool pivotWasActive,lobbyWasEnabled,resumeAfterStriker;
         int screenW,screenH;
+        readonly Renderer[] beaconDiscs=new Renderer[4];
+        readonly Renderer[] towerBeams=new Renderer[4];
+        readonly Material[] beaconMats=new Material[4];
+        readonly Material[] towerMats=new Material[4];
+        bool towersInitialized;
 
         void Awake(){battleCanvas.SetActive(false);stage.SetActive(false);}
         public void Open()
@@ -46,7 +51,108 @@ namespace GundamLobby
             dashboard.lobby.enabled=false;dashboard.lobby.modelPivot.gameObject.SetActive(false);dashboard.striker.lobbyCanvas.SetActive(false);
             stage.SetActive(true);battleCanvas.SetActive(true);SpawnPreview();
             previewCamera.transform.position=new Vector3(.6f,7.6f,-18.5f);previewCamera.transform.LookAt(new Vector3(.6f,2.8f,-.8f));previewCamera.fieldOfView=46;
-            Fit();SelectMode(SelectedMode);SelectLocation(SelectedLocation);SetDifficulty(Advanced);toast.alpha=0;toastUntil=0;
+            if(normalButton)normalButton.gameObject.SetActive(false);
+            if(hardButton)hardButton.gameObject.SetActive(false);
+            if(difficultyLabel)difficultyLabel.gameObject.SetActive(false);
+            EnsureModeTowers();
+            Fit();SelectMode(Mathf.Clamp(SelectedMode,0,Mathf.Max(0,catalog.modes.Length-1)));toast.alpha=0;toastUntil=0;
+        }
+        void EnsureModeTowers()
+        {
+            if(towersInitialized||!mapPivot||!catalog||catalog.locationPoints==null)return;
+            towersInitialized=true;
+            var oldCombined=mapPivot.Find("Deployment Light Beams");
+            Material holoTemplate=oldCombined&&oldCombined.TryGetComponent<Renderer>(out var oldR)?oldR.sharedMaterial:null;
+            if(oldCombined)oldCombined.gameObject.SetActive(false);
+
+            int count=Mathf.Min(4,catalog.locationPoints.Length);
+            for(int i=0;i<count;i++)
+            {
+                var beacon=mapPivot.Find("Deployment beacon "+i);
+                if(beacon)
+                {
+                    beacon.gameObject.SetActive(true);
+                    beacon.localPosition=catalog.locationPoints[i]+Vector3.up*.07f;
+                    var br=beacon.GetComponent<Renderer>();
+                    if(br)
+                    {
+                        beaconDiscs[i]=br;
+                        beaconMats[i]=new Material(br.sharedMaterial);
+                        br.sharedMaterial=beaconMats[i];
+                    }
+                }
+
+                var towerTf=mapPivot.Find("Mode Light Tower "+i);
+                GameObject towerGo;
+                if(towerTf)
+                {
+                    towerGo=towerTf.gameObject;
+                    towerGo.SetActive(true);
+                    towerGo.transform.localPosition=catalog.locationPoints[i];
+                }
+                else
+                {
+                    towerGo=new GameObject("Mode Light Tower "+i,typeof(MeshFilter),typeof(MeshRenderer));
+                    towerGo.transform.SetParent(mapPivot,false);
+                    towerGo.transform.localPosition=catalog.locationPoints[i];
+                    towerGo.GetComponent<MeshFilter>().sharedMesh=BuildTowerMesh();
+                    var mr=towerGo.GetComponent<MeshRenderer>();
+                    mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    mr.receiveShadows=false;
+                    if(holoTemplate)mr.sharedMaterial=holoTemplate;
+                }
+                var tr=towerGo.GetComponent<Renderer>();
+                if(tr&&tr.sharedMaterial)
+                {
+                    towerBeams[i]=tr;
+                    towerMats[i]=new Material(tr.sharedMaterial);
+                    tr.sharedMaterial=towerMats[i];
+                }
+            }
+        }
+        static Mesh BuildTowerMesh()
+        {
+            var verts=new System.Collections.Generic.List<Vector3>();
+            var cols=new System.Collections.Generic.List<Color>();
+            var tris=new System.Collections.Generic.List<int>();
+            // Outer crossed hologram light tower (matches original BattleScreenBuilder style)
+            for(int axis=0;axis<2;axis++)
+            {
+                int s=verts.Count;Vector3 side=axis==0?Vector3.right*.48f:Vector3.forward*.48f;
+                verts.Add(-side);verts.Add(side);verts.Add(side+Vector3.up*2.55f);verts.Add(-side+Vector3.up*2.55f);
+                cols.Add(new Color(.18f,.84f,1f,.42f));cols.Add(new Color(.18f,.84f,1f,.42f));cols.Add(new Color(.18f,.84f,1f,0f));cols.Add(new Color(.18f,.84f,1f,0f));
+                tris.AddRange(new[]{s,s+1,s+2,s,s+2,s+3});
+            }
+            // Inner bright core pillar so the active tower really shines
+            for(int axis=0;axis<2;axis++)
+            {
+                int s=verts.Count;Vector3 side=axis==0?Vector3.right*.17f:Vector3.forward*.17f;
+                verts.Add(-side);verts.Add(side);verts.Add(side+Vector3.up*2.95f);verts.Add(-side+Vector3.up*2.95f);
+                cols.Add(new Color(.55f,.96f,1f,.58f));cols.Add(new Color(.55f,.96f,1f,.58f));cols.Add(new Color(.40f,.92f,1f,0f));cols.Add(new Color(.40f,.92f,1f,0f));
+                tris.AddRange(new[]{s,s+1,s+2,s,s+2,s+3});
+            }
+            var m=new Mesh{name="ModeHologramTower"};m.SetVertices(verts);m.SetColors(cols);m.SetTriangles(tris,0);m.RecalculateBounds();return m;
+        }
+        void UpdateModeTowerVisuals(float pulse)
+        {
+            for(int i=0;i<4;i++)
+            {
+                bool sel=i==SelectedMode;
+                if(towerBeams[i]&&towerMats[i])
+                {
+                    towerBeams[i].transform.localScale=sel?new Vector3(1.18f,1.25f+pulse*.08f,1.18f):new Vector3(.85f,.70f,.85f);
+                    Color tc=sel?new Color(.48f,1f,1f,1.45f+pulse*.35f):new Color(.08f,.44f,.64f,.24f);
+                    towerMats[i].SetColor("_BaseColor",tc);
+                }
+                if(beaconDiscs[i]&&beaconMats[i])
+                {
+                    beaconDiscs[i].transform.localScale=sel?new Vector3(.66f,.055f,.66f):new Vector3(.48f,.035f,.48f);
+                    Color bc=sel?new Color(.46f,.96f,1f,1f):new Color(.05f,.28f,.38f,1f);
+                    Color em=sel?new Color(.35f,.92f,1f,1f)*(2.1f+pulse*.5f):new Color(.04f,.22f,.32f,1f)*.40f;
+                    beaconMats[i].SetColor("_BaseColor",bc);
+                    beaconMats[i].SetColor("_EmissionColor",em);
+                }
+            }
         }
         void SpawnPreview()
         {
@@ -59,41 +165,55 @@ namespace GundamLobby
         }
         public void SelectMode(int index)
         {
-            if(index<0||index>=catalog.modes.Length)return;SelectedMode=index;var mode=catalog.modes[index];
+            if(catalog==null||catalog.modes==null||catalog.modes.Length==0)return;
+            index=Mathf.Clamp(index,0,catalog.modes.Length-1);
+            SelectedMode=index;SelectedLocation=index;Advanced=false;
+            var mode=catalog.modes[index];
             modeLabel.text=mode.title;descriptionLabel.text=mode.description;codeLabel.text="TURN-BASED COMBAT  /  "+mode.code;
+            if(levelLabel)levelLabel.text=mode.recommendedLevel.ToString();
+            if(locationLabel)locationLabel.text=index switch{
+                0=>"SOLO / CO-OP (MAX 4)",
+                1=>"ONLINE VERSUS (MAX 4)",
+                2=>"ELITE CO-OP (MAX 4)",
+                3=>"SOLO PRACTICE",
+                _=>mode.title};
             energyLabel.text=index switch{
                 0=>"STORY PROGRESS  ·  100% REWARDS",
-                1=>"QUICK DEPLOY  ·  100% REWARDS",
+                1=>"ONLINE ROOM  ·  INVITE UP TO 4",
                 2=>"ELITE +25%  ·  1.5X REWARDS",
                 3=>"5/5 BURST  ·  FREE PRACTICE",
-                4=>"SANDBOX TOOLS  ·  NO REWARDS",
                 _=>"UNRESTRICTED DEPLOYMENT"};
             var preparation=GameItems.Find(PlayerProgress.PreparedItem(dashboard.ActiveUnit.id));if(preparation!=null)energyLabel.text=GameItems.Summary(preparation)+(index>=3?" (FREE)":"");
-            launchLabel.text=(index==1||index==3||index==4)?"QUICK DEPLOY   >":"DEPLOY   >";
-            for(int i=0;i<cards.Length;i++)cards[i].Bind(catalog.modes[i],i==index);
-            SetDifficulty(Advanced);
+            launchLabel.text=index switch{
+                1=>"ONLINE ROOM   >",
+                3=>"QUICK DEPLOY   >",
+                _=>"DEPLOY   >"};
+            for(int i=0;i<cards.Length;i++)
+            {
+                bool active=i<catalog.modes.Length;
+                if(cards[i]){cards[i].gameObject.SetActive(active);if(active)cards[i].Bind(catalog.modes[i],i==index);}
+            }
+            for(int i=0;i<pins.Length;i++)
+            {
+                bool active=i<catalog.modes.Length;
+                if(!pins[i])continue;
+                pins[i].gameObject.SetActive(active);
+                if(active)
+                {
+                    if(pins[i].label)pins[i].label.text=catalog.modes[i].title;
+                    pins[i].SetSelected(i==index);
+                }
+            }
+            UpdateModeTowerVisuals(0f);
         }
-        public void SelectLocation(int index)
-        {
-            if(index<0||index>=catalog.locationNames.Length)return;SelectedLocation=index;locationLabel.text=catalog.locationNames[index];
-            for(int i=0;i<pins.Length;i++)pins[i].SetSelected(i==index);
-        }
-        public void NormalDifficulty(){SetDifficulty(false);}
-        public void AdvancedDifficulty(){SetDifficulty(true);}
-        public void SetDifficulty(bool advanced)
-        {
-            Advanced=advanced;difficultyLabel.text=advanced?"ADVANCED":"STANDARD";
-            levelLabel.text=(catalog.modes[SelectedMode].recommendedLevel+(advanced?10:0)).ToString();
-            StyleDifficulty(normalButton,!advanced);StyleDifficulty(hardButton,advanced);
-        }
-        void StyleDifficulty(Button b,bool selected)
-        {
-            var hover=b.GetComponent<LobbyHover>();hover.normal=selected?new Color(.03f,.36f,.48f):new Color(.025f,.075f,.105f);hover.surface.color=hover.normal;
-        }
+        public void SelectLocation(int index){SelectMode(index);}
+        public void NormalDifficulty(){Advanced=false;}
+        public void AdvancedDifficulty(){Advanced=false;}
+        public void SetDifficulty(bool advanced){Advanced=false;}
         public void RotateMap(float degrees){if(IsOpen){mapYaw=Mathf.Clamp(mapYaw+degrees,-28,28);mapPivot.localRotation=Quaternion.Euler(0,mapYaw,0);}}
         public void Launch()
         {
-            if(!IsOpen||(campaignFlow&&campaignFlow.IsOpen))return;
+            if(!IsOpen||(campaignFlow&&campaignFlow.IsOpen)||OnlineSquadPanel.IsOpen)return;
             var unit=dashboard.ActiveUnit;
             if(unit==null||!PlayerSelectionData.Supports(unit.id))
             {
@@ -105,12 +225,17 @@ namespace GundamLobby
                 Notify("Chapter selection is unavailable.");
                 return;
             }
-            SortieSession.Mode=SelectedMode;SortieSession.Advanced=Advanced;
-            SortieSession.LocationIndex=SelectedLocation;
-            SortieSession.LocationName=catalog.locationNames!=null&&SelectedLocation>=0&&SelectedLocation<catalog.locationNames.Length?catalog.locationNames[SelectedLocation]:"SECTOR 07";
+            SortieSession.Mode=SelectedMode;SortieSession.Advanced=false;
+            SortieSession.LocationIndex=SelectedMode;
+            SortieSession.LocationName=catalog.modes!=null&&SelectedMode>=0&&SelectedMode<catalog.modes.Length?catalog.modes[SelectedMode].title:"CAMPAIGN";
             PlayerSelectionData.Equip(unit.id);
             LaunchCount++;
-            if(SelectedMode==1||SelectedMode==3||SelectedMode==4)campaignFlow.DeployQuickSortie(SelectedLocation);
+            if(SelectedMode==1)
+            {
+                OnlineSquadPanel.For(dashboard).Open("PVP ARENA", "PVP_ARENA", ()=>campaignFlow.DeployQuickSortie(1));
+                return;
+            }
+            if(SelectedMode==3)campaignFlow.DeployQuickSortie(0);
             else campaignFlow.OpenChapters();
         }
         public void Notify(string message){toastLabel.text=message;toastUntil=Time.unscaledTime+3;}
@@ -129,6 +254,7 @@ namespace GundamLobby
             if(campaignFlow&&campaignFlow.IsOpen)return;
             if(resumeAfterStriker&&!dashboard.striker.IsOpen){resumeAfterStriker=false;Open();return;}
             if(!IsOpen)return;if(screenW!=Screen.width||screenH!=Screen.height)Fit();
+            UpdateModeTowerVisuals(.5f+.5f*Mathf.Sin(Time.unscaledTime*3.6f));
             toast.alpha=Mathf.MoveTowards(toast.alpha,Time.unscaledTime<toastUntil?1:0,Time.unscaledDeltaTime*7);
 #if ENABLE_INPUT_SYSTEM
             if(Keyboard.current!=null&&Keyboard.current.escapeKey.wasPressedThisFrame)Close();

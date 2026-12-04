@@ -11113,7 +11113,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'DRAG: ROTATE MAP   /   SELECT DEPLOYMENT POINT'
+  m_text: 'DRAG: ROTATE HOLOGRAM   /   SELECT BATTLE MODE'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -41825,7 +41825,7 @@ Transform:
   m_GameObject: {fileID: 292874673}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.8, y: 0.45072532, z: -4.4}
+  m_LocalPosition: {x: 4.1, y: 0.68, z: -4.1}
   m_LocalScale: {x: 0.52, y: 0.04, z: 0.52}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -49237,7 +49237,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: WEAPONRY
+  m_text: MODULES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -51421,7 +51421,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &363851624
 Transform:
   m_ObjectHideFlags: 0
@@ -69108,7 +69108,7 @@ GameObject:
   - component: {fileID: 482753224}
   - component: {fileID: 482753223}
   m_Layer: 0
-  m_Name: WEAPONRY
+  m_Name: MODULES
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -73138,7 +73138,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1468, y: -801}
+  m_AnchoredPosition: {x: 1468, y: -834}
   m_SizeDelta: {x: 424, y: 42}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &510817869
@@ -73877,7 +73877,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &516786797
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -82627,7 +82627,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DEPLOYMENT LOCATION
+  m_text: SQUAD FORMAT
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -97321,7 +97321,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: INTEGRATED WEAPONRY
+  m_text: INTEGRATED MODULES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -112320,7 +112320,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SKY CITY
+  m_text: CHALLENGE
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -113349,7 +113349,7 @@ Transform:
   m_GameObject: {fileID: 770702820}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.6, y: 0.8941052, z: -1.8}
+  m_LocalPosition: {x: -4.6, y: 0.89, z: -1.8}
   m_LocalScale: {x: 0.52, y: 0.04, z: 0.52}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -114917,7 +114917,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ID 6665920640      10.0.781944      System Time 11:30:25
+  m_text: ID 6665920640      10.0.781944      System Time 08:51:31
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6809435aa4fad3844a725c3a683c1baf, type: 2}
   m_sharedMaterial: {fileID: -1722155984517636154, guid: 6809435aa4fad3844a725c3a683c1baf, type: 2}
@@ -117319,6 +117319,10 @@ PrefabInstance:
       propertyPath: owner
       value: 
       objectReference: {fileID: 70563491}
+    - target: {fileID: 1181788007998007351, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1544830384500357225, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: kind
       value: 3
@@ -117393,7 +117397,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 108
+      value: 114
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_LocalPosition.x
@@ -117429,7 +117433,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -543
+      value: -576
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -117463,9 +117467,17 @@ PrefabInstance:
       propertyPath: normal.r
       value: 0.025
       objectReference: {fileID: 0}
+    - target: {fileID: 7411360274976867480, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 22
+      objectReference: {fileID: 0}
+    - target: {fileID: 7829388188324125394, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 22
+      objectReference: {fileID: 0}
     - target: {fileID: 8244837237675726297, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_text
-      value: Free practice
+      value: FULL BURST PRACTICE
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -119283,7 +119295,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: WEAPONRY & SKILLS
+  m_text: MODULES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6809435aa4fad3844a725c3a683c1baf, type: 2}
   m_sharedMaterial: {fileID: -1722155984517636154, guid: 6809435aa4fad3844a725c3a683c1baf, type: 2}
@@ -138167,7 +138179,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: WEAPONRY
+  m_text: MODULES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -141747,7 +141759,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: WEAPONRY
+  m_text: MODULES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -150238,7 +150250,7 @@ GameObject:
   - component: {fileID: 1013624907}
   - component: {fileID: 1013624906}
   m_Layer: 0
-  m_Name: WEAPONRY
+  m_Name: MODULES
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -152153,7 +152165,7 @@ GameObject:
   - component: {fileID: 1025962779}
   - component: {fileID: 1025962778}
   m_Layer: 0
-  m_Name: WEAPONRY
+  m_Name: MODULES
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -153648,7 +153660,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: MIST CANYON
+  m_text: TRAINING
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -161352,7 +161364,7 @@ GameObject:
   - component: {fileID: 1098230522}
   - component: {fileID: 1098230521}
   m_Layer: 0
-  m_Name: WEAPONRY
+  m_Name: MODULES
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -166977,6 +166989,10 @@ PrefabInstance:
       propertyPath: owner
       value: 
       objectReference: {fileID: 70563491}
+    - target: {fileID: 1181788007998007351, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1544830384500357225, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: kind
       value: 2
@@ -167051,7 +167067,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 108
+      value: 114
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_LocalPosition.x
@@ -167087,7 +167103,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -424
+      value: -446
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -167121,9 +167137,17 @@ PrefabInstance:
       propertyPath: normal.r
       value: 0.025
       objectReference: {fileID: 0}
+    - target: {fileID: 7411360274976867480, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 22
+      objectReference: {fileID: 0}
+    - target: {fileID: 7829388188324125394, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 22
+      objectReference: {fileID: 0}
     - target: {fileID: 8244837237675726297, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_text
-      value: Objectives & turn limits
+      value: "ELITE \xB7 1.5X REWARD"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -168433,7 +168457,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ORBITAL STATION
+  m_text: PVP ARENA
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -168985,7 +169009,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1151270520
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -170789,7 +170813,7 @@ Transform:
   m_GameObject: {fileID: 1163653326}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.4, y: 1.048561, z: 0.4}
+  m_LocalPosition: {x: -2.8, y: 0.45, z: -4.4}
   m_LocalScale: {x: 0.52, y: 0.04, z: 0.52}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -174177,7 +174201,7 @@ Transform:
   m_GameObject: {fileID: 1196553918}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.0228939, z: 1.8}
+  m_LocalPosition: {x: 4.4, y: 1.0500001, z: 0.4}
   m_LocalScale: {x: 0.52, y: 0.04, z: 0.52}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -181632,7 +181656,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1243609093
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -185681,7 +185705,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: WEAPONRY & SKILLS
+  m_text: MODULES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -201115,7 +201139,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DAWN HARBOR
+  m_text: CAMPAIGN
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -212836,7 +212860,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1434123853}
-  m_Mesh: {fileID: 4300000, guid: c5f41aae6dabd7a4d9814203be6e9658, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 67e2463244e3e664abd4119f14af0cf9, type: 2}
 --- !u!1 &1437131595
 GameObject:
   m_ObjectHideFlags: 0
@@ -213606,6 +213630,10 @@ PrefabInstance:
     - target: {fileID: 5553676464119743771, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_Name
       value: Battle Mode 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 5553676464119743771, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6070338823574761485, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: normal.a
@@ -224604,7 +224632,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DAWN HARBOR
+  m_text: SOLO / CO-OP (MAX 4)
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -232768,6 +232796,10 @@ PrefabInstance:
       propertyPath: owner
       value: 
       objectReference: {fileID: 70563491}
+    - target: {fileID: 1181788007998007351, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1544830384500357225, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: kind
       value: 1
@@ -232810,7 +232842,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4222759515028023468, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_text
-      value: ARENA
+      value: PVP ARENA
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_Pivot.x
@@ -232842,7 +232874,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 108
+      value: 114
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_LocalPosition.x
@@ -232878,7 +232910,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -305
+      value: -316
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -232912,9 +232944,17 @@ PrefabInstance:
       propertyPath: normal.r
       value: 0.025
       objectReference: {fileID: 0}
+    - target: {fileID: 7411360274976867480, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 22
+      objectReference: {fileID: 0}
+    - target: {fileID: 7829388188324125394, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 22
+      objectReference: {fileID: 0}
     - target: {fileID: 8244837237675726297, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_text
-      value: Tactical competition
+      value: "ONLINE VERSUS \xB7 MAX 4"
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -247572,7 +247612,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: WEAPONRY
+  m_text: MODULES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -251346,6 +251386,10 @@ PrefabInstance:
       propertyPath: owner
       value: 
       objectReference: {fileID: 70563491}
+    - target: {fileID: 1181788007998007351, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1544830384500357225, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_Color.b
       value: 0.965
@@ -251408,7 +251452,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 108
+      value: 114
       objectReference: {fileID: 0}
     - target: {fileID: 5546755545715875466, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_LocalPosition.x
@@ -251478,9 +251522,17 @@ PrefabInstance:
       propertyPath: normal.r
       value: 0.03
       objectReference: {fileID: 0}
+    - target: {fileID: 7411360274976867480, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 22
+      objectReference: {fileID: 0}
+    - target: {fileID: 7829388188324125394, guid: 70e68832285f40d4b933cc916149f901, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 22
+      objectReference: {fileID: 0}
     - target: {fileID: 8244837237675726297, guid: 70e68832285f40d4b933cc916149f901, type: 3}
       propertyPath: m_text
-      value: Story & exploration
+      value: STORY PROGRESSION
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -264593,7 +264645,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: WEAPONRY
+  m_text: MODULES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -265872,7 +265924,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DEPLOYMENT MAP
+  m_text: BATTLE MODES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -276917,7 +276969,7 @@ GameObject:
   - component: {fileID: 1841357686}
   - component: {fileID: 1841357685}
   m_Layer: 0
-  m_Name: WEAPONRY
+  m_Name: MODULES
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -284208,7 +284260,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: WEAPONRY
+  m_text: MODULES
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -284563,7 +284615,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1892363686
 RectTransform:
   m_ObjectHideFlags: 0
@@ -295615,7 +295667,7 @@ GameObject:
   - component: {fileID: 1988154527}
   - component: {fileID: 1988154526}
   m_Layer: 0
-  m_Name: WEAPONRY
+  m_Name: MODULES
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -296140,7 +296192,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1993297263
 RectTransform:
   m_ObjectHideFlags: 0
@@ -310542,7 +310594,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &2111240183
 MonoBehaviour:
   m_ObjectHideFlags: 0

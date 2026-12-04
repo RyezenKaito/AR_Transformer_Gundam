@@ -41,32 +41,37 @@ namespace GundamLobby
   public void Open()
   {
    if(IsOpen)return;dashboard.OpenLaboratory();dashboard.striker.lobbyCanvas.SetActive(false);designCanvas.SetActive(true);
-   selected=PlayerProgress.EquippedSkin(dashboard.ActiveUnit.id);shown=null;Refresh();
+   selected=0;shown=null;notice.text="";Refresh();
   }
   public void Close(){if(!IsOpen)return;designCanvas.SetActive(false);skinBinding.previewSkin=-1;dashboard.striker.lobbyCanvas.SetActive(true);}
-  public void Select(int index){selected=Mathf.Clamp(index,0,2);Refresh();}
+  public void Select(int index){if(index!=0)return;selected=0;notice.text="";Refresh();}
   public void PurchaseOrEquip()
   {
    string id=dashboard.ActiveUnit.id;
-   if(!PlayerProgress.OwnsSkin(id,selected)&&!PlayerProgress.BuySkin(id,selected,out var message)){notice.text=message;return;}
-   PlayerProgress.EquipSkin(id,selected);notice.text="DESIGN EQUIPPED";Refresh();
+   if(selected>0)return;
+   PlayerProgress.EquipSkin(id,0);notice.text="DESIGN EQUIPPED";Refresh();
   }
   void Refresh()
   {
-   var unit=dashboard.ActiveUnit;if(unit==null)return;shown=unit.id;version=PlayerProgress.Version;
-   title.text=unit.displayName+"  /  SKIN COLLECTION";wallet.text="CRYSTALS  "+PlayerProgress.Crystals.ToString("N0");
+   var unit=dashboard.ActiveUnit;if(unit==null)return;shown=unit.id;version=PlayerProgress.Version;selected=0;
+   title.text=unit.displayName+"  /  SKIN COLLECTION";wallet.text="CUSTOM SKINS  /  MORE DESIGNS COMING SOON";
    for(int i=0;i<3;i++)
    {
-    bool owned=PlayerProgress.OwnsSkin(unit.id,i);portraits[i].sprite=unit.CardPortrait;portraits[i].color=GundamSkinBinding.Tint(i);
-    states[i].text=owned?(PlayerProgress.EquippedSkin(unit.id)==i?"SELECTED  /  EQUIPPED":"OWNED"):("LOCKED  /  "+PlayerProgress.Rules.SkinPrice(i)+" CRYSTALS");
-    lockBadges[i].SetActive(!owned);states[i].color=owned?ProgressionUi.Cyan:ProgressionUi.Muted;
-    var hover=cards[i].GetComponent<LobbyHover>();hover.normal=i==selected?new Color(.035f,.18f,.24f,.97f):new Color(.025f,.07f,.10f,.96f);hover.hover=i==selected?new Color(.045f,.23f,.30f,.98f):new Color(.035f,.12f,.17f,.97f);hover.pressed=new Color(.055f,.25f,.32f,.99f);
+    bool comingSoon=i>0;
+    bool equipped=!comingSoon&&PlayerProgress.EquippedSkin(unit.id)==0;
+    portraits[i].sprite=unit.CardPortrait;portraits[i].color=GundamSkinBinding.Tint(i);
+    states[i].text=comingSoon?"COMING SOON":(equipped?"SELECTED  /  EQUIPPED":"DEFAULT  /  AVAILABLE");
+    lockBadges[i].SetActive(false);
+    cards[i].interactable=!comingSoon;
+    states[i].color=comingSoon?new Color(1f,.78f,.38f,.95f):ProgressionUi.Cyan;
+    var hover=cards[i].GetComponent<LobbyHover>();hover.normal=i==selected?new Color(.035f,.18f,.24f,.97f):new Color(.025f,.07f,.10f,.96f);hover.hover=i==selected?new Color(.045f,.23f,.30f,.98f):hover.normal;hover.pressed=i==selected?new Color(.055f,.25f,.32f,.99f):hover.normal;
     var s=cards[i].GetComponent<LobbyShape>();s.color=hover.normal;s.border=i==selected?ProgressionUi.Cyan:new Color(.13f,.28f,.34f);s.thickness=i==selected?2:1;s.SetVerticesDirty();
    }
-   bool available=PlayerProgress.OwnsSkin(unit.id,selected);
-   detail.text=names[selected]+"\n"+(available?"COSMETIC DESIGN":"PREMIUM COSMETIC  /  CRYSTALS ONLY");
-   action.GetComponentInChildren<TMP_Text>().text=available?"EQUIP DESIGN":("UNLOCK  /  "+PlayerProgress.Rules.SkinPrice(selected)+" CRYSTALS");
-   action.interactable=available||PlayerProgress.Crystals>=PlayerProgress.Rules.SkinPrice(selected);skinBinding.previewSkin=selected;
+   bool isEquipped=PlayerProgress.EquippedSkin(unit.id)==0;
+   detail.text=names[0]+"\nSTANDARD FACTORY FINISH";
+   action.GetComponentInChildren<TMP_Text>().text=isEquipped?"EQUIPPED":"EQUIP DESIGN";
+   action.interactable=!isEquipped;
+   skinBinding.previewSkin=0;
   }
   void Update(){if(!IsOpen||LobbyServices.BlocksInput)return;if(version!=PlayerProgress.Version||shown!=dashboard.ActiveUnit.id)Refresh();if(Keyboard.current!=null&&Keyboard.current.escapeKey.wasPressedThisFrame)Close();}
  }

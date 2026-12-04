@@ -171,18 +171,21 @@ namespace GundamLobby
  }
  public static class SortieSession
  {
-  public static int Mode,LocationIndex; public static bool Advanced;public static string BoosterId="",BoosterUnitId="",LocationName="";
+  public static int Mode,LocationIndex,OnlineSquadCount=1;
+  public static bool Advanced;
+  public static string BoosterId="",BoosterUnitId="",LocationName="",OnlineRoomCode="";
   public static bool IsCampaign=>Mode==0;
+  public static bool IsPvP=>Mode==1;
   public static bool IsSkirmish=>Mode==1;
   public static bool IsChallenge=>Mode==2;
   public static bool IsTraining=>Mode==3;
-  public static bool IsSandbox=>Mode==4;
-  public static bool Practice=>Mode==3||Mode==4;
-  public static string ModeTitle=>Mode switch{0=>"CAMPAIGN",1=>"AI SKIRMISH",2=>"CHALLENGE",3=>"TRAINING",4=>"SANDBOX",_=>"CAMPAIGN"};
-  public static float EnemyHpScale=>(Mode==2?1.25f:Mode==1?1.05f:1f)*(Advanced?1.15f:1f);
-  public static float EnemyAtkScale=>(Mode==2?1.25f:Mode==3?.65f:Mode==1?1.05f:1f)*(Advanced?1.15f:1f);
-  public static float EnemyArmorScale=>(Mode==2?1.20f:1f)*(Advanced?1.10f:1f);
+  public static bool IsSandbox=>false;
+  public static bool Practice=>Mode==3;
+  public static string ModeTitle=>Mode switch{0=>"CAMPAIGN",1=>"PVP ARENA",2=>"CHALLENGE",3=>"TRAINING",_=>"CAMPAIGN"};
+  public static float EnemyHpScale=>Mode==2?1.25f:Mode==1?1.10f:1f;
+  public static float EnemyAtkScale=>Mode==2?1.25f:Mode==3?.65f:Mode==1?1.10f:1f;
+  public static float EnemyArmorScale=>Mode==2?1.20f:1f;
   public static float EnemyScale=>EnemyAtkScale;
-  public static int Reward(int baseReward)=>Practice?0:Mathf.RoundToInt(baseReward*(Mode==2?1.5f:1f));
+  public static int Reward(int baseReward)=>Practice?0:Mathf.RoundToInt(baseReward*(Mode==2?1.5f:1f)*(OnlineSquadCount>1?1.15f:1f));
  }
 }

@@ -23,6 +23,7 @@ namespace GundamLobby
 
         public static CloudSyncClient Instance { get; private set; }
         public static event Action StateChanged;
+        public static event Action<string, string> RoomEventReceived;
 
         public static string BaseUrl
         {
@@ -388,6 +389,13 @@ namespace GundamLobby
                 IsWebSocketLive = false;
                 UpdateDockBadge();
                 StateChanged?.Invoke();
+                return;
+            }
+            if (evt == "room_updated" || evt == "room_launched")
+            {
+                RoomEventReceived?.Invoke(evt, raw);
+                if (evt == "room_launched")
+                    ShowCloudToast("ONLINE SQUAD", "HOST DEPLOYED MATCH — LAUNCHING!");
                 return;
             }
             if (evt == "cloud_gift")

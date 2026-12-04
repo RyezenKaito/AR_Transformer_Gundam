@@ -15,53 +15,43 @@ MonoBehaviour:
   modes:
   - title: CAMPAIGN
     subtitle: STORY PROGRESSION
-    description: Choose a chapter and story stage. Victories unlock progress and grant
-      100% Credits and F-Cores synced to Cloud.
+    description: Choose a chapter and story stage. Invite up to 3 friends online
+      in Deploy or fight solo for 100% Credits and F-Cores.
     code: CAMPAIGN
     recommendedLevel: 20
     energyCost: 0
     icon: 0
-  - title: AI SKIRMISH
-    subtitle: QUICK DEPLOY
-    description: Instant battle at the selected map location against an AI squad (+5%
-      stats). Earn 100% Credits and F-Cores without changing Campaign progress.
-    code: AI SKIRMISH
-    recommendedLevel: 25
+  - title: PVP ARENA
+    subtitle: "ONLINE VERSUS \xB7 MAX 4"
+    description: Create or join an Online PvP room (up to 4 players) with an Invite
+      Code and battle rival commanders.
+    code: PVP ARENA
+    recommendedLevel: 20
     energyCost: 0
     icon: 1
   - title: CHALLENGE
-    subtitle: ELITE · 1.5X REWARD
-    description: Elite enemies with +25% HP/ATK and +20% Armor. Victories grant 1.5x
-      Credits and F-Cores synced to Cloud.
+    subtitle: "ELITE \xB7 1.5X REWARD"
+    description: High-threat stages with Elite RX-78-2 squads (+25% HP/ATK, +20%
+      Armor). Invite friends or solo for 1.5x rewards.
     code: CHALLENGE
-    recommendedLevel: 30
+    recommendedLevel: 25
     energyCost: 0
     icon: 2
   - title: TRAINING
     subtitle: FULL BURST PRACTICE
-    description: Instant practice with 5/5 Burst, lighter enemy damage (-35%) for Parry/Dodge
-      drills, and free preparation previews. No rewards.
+    description: Start with full 5/5 Burst Gauge, reduced enemy damage, and practice
+      tools to master combos freely.
     code: TRAINING
     recommendedLevel: 1
     energyCost: 0
     icon: 3
-  - title: SANDBOX
-    subtitle: TEST ARENA TOOLS
-    description: Free combat test room at the chosen map pin with live tools (+5 Burst,
-      Full Heal, Reset Enemies, Switch Map). No rewards.
-    code: SANDBOX
-    recommendedLevel: 1
-    energyCost: 0
-    icon: 4
   locationNames:
-  - DAWN HARBOR
-  - ORBITAL STATION
-  - SKY CITY
-  - MIST CANYON
-  - INDUSTRIAL DISTRICT
+  - CAMPAIGN
+  - PVP ARENA
+  - CHALLENGE
+  - TRAINING
   locationPoints:
-  - {x: -4.6, y: 0.8241052, z: -1.8}
-  - {x: 0, y: 0.95289385, z: 1.8}
-  - {x: 4.4, y: 0.978561, z: 0.4}
-  - {x: -2.8, y: 0.38072532, z: -4.4}
-  - {x: 4.1, y: 0.6140406, z: -4.1}
+  - {x: -4.6, y: 0.82, z: -1.8}
+  - {x: 4.4, y: 0.98, z: 0.4}
+  - {x: -2.8, y: 0.38, z: -4.4}
+  - {x: 4.1, y: 0.61, z: -4.1}

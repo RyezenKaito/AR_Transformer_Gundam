@@ -84,10 +84,10 @@ namespace GundamLobby
 
         void Update()
         {
-            if(CurrentPage==Page.Closed && !transitioning)return;
+            if(hud==null||(CurrentPage==Page.Closed && !transitioning))return;
             hud.RefreshWallet();hud.SafeArea();
             hud.TickRadar();
-            if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)Back();
+            if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame && !OnlineSquadPanel.BlocksInput)Back();
         }
 
         public void Back()
@@ -139,6 +139,8 @@ namespace GundamLobby
                 hud.ShowDeployError("Scene is not enabled in Build Settings.");
                 return;
             }
+            var squad=FindFirstObjectByType<OnlineSquadPanel>(FindObjectsInactive.Include);
+            if(squad)squad.NotifyExternalDeploy();
             hud.ShowLoading(stage.locationName);
             StartCoroutine(LoadStage(scene));
         }

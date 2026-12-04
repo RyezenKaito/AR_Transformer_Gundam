@@ -159,9 +159,13 @@ namespace GundamLobby
             }
         }
 
-        TMP_Text rewardText;
+        TMP_Text rewardText, inviteText;
+        Button inviteButton;
+        string currentStageId = "1-1";
+        Action deployCallback;
         void BuildMissionCard(Transform parent,Action deployStage)
         {
+            deployCallback=deployStage;
             briefing=Panel(Area("Right Mission Briefing",parent,.550f,.035f,.971f,.899f),MissionGlass,Line,27);
             ImageBox("Briefing top accent",briefing,.035f,.991f,.241f,.995f,Cyan);
             missionImage=Banner("Map preview",briefing,null,.032f,.635f,.968f,.964f);
@@ -179,7 +183,29 @@ namespace GundamLobby
             selectedStats=Label("",briefing,.064f,.226f,.938f,.273f,22,Soft);
             var reward=Panel(Area("Rewards placeholder",briefing,.064f,.139f,.937f,.215f),Midnight,Line,7);
             rewardText=ChapterHeading("VICTORY REWARDS",reward,.036f,.10f,.963f,.90f,19,Cyan);
-            deploy=MakeButton("DEPLOY",briefing,.064f,.033f,.937f,.118f,deployStage,30,true);
+            inviteButton=MakeButton("+ INVITE FRIENDS",briefing,.064f,.033f,.485f,.118f,OpenOnlineInvite,22,false);
+            inviteText=inviteButton.GetComponentInChildren<TMP_Text>();
+            var inviteShape=(LobbyShape)inviteButton.targetGraphic;
+            inviteShape.color=new Color(.03f,.15f,.22f,.98f);
+            inviteShape.border=Cyan;
+            inviteShape.SetVerticesDirty();
+            deploy=MakeButton("DEPLOY",briefing,.508f,.033f,.937f,.118f,deployStage,30,true);
+            OnlineSquadPanel.SquadChanged+=RefreshInviteLabel;
+            RefreshInviteLabel();
+        }
+        void OpenOnlineInvite()
+        {
+            var dash=UnityEngine.Object.FindFirstObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
+            OnlineSquadPanel.For(dash).Open(SortieSession.ModeTitle,currentStageId,deployCallback);
+        }
+        public void RefreshInviteLabel()
+        {
+            if(!inviteText)return;
+            string code=OnlineSquadPanel.ActiveRoomCode;
+            int count=OnlineSquadPanel.ActivePlayerCount;
+            inviteText.text=string.IsNullOrEmpty(code)
+                ? "+ INVITE FRIENDS"
+                : $"SQUAD  {count}/4  [{code}]";
         }
 
         public void SetProgress(StoryStage firstStage,StoryStage secondStage)
@@ -218,6 +244,8 @@ namespace GundamLobby
 
         public void ShowMission(StoryStage stage,int index,CharacterCombatProfile profile)
         {
+            currentStageId=stage.stageId;
+            RefreshInviteLabel();
             missionName.text=$"{stage.stageId} / {stage.locationName.ToUpperInvariant()}";
             missionBrief.text=stage.briefing;var prep=GameItems.Find(PlayerProgress.PreparedItem(GundamGame.CombatDemo.PlayerSelectionData.EquippedId));if(prep!=null)missionBrief.text+="\nPREPARED: "+GameItems.Summary(prep);
             rewardText.text=SortieSession.Practice?"FREE PRACTICE / NO REWARDS":"VICTORY  +"+SortieSession.Reward(stage.creditReward).ToString("N0")+" CREDITS  /  +"+SortieSession.Reward(stage.fCoreReward)+" F-CORE";

@@ -93,6 +93,16 @@
     </section>
 
     <section class="card">
+      <h2>Online Squad &amp; PvP Rooms (Max 4 Players)</h2>
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Mode</th><th>Stage</th><th>Slots</th><th>Members</th><th>Demo Action</th></tr>
+        </thead>
+        <tbody id="roomsBody"><tr><td colspan="6" style="color:var(--muted)">No active online rooms yet. Create one in Unity Battle / Deploy.</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card">
       <h2>Real-Time Transaction & Sync Feed</h2>
       <div id="txFeed" class="feed"></div>
     </section>
@@ -130,11 +140,12 @@
 <script>
 async function refreshAll() {
   try {
-    const [h, p, t, c] = await Promise.all([
-      fetch('/health').then(r => r.json()),
-      fetch('/api/players').then(r => r.json()),
-      fetch('/api/transactions?limit=25').then(r => r.json()),
-      fetch('/api/config').then(r => r.json()),
+    const [h, p, t, c, r] = await Promise.all([
+      fetch('/health').then(res => res.json()),
+      fetch('/api/players').then(res => res.json()),
+      fetch('/api/transactions?limit=25').then(res => res.json()),
+      fetch('/api/config').then(res => res.json()),
+      fetch('/api/rooms').then(res => res.json()),
     ]);
     const hb = document.getElementById('healthBadge');
     hb.textContent = `API OK · DB ${h.database.toUpperCase()} · ONLINE ${h.onlinePlayers}`;
@@ -158,6 +169,26 @@ async function refreshAll() {
       if (input.value === 'commander_01' && p.players[0]) input.value = p.players[0].playerId;
     }
 
+    const roomsBody = document.getElementById('roomsBody');
+    if (roomsBody) {
+      if (!r.rooms || !r.rooms.length) {
+        roomsBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No active online rooms yet. Open Battle &rarr; Deploy &rarr; Invite Friends in Unity.</td></tr>';
+      } else {
+        roomsBody.innerHTML = r.rooms.map(rm => {
+          const names = rm.members.map(m => `${m.commanderName} (${m.unitId})`).join(', ');
+          const full = rm.playerCount >= rm.maxPlayers;
+          return `<tr>
+            <td><code><b>${rm.code}</b></code></td>
+            <td>${rm.mode}</td>
+            <td>${rm.stageId}</td>
+            <td><span class="pill ${full ? 'off' : 'on'}">${rm.playerCount}/${rm.maxPlayers}</span></td>
+            <td style="font-size:12px">${names}</td>
+            <td>${full ? '<span style="color:var(--muted)">FULL</span>' : `<button style="padding:4px 8px;font-size:11px;margin:0;width:auto" onclick="simFriend('${rm.code}')">+ FRIEND</button>`}</td>
+          </tr>`;
+        }).join('');
+      }
+    }
+
     const feed = document.getElementById('txFeed');
     feed.innerHTML = t.transactions.length
       ? t.transactions.map(x => `<div class="feed-item"><b>[${x.type.toUpperCase()}]</b> <code>${x.playerId}</code> — ${x.summary}<small>${new Date(x.createdAt).toLocaleString()}</small></div>`).join('')
@@ -173,6 +204,23 @@ async function refreshAll() {
   } catch (err) {
     document.getElementById('healthBadge').textContent = 'API ERROR';
   }
+}
+
+async function simFriend(code) {
+  const n = Math.floor(10 + Math.random() * 89);
+  const unit = n % 2 === 0 ? 'Unicorn' : 'StrikeRouge';
+  await fetch(`/api/rooms/${encodeURIComponent(code)}/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      playerId: `pilot_${n}`,
+      commanderName: `Pilot-${n}`,
+      unitId: unit,
+      level: 20 + (n % 12),
+      power: 2400 + n * 15
+    })
+  });
+  refreshAll();
 }
 
 async function sendGift() {
