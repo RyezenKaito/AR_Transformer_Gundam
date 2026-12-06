@@ -43,7 +43,7 @@ namespace GundamGame.CombatDemo
         public int GetSkillDamageTotal(int skill)=>skill==0?beamDamage:skill==1?saberDamage:skill==2?barrageDamage:ultimatePrimaryDamage;
         public int PreviewBurstAfterTurn(int skill)=>Mathf.Min(MaximumBurst,Burst-GetSkillCost(skill)+(skill==0?1:0)+CharacterCombatProfile.TurnEndBurst);
         public float DodgeChance => CurrentActor!=null && player.speed>CurrentActor.speed?1:.5f;
-        public float ParryDamageMultiplier => CurrentActor!=null && player.defense*1.25f>CurrentActor.attack?0:.5f;
+        public float ParryDamageMultiplier => CurrentActor!=null && player.defense*1.25f>CurrentActor.CombatAttack?0:.5f;
         public static bool DodgeEvades(int ownSpeed,int attackerSpeed,float roll)=>ownSpeed>attackerSpeed || roll<.5f;
         public static float ParryMultiplier(int ownDef,int attackerAttack)=>ownDef*1.25f>attackerAttack?0:.5f;
         [Header("Prototype tuning")]
@@ -250,6 +250,24 @@ namespace GundamGame.CombatDemo
             LastMessage = "TEST: Burst 5/5. Select Full Burst, then EXECUTE.";
         }
 
+        bool enemiesFrozenForTest;
+        public void SetEnemiesFrozenForTest(bool value)
+        {
+            if(enemiesFrozenForTest==value)return;
+            enemiesFrozenForTest=value;
+            if(!value || !started || (Phase!=BattlePhase.EnemyWindup && Phase!=BattlePhase.EnemyAction))return;
+            StopAllCoroutines();
+            ClearEffects();
+            if(enemyEffects)enemyEffects.Clear();
+            foreach(var enemy in enemies)
+            {
+                if(enemy.TryGetComponent<EnemyBrain>(out var brain))brain.Finish();
+                enemy.RestorePose();
+            }
+            player.RestorePose();
+            Run(AdvanceTurns());
+        }
+
         public void SelectTarget(int index)
         {
             if (!started || !gameplayEnabled || Phase != BattlePhase.PlayerTurn || enemies == null || index < 0 || index >= enemies.Length || enemies[index] == null || !enemies[index].IsAlive) return;
@@ -336,6 +354,8 @@ namespace GundamGame.CombatDemo
             return skill>=0 && skill<4 && Burst>=GetSkillCost(skill);
         }
 
+        public void RefreshTurnSpeed(DemoFighter actor,int previousSpeed)=>turnOrder?.SpeedChanged(actor,previousSpeed);
+        public int DrainBurst(int amount){int spent=Mathf.Min(Burst,Mathf.Max(0,amount));Burst-=spent;return spent;}
         public bool TryUseSkill(int skill)
         {
             if (!CanUseSkill(skill)) return false;
@@ -376,6 +396,7 @@ namespace GundamGame.CombatDemo
 
         IEnumerator PlayerSequence(int skill, DemoFighter target)
         {
+            foreach(var enemy in enemies)enemy.SetPlayerUltimateActive(skill==3);
             LastMessage=new[]{"V-FIN PULSE / 3 SHOTS","ANTI-SHIP BLADE","OOTORI MISSILES","FULL BURST / 5 CELLS"}[skill];
             if(presentation!=null)
                 yield return presentation.Perform(skill,target,enemies,(victim,amount)=>ResolvePlayerHit(victim,amount,skill));
@@ -387,8 +408,10 @@ namespace GundamGame.CombatDemo
             }
             foreach (var enemy in enemies)
                 if (enemy && (enemy == target || skill >= 2) && enemy.TryGetComponent<EnemyBrain>(out var brain)) brain.EndGuard();
+            foreach(var enemy in enemies)enemy.SetPlayerUltimateActive(false);
             Burst=Mathf.Min(MaximumBurst,Burst+(skill==0?1:0)+CharacterCombatProfile.TurnEndBurst);
             ActionsResolved++;Round++;
+            foreach(var enemy in enemies)if(enemy&&enemy.ChallengeBoss)enemy.ChallengeBoss.CompletePlayerTurn();
             yield return WaitActive(.45f);
             if(AllEnemiesDead()){Phase=BattlePhase.Victory;LastMessage="VICTORY / all targets neutralized";yield break;}
             EnsureValidTarget();yield return AdvanceTurns();
@@ -423,6 +446,7 @@ namespace GundamGame.CombatDemo
             {
                 CurrentActor=turnOrder.TakeNext();
                 if(CurrentActor==null)yield break;
+                if(enemiesFrozenForTest && CurrentActor!=player)continue;
                 if(CurrentActor==player)
                 {Phase=BattlePhase.PlayerTurn;LastMessage="YOUR TURN / tap any enemy, choose a skill, then EXECUTE";yield break;}
                 yield return EnemyAttack(CurrentActor);
@@ -491,7 +515,7 @@ namespace GundamGame.CombatDemo
                 float contact=EnemyAttackPresentation.Contacts(brain,player)?scale:0;
                 float armor=(brain.fighter.attack*.5f+brain.fighter.breakDamage*.5f)*move.armorMultiplier/move.hits;
                 int raw=Mathf.Max(1,Mathf.RoundToInt(move.damage*100f/((100f+player.defense)*move.hits)));
-                int damage=player.ReceiveCombatHit(raw,armor,contact);
+                int damage=brain.ChallengeBoss?brain.ChallengeBoss.ResolveHit(player,hits-1,contact,player.defense):player.ReceiveCombatHit(raw,armor,contact);
                 if (damage>0) enemyEffects.Impact(player.AimPoint,.44f,new Color(1,.69f,.24f),false);
                 LastMessage=LastDefense==DefenseResult.Dodge?"DODGE / ATTACK AVOIDED":move.label+" / "+damage+" HP";
             }

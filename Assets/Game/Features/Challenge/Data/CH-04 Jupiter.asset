@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c447ff657bc26f048b981a4ec008d718, type: 3}
+  m_Name: CH-04 Jupiter
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Story.StoryStage
+  stageId: CH-04
+  creditReward: 0
+  fCoreReward: 0
+  locationName: Jupiter / Tempest Orbital Dock
+  scenePath: Assets/Game/Scenes/Challenge/Challenger_04_Jupiter.unity
+  battlefieldPrefab: {fileID: 8519220917568829614, guid: c393e0bb938045b42887f0fc296c1e99, type: 3}
+  thumbnail: {fileID: 21300000, guid: 4eefd4df2fd39664eb88ae8696b1c45f, type: 3}
+  briefing: Fatum-00 support fire and twin sabers. An Armor break grants the boss
+    extra Burst.
+  opponents:
+  - {fileID: 11400000, guid: 291ad4c0fe4461647848d81597f9d640, type: 2}
+  nextStage: {fileID: 11400000, guid: 26ce989e3fc006140a9f970ad358852b, type: 2}
+  challengeBoss: {fileID: 11400000, guid: 4ced30907cb18a94593a7e3f3b3b8e55, type: 2}

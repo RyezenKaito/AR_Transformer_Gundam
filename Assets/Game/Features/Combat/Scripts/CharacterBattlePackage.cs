@@ -10,15 +10,32 @@ namespace GundamGame.CombatDemo
         public Camera battleCamera;
         public UnicornCombatDemo unicorn;
         public RougeBattleDemo rouge;
+        public ExtremeBattle extreme;
 
-        public bool Cinematic => unicorn ? unicorn.Cinematic : rouge.presentation && rouge.presentation.CinematicActive;
-        public bool Victory => unicorn ? unicorn.State==UnicornCombatDemo.Phase.Victory : rouge.Phase==RougeBattleDemo.BattlePhase.Victory;
-        public bool Defeat => unicorn ? unicorn.State==UnicornCombatDemo.Phase.Defeat : rouge.Phase==RougeBattleDemo.BattlePhase.Defeat;
-        public DemoFighter[] Opponents => unicorn ? unicorn.enemies : rouge.enemies;
+        public bool Cinematic => extreme ? extreme.Cinematic : unicorn ? unicorn.Cinematic : rouge.presentation && rouge.presentation.CinematicActive;
+        public bool Victory => extreme ? Array.TrueForAll(extreme.Enemies,e=>!e.IsAlive) : unicorn ? unicorn.State==UnicornCombatDemo.Phase.Victory : rouge.Phase==RougeBattleDemo.BattlePhase.Victory;
+        public bool Defeat => extreme ? !player.IsAlive : unicorn ? unicorn.State==UnicornCombatDemo.Phase.Defeat : rouge.Phase==RougeBattleDemo.BattlePhase.Defeat;
+        public DemoFighter[] Opponents => extreme ? extreme.Enemies : unicorn ? unicorn.enemies : rouge.enemies;
+        public bool ExecutionActive=>Array.Exists(Opponents,enemy=>enemy&&enemy.ExecutionActive);
+
+        public void SetEnemiesFrozenForTest(bool value)
+        {
+            if(extreme)extreme.SetEnemiesFrozen(value);
+            else if(unicorn)unicorn.EnemiesFrozenForTest=value;
+            else if(rouge)rouge.SetEnemiesFrozenForTest(value);
+        }
+
+        public void ChargeBurstForTest()
+        {
+            if(extreme)extreme.ChargeForTest();
+            else if(unicorn)unicorn.ChargeForTest();
+            else if(rouge)rouge.ChargeUltimateForTest();
+        }
 
         public void SetPaused(bool paused)
         {
-            if (unicorn) unicorn.SetPaused(paused);
+            if (extreme) extreme.Paused=paused;
+            else if (unicorn) unicorn.SetPaused(paused);
             else rouge.SetGameplayEnabled(!paused);
         }
 
@@ -26,7 +43,12 @@ namespace GundamGame.CombatDemo
         {
             battleCamera.clearFlags = CameraClearFlags.Skybox;
             battleCamera.farClipPlane = 160;
-            if (unicorn)
+            if(extreme)
+            {
+                Vector3 position=focus+Quaternion.Euler(pitchYaw.x,pitchYaw.y,0)*Vector3.back*distance;
+                extreme.SetCameraHome(position,Quaternion.LookRotation(focus-position));
+            }
+            else if (unicorn)
             {
                 unicorn.IsStoryBattle = true;
                 unicorn.ConfigureArenaCamera(focus, pitchYaw, distance);
@@ -46,6 +68,13 @@ namespace GundamGame.CombatDemo
 
         public void Configure(CharacterCombatProfile profile,DemoFighter[] opponents)
         {
+            if(extreme)
+            {
+                extreme.Configure(profile,opponents);
+                player=extreme.Player;
+                battleCamera=extreme.View;
+                return;
+            }
             if(!player || !battleCamera || (unicorn!=null)==(rouge!=null))
                 throw new InvalidOperationException("The test package needs one combat controller, a player and a camera.");
             profile.ApplyStats(player);

@@ -12,12 +12,14 @@ namespace GundamGame.CombatDemo
         public GameObject animatedModel, blade;
         public Transform rightHand, leftHand, bazookaDock, shieldDock, bazooka, shield, bazookaMuzzle;
         public State CurrentState { get; private set; }
-        public EnemyProfile.Move Move => profile.moves[slot];
-        public int Slot => slot;
+        public GundamGame.Story.Boss.SkyDefenderBoss StoryBoss {get;private set;}
+        public GundamGame.Challenge.ChallengeBossController ChallengeBoss {get;private set;}
+        public EnemyProfile.Move Move => ChallengeBoss?ChallengeBoss.ActiveMove:StoryBoss?StoryBoss.ActiveMove:profile.moves[slot];
+        public int Slot => ChallengeBoss?ChallengeBoss.SkillIndex:StoryBoss?StoryBoss.SkillIndex:slot;
         public bool Guarding { get; private set; }
         public bool IsRanged => profile.role==EnemyProfile.Role.Ranged;
-        public bool IsBlast => IsRanged && slot==1;
-        public bool IsMelee => !IsRanged && slot!=1;
+        public bool IsBlast => !ChallengeBoss && !StoryBoss && IsRanged && slot==1;
+        public bool IsMelee => !ChallengeBoss && !StoryBoss && !IsRanged && slot!=1;
         public Vector3 Aim { get; private set; }
         public Vector3 GroundAim => new(Aim.x,target.transform.position.y+.04f,Aim.z);
         public Vector3 Origin => IsBlast && bazooka ? (bazookaMuzzle?bazookaMuzzle.position:bazooka.TransformPoint(bazookaTip)) :
@@ -48,6 +50,10 @@ namespace GundamGame.CombatDemo
 
         void Awake()
         {
+            StoryBoss=GetComponent<GundamGame.Story.Boss.SkyDefenderBoss>();
+            ChallengeBoss=GetComponent<GundamGame.Challenge.ChallengeBossController>();
+            if(ChallengeBoss)return;
+            if(StoryBoss)return;
             home=transform.localPosition;homeRotation=transform.localRotation;
             nodes=animatedModel.GetComponentsInChildren<Transform>(true);
             rifle=Find("ライフル");
@@ -82,6 +88,8 @@ namespace GundamGame.CombatDemo
 
         public void ResetBrain()
         {
+            if(ChallengeBoss){ChallengeBoss.ResetBoss();return;}
+            if(StoryBoss){StoryBoss.ResetBoss();return;}
             Array.Clear(cooldown,0,cooldown.Length);
             Guarding=false;
             recentDamage=guardRelease=0;
@@ -92,6 +100,8 @@ namespace GundamGame.CombatDemo
 
         public void Observe(float dt)
         {
+            if(ChallengeBoss){ChallengeBoss.Observe(dt);return;}
+            if(StoryBoss){StoryBoss.Observe(dt);return;}
             if(guardRelease<=0)return;
             guardRelease=Mathf.Max(0,guardRelease-dt);
             profile.clip.SampleAnimation(animatedModel,0);
@@ -107,6 +117,8 @@ namespace GundamGame.CombatDemo
 
         public void Begin(DemoFighter opponent)
         {
+            if(ChallengeBoss){ChallengeBoss.Begin(opponent);Aim=opponent.AimPoint;return;}
+            if(StoryBoss){StoryBoss.Begin(opponent);Aim=opponent.AimPoint;return;}
             Guarding=false;
             guardRelease=0;
             target=opponent;
@@ -134,7 +146,7 @@ namespace GundamGame.CombatDemo
         }
 
         float firstHitTime, recoveryStartTime;
-        public float FirstHitTime => firstHitTime;
+        public float FirstHitTime => ChallengeBoss?ChallengeBoss.FirstHitTime:StoryBoss?StoryBoss.FirstHitTime:firstHitTime;
         void CacheActionTiming()
         {
             var hit=Array.Find(cues,e=>e.intParameter==(int)EnemyProfile.Cue.Hit);
@@ -142,10 +154,12 @@ namespace GundamGame.CombatDemo
             var recover=Array.Find(cues,e=>e.intParameter==(int)EnemyProfile.Cue.Recover);
             recoveryStartTime=recover!=null?recover.time:Mathf.Max(0,Duration-Move.recovery);
         }
-        public float Duration => Move.timeline ? Move.timeline.length : Move.telegraph+Move.recovery;
+        public float Duration => ChallengeBoss?ChallengeBoss.Duration:StoryBoss?StoryBoss.Duration:Move.timeline ? Move.timeline.length : Move.telegraph+Move.recovery;
 
         public void Evaluate(float time,Action<EnemyProfile.Cue> dispatch)
         {
+            if(ChallengeBoss){ChallengeBoss.Evaluate(time,dispatch);return;}
+            if(StoryBoss){StoryBoss.Evaluate(time,dispatch);return;}
             // SampleAnimation does not dispatch Unity events. Evaluate the
             // exact authored event pose before emitting VFX or testing contact.
             while(cursor<cues.Length && cues[cursor].time<=time+.00001f)
@@ -341,6 +355,8 @@ namespace GundamGame.CombatDemo
 
         public void Finish()
         {
+            if(ChallengeBoss){ChallengeBoss.FinishAction();return;}
+            if(StoryBoss){StoryBoss.FinishAction();return;}
             transform.SetLocalPositionAndRotation(home,homeRotation);
             CurrentState=State.Idle;
             lit=false;

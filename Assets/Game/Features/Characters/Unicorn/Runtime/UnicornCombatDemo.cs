@@ -173,6 +173,7 @@ namespace GundamGame.Unicorn
         public void SetTrackingValid(bool value) { trackingPaused=!value; if(started)effects.SetPaused(IsPaused); }
         void OnApplicationPause(bool value) { appPause=value; if(started)effects.SetPaused(IsPaused); }
         public void ChargeForTest() { if(State==Phase.Select&&!IsPaused){Burst=5;Notice="QA // BURST 5/5";} }
+        public bool EnemiesFrozenForTest { get; set; }
 
         public bool SelectTarget(int index)
         {
@@ -198,6 +199,7 @@ namespace GundamGame.Unicorn
             nextCombatCue=0;
             Burst-=skill.cost;
             activeSkill=SelectedSkill;lockedTarget=activeSkill==1?null:enemies[TargetIndex];clock=0;cueMask=0;
+            foreach(var enemy in enemies)enemy.SetPlayerUltimateActive(activeSkill==3);
             reactionClock=-1;
             cameraHome=battleCamera.transform.position;cameraRotation=battleCamera.transform.rotation;
             State=Phase.Skill;Notice=skill.name.ToUpperInvariant();
@@ -220,15 +222,25 @@ namespace GundamGame.Unicorn
                 BeginReaction("Dodge",.6f);
             }
             ReactionResolved?.Invoke(defense==3?BattleReactionResult.Dodge:defense==1?BattleReactionResult.Hit:
-                RougeBattleDemo.ParryMultiplier(EffectiveDefense,acting.attack)==0?BattleReactionResult.FullBlock:BattleReactionResult.HalfBlock);
+                RougeBattleDemo.ParryMultiplier(EffectiveDefense,acting.CombatAttack)==0?BattleReactionResult.FullBlock:BattleReactionResult.HalfBlock);
             return true;
         }
 
+        public void PoseForFinisherClash(){Sample("Parry",.24f);}
+        public void RefreshTurnSpeed(DemoFighter actor,int previousSpeed)=>turns?.SpeedChanged(actor,previousSpeed);
+        public int DrainBurst(int amount){int spent=Mathf.Min(Burst,Mathf.Max(0,amount));Burst-=spent;return spent;}
+        public void CompleteChallengeExecution()
+        {
+            if(State!=Phase.Skill||activeSkill!=3)return;
+            combatCues=Array.Empty<AnimationEvent>();nextCombatCue=0;effects.Clear();
+            clock=GetSkill(3).frames/30f;FinishSkill();
+        }
         public bool SkipCinematic()
         {
             if(State!=Phase.Skill || activeSkill!=3 || IsPaused) return false;
             clock=GetSkill(3).frames/30f;
             ResolveCombatCues(false);
+            if(enemies.Any(enemy=>enemy.ExecutionActive))return true;
             effects.Clear();
             FinishSkill();
             UpdateCamera();
@@ -305,6 +317,15 @@ namespace GundamGame.Unicorn
 
         void Step(float dt)
         {
+            if(EnemiesFrozenForTest && (State==Phase.Windup || State==Phase.EnemyRecovery))
+            {
+                if(enemyBrain)enemyBrain.Finish();
+                if(acting)acting.RestorePose();
+                effects.Clear();
+                ResetVisual();
+                Advance();
+                return;
+            }
             clock+=dt;idleClock+=dt;
             foreach(var enemy in enemies)
                 if(enemy.TryGetComponent<EnemyBrain>(out var brain))brain.Observe(dt);
@@ -502,6 +523,7 @@ namespace GundamGame.Unicorn
             int floor=activeSkill==3&&!finisher?1:0;
             int amount=Deal(player,lockedTarget,skill.hp*fraction,skill.armor*fraction,1,floor);
             DamageEvents++;
+            if(lockedTarget.ExecutionActive)return;
             bool broke=lockedTarget.ArmorBreakCount!=oldBreak;
             if(feedback)
             {
@@ -532,7 +554,9 @@ namespace GundamGame.Unicorn
 
         void FinishSkill()
         {
+            foreach(var enemy in enemies)enemy.SetPlayerUltimateActive(false);
             LastResolvedSkill=activeSkill;SkillCompletions++;
+            foreach(var enemy in enemies)if(enemy&&enemy.ChallengeBoss)enemy.ChallengeBoss.CompletePlayerTurn();
             Burst=Mathf.Min(CharacterCombatProfile.MaximumBurst,Burst+(activeSkill==0?1:0)+CharacterCombatProfile.TurnEndBurst);
             if(lockedTarget && lockedTarget.IsAlive)lockedTarget.RestorePose();
             if(lockedTarget && GetSkill(activeSkill).hp>0 && lockedTarget.TryGetComponent<EnemyBrain>(out var targetBrain))
@@ -551,7 +575,7 @@ namespace GundamGame.Unicorn
             if(!player.IsAlive){State=Phase.Defeat;Notice="RX-0 // TARGET DOWN";return;}
             if(!enemies.Any(e=>e.IsAlive)){State=Phase.Victory;Notice="MISSION COMPLETE";return;}
             if(!enemies[TargetIndex].IsAlive)TargetIndex=Array.FindIndex(enemies,e=>e.IsAlive);
-            acting=turns.TakeNext();
+            do { acting=turns.TakeNext(); } while(EnemiesFrozenForTest && acting && acting!=player);
             enemyBrain=acting==player?null:acting.GetComponent<EnemyBrain>();
             State=acting==player?Phase.Select:Phase.Windup;
             Notice=acting==player?"SELECT TARGET AND SKILL":acting.displayName+" // PREPARING ATTACK";
@@ -571,7 +595,7 @@ namespace GundamGame.Unicorn
         {
             if(defense==0)ReactionResolved?.Invoke(BattleReactionResult.Hit);
             var hitFrom=acting.MuzzlePoint;
-            float scale=defense==3?0:defense==2?RougeBattleDemo.ParryMultiplier(EffectiveDefense,acting.attack):1;
+            float scale=defense==3?0:defense==2?RougeBattleDemo.ParryMultiplier(EffectiveDefense,acting.CombatAttack):1;
             int hp=0;
             Vector3 field=handLeft.position+player.visual.forward*.16f;
             var aim=defense==3?player.AimPoint+player.transform.right*.8f:defense==2?field:player.AimPoint;
@@ -612,13 +636,13 @@ namespace GundamGame.Unicorn
             if(enemyHits==0)
             {
                 if(defense==0)ReactionResolved?.Invoke(BattleReactionResult.Hit);
-                enemyDefenseScale=defense==3?0:defense==2?RougeBattleDemo.ParryMultiplier(EffectiveDefense,acting.attack):1;
+                enemyDefenseScale=defense==3?0:defense==2?RougeBattleDemo.ParryMultiplier(EffectiveDefense,acting.CombatAttack):1;
             }
             enemyHits++;
             if(!player.IsAlive)return;
             var move=enemyBrain.Move;
             float scale = EnemyAttackPresentation.Contacts(enemyBrain,player) ? enemyDefenseScale : 0;
-            int damage=Deal(acting,player,move.damage/(float)Mathf.Max(1,acting.attack*move.hits),move.armorMultiplier/move.hits,scale);
+            int damage=enemyBrain.ChallengeBoss?enemyBrain.ChallengeBoss.ResolveHit(player,enemyHits-1,scale,EffectiveDefense):Deal(acting,player,move.damage/(float)Mathf.Max(1,acting.attack*move.hits),move.armorMultiplier/move.hits,scale);
             if(defense==2 && enemyHits==1)effects.Shield(handLeft.position, -acting.transform.forward);
             if(damage>0)
             {
@@ -721,7 +745,7 @@ namespace GundamGame.Unicorn
 
         void OnGUI()
         {
-            if(!started || !showHud || !Cinematic)return;
+            if(!started || !showHud || !Cinematic || IsPaused)return;
             heading??=new GUIStyle(GUI.skin.label){fontSize=21,fontStyle=FontStyle.Bold,
                 normal={textColor=Cyan},alignment=TextAnchor.MiddleLeft};
             button??=new GUIStyle(GUI.skin.button){fontSize=15,fontStyle=FontStyle.Bold};

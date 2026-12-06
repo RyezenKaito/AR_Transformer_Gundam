@@ -23,3 +23,7 @@
 
 # Local member checkouts used during integration
 /Clone/
+
+# Rebuildable Python bytecode caches
+__pycache__/
+*.py[cod]

@@ -1,0 +1,91 @@
+PASS: Battle Challenge opens planet selection instead of Story
+PASS: Planet selection remains interactive
+PASS: Planet selection binds the correct boss definition
+PASS: Only the configured planetary boss is loaded
+PASS: All six boss stats match the approved plan without global difficulty scaling
+PASS: Planet scene is enabled in Build Settings
+PASS: Correct planetary scene is loaded
+PASS: Boss starts at two of five Burst
+PASS: Legal action mask at Burst 0
+PASS: Legal action mask at Burst 1
+PASS: Legal action mask at Burst 2
+PASS: Legal action mask at Burst 3
+PASS: Legal action mask at Burst 4
+PASS: Legal action mask at Burst 5
+PASS: Non-finite policy outputs are rejected
+PASS: Shoulders, elbows and hands actually drive visible geometry
+PASS: Clip binding paths contain no slash inside names
+PASS: Gatling & Beam Magnum spends approved Burst cost
+PASS: Gatling & Beam Magnum multipliers match the plan
+PASS: Gatling & Beam Magnum has native 30 FPS articulated animation
+PASS: Gatling & Beam Magnum clip actually moves the shoulder at impact
+PASS: Gatling & Beam Magnum has one damage event per impact
+PASS: Gatling & Beam Magnum self restoration occurs at the configured anticipation phase
+PASS: Gatling & Beam Magnum uses the correct action-scoped Attack for damage and Parry
+PASS: Gatling & Beam Magnum skipped-frame evaluation catches all exact events
+PASS: Gatling & Beam Magnum distributes approved total Armor damage across all hits
+PASS: Gatling & Beam Magnum action-only Attack modifier expires on recovery
+PASS: Gatling & Beam Magnum end-turn Burst gain is correct
+PASS: Gatling & Beam Magnum returns exactly to its formation anchor
+PASS: Hyper Bazooka Barrage spends approved Burst cost
+PASS: Hyper Bazooka Barrage multipliers match the plan
+PASS: Hyper Bazooka Barrage has native 30 FPS articulated animation
+PASS: Hyper Bazooka Barrage clip actually moves the shoulder at impact
+PASS: Hyper Bazooka Barrage has one damage event per impact
+PASS: Hyper Bazooka Barrage self restoration occurs at the configured anticipation phase
+PASS: Hyper Bazooka Barrage uses the correct action-scoped Attack for damage and Parry
+PASS: Hyper Bazooka Barrage skipped-frame evaluation catches all exact events
+PASS: Hyper Bazooka Barrage distributes approved total Armor damage across all hits
+PASS: Hyper Bazooka Barrage action-only Attack modifier expires on recovery
+PASS: Hyper Bazooka Barrage end-turn Burst gain is correct
+PASS: Hyper Bazooka Barrage returns exactly to its formation anchor
+PASS: Triple Shield Funnel Guard spends approved Burst cost
+PASS: Triple Shield Funnel Guard multipliers match the plan
+PASS: Triple Shield Funnel Guard has native 30 FPS articulated animation
+PASS: Triple Shield Funnel Guard clip actually moves the shoulder at impact
+PASS: Triple Shield Funnel Guard has one damage event per impact
+PASS: Triple Shield Funnel Guard self restoration occurs at the configured anticipation phase
+PASS: Triple Shield Funnel Guard uses the correct action-scoped Attack for damage and Parry
+PASS: Triple Shield Funnel Guard skipped-frame evaluation catches all exact events
+PASS: Triple Shield Funnel Guard distributes approved total Armor damage across all hits
+PASS: Triple Shield Funnel Guard action-only Attack modifier expires on recovery
+PASS: Triple Shield Funnel Guard end-turn Burst gain is correct
+PASS: Triple Shield Funnel Guard returns exactly to its formation anchor
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION spends approved Burst cost
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION multipliers match the plan
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION has native 30 FPS articulated animation
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION clip actually moves the shoulder at impact
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION has one damage event per impact
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION self restoration occurs at the configured anticipation phase
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION uses the correct action-scoped Attack for damage and Parry
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION skipped-frame evaluation catches all exact events
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION distributes approved total Armor damage across all hits
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION action-only Attack modifier expires on recovery
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION end-turn Burst gain is correct
+PASS: RAINBOW PSYCHO-FIELD ANNIHILATION returns exactly to its formation anchor
+PASS: Shield guard restores 140 Armor and grants Defense +15
+PASS: Shield restoration is not repeated at impact
+PASS: Three actual shield meshes orbit around the boss
+PASS: Defense bonus expires at the next boss turn
+PASS: Heavy weapons have dedicated real muzzle sockets
+PASS: All fourteen inference observations are normalized
+PASS: Policy receives the correct normalized planet ID
+PASS: Heuristic charges and uses Ultimate within twelve legal turns
+PASS: Any two of three beats win even if final wave misses
+PASS: Three failed waves lose
+PASS: Beat beyond Great window fails
+PASS: First wave contains four arrows
+PASS: Second wave contains five arrows
+PASS: Third wave contains six arrows
+PASS: Package has no missing scripts
+PASS: Actual player Full Burst can be cast
+PASS: Nonlethal Full Burst below 50 percent opens execution and locks damage
+PASS: All five player Burst cells were spent before the minigame
+PASS: Boss is invulnerable during execution
+PASS: Runtime arrow and beat input produces the requested outcome
+PASS: Win kills boss and restores normal time
+PASS: Story HUD result controller reaches Victory
+PASS: Victory records the correct planet clear and next unlock, including the final planet cap
+PASS: No status lock remains after execution
+
+RESULT: PASS

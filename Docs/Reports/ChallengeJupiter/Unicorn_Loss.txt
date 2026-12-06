@@ -1,0 +1,87 @@
+PASS: Only the configured planetary boss is loaded
+PASS: All six boss stats match the approved plan without global difficulty scaling
+PASS: Planet scene is enabled in Build Settings
+PASS: Correct planetary scene is loaded
+PASS: Boss starts at two of five Burst
+PASS: Legal action mask at Burst 0
+PASS: Legal action mask at Burst 1
+PASS: Legal action mask at Burst 2
+PASS: Legal action mask at Burst 3
+PASS: Legal action mask at Burst 4
+PASS: Legal action mask at Burst 5
+PASS: Non-finite policy outputs are rejected
+PASS: Shoulders, elbows and hands actually drive visible geometry
+PASS: Clip binding paths contain no slash inside names
+PASS: Lupus Beam Rifle spends approved Burst cost
+PASS: Lupus Beam Rifle multipliers match the plan
+PASS: Lupus Beam Rifle has native 30 FPS articulated animation
+PASS: Lupus Beam Rifle clip actually moves the shoulder at impact
+PASS: Lupus Beam Rifle has one damage event per impact
+PASS: Lupus Beam Rifle self restoration occurs at the configured anticipation phase
+PASS: Lupus Beam Rifle uses the correct action-scoped Attack for damage and Parry
+PASS: Lupus Beam Rifle skipped-frame evaluation catches all exact events
+PASS: Lupus Beam Rifle distributes approved total Armor damage across all hits
+PASS: Lupus Beam Rifle action-only Attack modifier expires on recovery
+PASS: Lupus Beam Rifle end-turn Burst gain is correct
+PASS: Lupus Beam Rifle returns exactly to its formation anchor
+PASS: Fatum-00 Twin Assault spends approved Burst cost
+PASS: Fatum-00 Twin Assault multipliers match the plan
+PASS: Fatum-00 Twin Assault has native 30 FPS articulated animation
+PASS: Fatum-00 Twin Assault clip actually moves the shoulder at impact
+PASS: Fatum-00 Twin Assault has one damage event per impact
+PASS: Fatum-00 Twin Assault self restoration occurs at the configured anticipation phase
+PASS: Fatum-00 Twin Assault uses the correct action-scoped Attack for damage and Parry
+PASS: Fatum-00 Twin Assault skipped-frame evaluation catches all exact events
+PASS: Fatum-00 Twin Assault distributes approved total Armor damage across all hits
+PASS: Fatum-00 Twin Assault action-only Attack modifier expires on recovery
+PASS: Fatum-00 Twin Assault end-turn Burst gain is correct
+PASS: Fatum-00 Twin Assault returns exactly to its formation anchor
+PASS: Lacerta Twin Saber spends approved Burst cost
+PASS: Lacerta Twin Saber multipliers match the plan
+PASS: Lacerta Twin Saber has native 30 FPS articulated animation
+PASS: Lacerta Twin Saber clip actually moves the shoulder at impact
+PASS: Lacerta Twin Saber has one damage event per impact
+PASS: Lacerta Twin Saber self restoration occurs at the configured anticipation phase
+PASS: Lacerta Twin Saber uses the correct action-scoped Attack for damage and Parry
+PASS: Lacerta Twin Saber skipped-frame evaluation catches all exact events
+PASS: Lacerta Twin Saber distributes approved total Armor damage across all hits
+PASS: Lacerta Twin Saber action-only Attack modifier expires on recovery
+PASS: Lacerta Twin Saber end-turn Burst gain is correct
+PASS: Lacerta Twin Saber returns exactly to its formation anchor
+PASS: METEOR JUSTICE SALVO spends approved Burst cost
+PASS: METEOR JUSTICE SALVO multipliers match the plan
+PASS: METEOR JUSTICE SALVO has native 30 FPS articulated animation
+PASS: METEOR JUSTICE SALVO clip actually moves the shoulder at impact
+PASS: METEOR JUSTICE SALVO has one damage event per impact
+PASS: METEOR JUSTICE SALVO self restoration occurs at the configured anticipation phase
+PASS: METEOR JUSTICE SALVO uses the correct action-scoped Attack for damage and Parry
+PASS: METEOR JUSTICE SALVO skipped-frame evaluation catches all exact events
+PASS: METEOR JUSTICE SALVO distributes approved total Armor damage across all hits
+PASS: METEOR JUSTICE SALVO action-only Attack modifier expires on recovery
+PASS: METEOR JUSTICE SALVO end-turn Burst gain is correct
+PASS: METEOR JUSTICE SALVO returns exactly to its formation anchor
+PASS: Lacerta armor break grants exactly one Burst
+PASS: A repeated contact cannot grant a second break reward in the same action
+PASS: Fatum-00 visibly detaches for its support strike
+PASS: Justice waits for the support shot before starting its own approach
+PASS: Fatum-00 docks back after recovery
+PASS: All fourteen inference observations are normalized
+PASS: Policy receives the correct normalized planet ID
+PASS: Heuristic charges and uses Ultimate within twelve legal turns
+PASS: Any two of three beats win even if final wave misses
+PASS: Three failed waves lose
+PASS: Beat beyond Great window fails
+PASS: First wave contains four arrows
+PASS: Second wave contains five arrows
+PASS: Third wave contains six arrows
+PASS: Package has no missing scripts
+PASS: Actual player Full Burst can be cast
+PASS: Nonlethal Full Burst below 50 percent opens execution and locks damage
+PASS: All five player Burst cells were spent before the minigame
+PASS: Boss is invulnerable during execution
+PASS: Runtime arrow and beat input produces the requested outcome
+PASS: Loss ADDS ten percent maximum HP and restores full Armor without leftover Ultimate damage
+PASS: Loss releases camera, time and combat locks
+PASS: No status lock remains after execution
+
+RESULT: PASS

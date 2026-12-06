@@ -15,7 +15,7 @@ namespace GundamLobby
         static readonly Color SelectedStageFill = new(.70f, .94f, .99f);
         static readonly Color SelectedStageInk = new(.027f, .098f, .146f);
 
-        readonly StageItem[] stageItems = new StageItem[2];
+        StageItem[] stageItems;
         RectTransform storySafeArea, drawer, briefing, progressFill;
         CanvasGroup mapInput, drawerLayer;
         ScrollRect chapterScroll;
@@ -29,6 +29,7 @@ namespace GundamLobby
             StoryStage firstStage, StoryStage secondStage, Action back, Action openChapter,
             Action<int> selectStage, Action deployStage)
         {
+            stageItems=new StageItem[secondStage&&secondStage.nextStage?3:2];
             ImageBox("Deep space base",root,0,0,1,1,Midnight);
             if(backdrop)
                 Banner("Deep Space Tactical Map",root,backdrop,0,0,1,1);
@@ -143,7 +144,7 @@ namespace GundamLobby
             for(int i=0;i<stageItems.Length;i++)
             {
                 int index=i;
-                var stage=i==0?firstStage:secondStage;
+                var stage=i==0?firstStage:i==1?secondStage:secondStage.nextStage;
                 float top=.688f-i*.206f;
                 var button=MakeButton("",drawer,.060f,top-.170f,.935f,top,()=>selectStage(index),24,false);
                 button.name=stage.stageId;
@@ -184,11 +185,13 @@ namespace GundamLobby
 
         public void SetProgress(StoryStage firstStage,StoryStage secondStage)
         {
-            int cleared=(firstStage.Cleared?1:0)+(secondStage.Cleared?1:0);
-            chapterProgress.text=cleared+"/2 STAGES";
-            progressFill.anchorMax=new Vector2(cleared/2f,1);
+            int total=secondStage.nextStage?3:2;
+            int cleared=(firstStage.Cleared?1:0)+(secondStage.Cleared?1:0)+(secondStage.nextStage&&secondStage.nextStage.Cleared?1:0);
+            chapterProgress.text=cleared+"/"+total+" STAGES";
+            progressFill.anchorMax=new Vector2(cleared/(float)total,1);
             stageItems[0].Status.text=firstStage.Cleared?"CLEAR":"READY";
             stageItems[1].Status.text=secondStage.Cleared?"CLEAR":"READY";
+            if(stageItems.Length>2)stageItems[2].Status.text=secondStage.nextStage.Cleared?"CLEAR":"BOSS";
         }
 
         public void BeginDrawerTransition()
@@ -226,7 +229,7 @@ namespace GundamLobby
             enemyPortrait.sprite=enemy.portrait;
             if(enemy.portrait)
                 enemyPortraitAspect.aspectRatio=enemy.portrait.rect.width/enemy.portrait.rect.height;
-            enemyIntel.text=stage.opponents.Length+"× RX-78-2 GUNDAM / "+
+            enemyIntel.text=stage.stageId=="1-3"?"SKY DEFENDER / CHAPTER BOSS\n2 PHASES / AUDITION FINISHER":stage.opponents.Length+"× RX-78-2 GUNDAM / "+
                 (enemy.role==EnemyProfile.Role.Ranged?"PART 1 · RANGED":"PART 2 · MELEE");
             selectedName.text=profile?profile.displayName.ToUpperInvariant():"NO GUNDAM SELECTED";
             var id=GundamGame.CombatDemo.PlayerSelectionData.EquippedId;selectedStats.text=profile?$"HP {PlayerProgress.Scaled(id,profile.maxHealth,"hp")}  /  ARM {PlayerProgress.Scaled(id,profile.maxArmor,"armor")}  /  ATK {PlayerProgress.Scaled(id,profile.attack,"attack")}  /  SPD {PlayerProgress.Scaled(id,profile.speed,"speed")}":"";

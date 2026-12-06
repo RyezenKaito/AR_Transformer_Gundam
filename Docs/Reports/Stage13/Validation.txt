@@ -1,0 +1,65 @@
+PASS: One Sky Defender boss instantiated from stage data
+PASS: 15000 HP and 4000 Shield
+PASS: Orbital map far clip retains planets and station
+PASS: Stage 1-3 enabled in Build Settings
+PASS: 1-2 next-stage link resolves to 1-3
+PASS: Combat package has no missing scripts
+PASS: Twin Beam Volley has baked 30 FPS joint curves
+PASS: Aero-Wing Slash Dash has baked 30 FPS joint curves
+PASS: Sky Funnel Barrage has baked 30 FPS joint curves
+PASS: Aegis Wing Guard has baked 30 FPS joint curves
+PASS: Celestial Judgment has baked 30 FPS joint curves
+PASS: Skill 0 exact hit events dispatched even over a skipped frame
+PASS: Skill 0 anticipation and recovery events exist
+PASS: Skill 0 returns to original formation pose
+PASS: Skill 1 exact hit events dispatched even over a skipped frame
+PASS: Skill 1 anticipation and recovery events exist
+PASS: Skill 1 returns to original formation pose
+PASS: Skill 2 exact hit events dispatched even over a skipped frame
+PASS: Skill 2 anticipation and recovery events exist
+PASS: Skill 2 returns to original formation pose
+PASS: Skill 3 exact hit events dispatched even over a skipped frame
+PASS: Skill 3 anticipation and recovery events exist
+PASS: Skill 3 returns to original formation pose
+PASS: Skill 4 exact hit events dispatched even over a skipped frame
+PASS: Skill 4 anticipation and recovery events exist
+PASS: Skill 4 returns to original formation pose
+PASS: Shield-first hits do not leak HP before Shield breaks
+PASS: Funnel detaches as targetable unit
+PASS: 200 HP funnel survives one 100 damage interception
+PASS: Second interception destroys funnel
+PASS: Destroyed funnel cancels its own beam hit
+PASS: Strictly below 50 percent enters Overdrive
+PASS: Overdrive Volley expands to five beams
+PASS: Overdrive Funnel expands to six emitters
+PASS: Nonlethal Ultimate never triggers Audition
+PASS: Lethal Ultimate below half locks boss at 1 HP and starts Audition
+PASS: Boss cannot take damage during execution clash
+PASS: Audition loss restores 10 percent max HP and full Shield in Overdrive
+PASS: Loss restores timescale and releases clash lock
+PASS: Five-second clash lockout prevents immediate retrigger
+PASS: Clash can trigger again after lockout
+PASS: Audition victory kills boss once and restores time
+PASS: Audition input 0 / 0
+PASS: Audition input 0 / 1
+PASS: Audition input 0 / 2
+PASS: Audition input 0 / 3
+PASS: Audition input 1 / 0
+PASS: Audition input 1 / 1
+PASS: Audition input 1 / 2
+PASS: Audition input 1 / 3
+PASS: Audition input 1 / 4
+PASS: Audition input 1 / 5
+PASS: Audition input 2 / 0
+PASS: Audition input 2 / 1
+PASS: Audition input 2 / 2
+PASS: Audition input 2 / 3
+PASS: Audition input 2 / 4
+PASS: Audition input 2 / 5
+PASS: Audition input 2 / 6
+PASS: Audition input 2 / 7
+PASS: Three correct waves win with reversed red final key
+PASS: Two misses lose
+PASS: Wave three is mandatory even after two passes
+
+RESULT: PASS

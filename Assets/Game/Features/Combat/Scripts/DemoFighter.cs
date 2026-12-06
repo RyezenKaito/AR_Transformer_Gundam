@@ -30,11 +30,34 @@ namespace GundamGame.CombatDemo
         float rightMotionSign = 1, leftMotionSign = 1;
 
         public int Health => health;
+        public bool InfiniteHealthForTest { get; set; }
+        public bool InfiniteArmorForTest { get; set; }
+        public int MinimumHealthForTest { get; set; }
+
+        public void RestoreVitalsForTest()
+        {
+            health=maxHealth;
+            armor=maxArmor;
+            RestorePose();
+        }
         public float Armor => armor;
         public bool ArmorBroken => armor <= .001f;
         public int ArmorBreakCount { get; private set; }
         public event Action<DemoFighter,int,bool> ImpactReceived;
         public bool IsAlive => health > 0;
+        public GundamGame.Story.Boss.SkyDefenderBoss StoryBoss {get;private set;}
+        public GundamGame.Challenge.ChallengeBossController ChallengeBoss {get;private set;}
+        public int ExecutionCount=>StoryBoss?StoryBoss.ClashCount:ChallengeBoss?ChallengeBoss.ClashCount:0;
+        public bool ExecutionActive=>StoryBoss?StoryBoss.ClashActive:ChallengeBoss&&ChallengeBoss.ClashActive;
+        public void SetPlayerUltimateActive(bool active){if(StoryBoss)StoryBoss.PlayerUltimateActive=active;if(ChallengeBoss)ChallengeBoss.PlayerUltimateActive=active;}
+        void Awake(){StoryBoss=GetComponent<GundamGame.Story.Boss.SkyDefenderBoss>();ChallengeBoss=GetComponent<GundamGame.Challenge.ChallengeBossController>();}
+        public void ApplyBossVitals(int hp,float shield,int dealt,bool broken)
+        {
+            health=Mathf.Clamp(hp,0,maxHealth);armor=Mathf.Clamp(shield,0,maxArmor);
+            if(broken)ArmorBreakCount++;
+            if(dealt>0||broken)ImpactReceived?.Invoke(this,dealt,broken);
+        }
+        public int CombatAttack=>ChallengeBoss?ChallengeBoss.EffectiveAttack:attack;
         public Vector3 AimPoint => transform.TransformPoint(Vector3.up * height * 0.62f);
         public Vector3 MuzzlePoint => muzzle != null ? muzzle.position : transform.TransformPoint(new Vector3(0.25f, height * 0.68f, 0.38f));
 
@@ -83,9 +106,14 @@ namespace GundamGame.CombatDemo
             return dealt;
         }
 
+        public void RestoreArmor(float amount)
+        {
+            if(IsAlive) armor=Mathf.Min(maxArmor,armor+Mathf.Max(0,amount));
+        }
+
         int ApplyDamage(int amount)
         {
-            int dealt = Mathf.Clamp(amount, 0, health);
+            int dealt = InfiniteHealthForTest ? 0 : Mathf.Clamp(amount, 0, Mathf.Max(0,health-MinimumHealthForTest));
             health -= dealt;
             if (health <= 0) Pose(Vector3.zero, new Vector3(0, 0, -63), 0, 0);
             return dealt;
@@ -102,10 +130,12 @@ namespace GundamGame.CombatDemo
         int ApplyCombatHit(float hpDamage,float armorDamage,float defenseMultiplier,int healthFloor,bool minimumDamage)
         {
             if(!IsAlive)return 0;
+            if(StoryBoss)return StoryBoss.Receive(hpDamage,armorDamage,defenseMultiplier,healthFloor,minimumDamage);
+            if(ChallengeBoss)return ChallengeBoss.Receive(hpDamage,armorDamage,defenseMultiplier,healthFloor,minimumDamage);
             float protection=ArmorBroken?1:.5f;
             bool wasArmored=!ArmorBroken;
             float multiplier=Mathf.Clamp01(defenseMultiplier);
-            armor=Mathf.Max(0,armor-Mathf.Max(0,armorDamage)*multiplier);
+            if(!InfiniteArmorForTest)armor=Mathf.Max(0,armor-Mathf.Max(0,armorDamage)*multiplier);
             bool broken=wasArmored && ArmorBroken;
             if(broken)ArmorBreakCount++;
             int hp=Mathf.RoundToInt(hpDamage*protection*multiplier);

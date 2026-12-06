@@ -1,0 +1,127 @@
+CHALLENGER — CHECKPOINT 1: MERCURY / BLUE FLAME
+
+Scope
+Implemented Map 1 only, as required by the checkpoint workflow in:
+Docs/Planning/Challenge_5_Planets_Source_Plan.md
+Maps 2–5 have not been built. The selection screen shows their names and readiness;
+clearing Mercury records Venus as unlocked, but does not expose a nonexistent scene.
+
+How to play
+Lobby > Battle > Challenge (THU THACH) > Deploy > Mercury planet selection > Deploy.
+Or open Assets/Game/Scenes/Challenge/Challenger_01_Mercury.unity and press Play.
+Uses the equipped Unicorn or Strike Rouge profile and the existing full Battle HUD.
+F8: unlimited player HP, full player Burst, freeze boss, restore boss,
+prepare boss at 45% HP, and force an active execution win/loss.
+Disable Full Burst and Unlimited HP cheats when evaluating balance.
+
+Map
+Original generated Mercury arena: cratered terrain, grey/blue regolith texture,
+basalt ejecta, survey beacons, cold directional lighting and starfield.
+The central combat formation stays flat. Map, terrain, meshes, textures and materials
+are separate assets. Original Assets/Models/BlueFlame assets remain intact.
+No Asset Store terrain was acquired or silently substituted as the real Mercury.
+
+Boss data
+HP 1600 / Armor 280 / Attack 130 / Defense 95 / Speed 156 / Break Damage 125.
+Global Challenge difficulty scaling is bypassed for these prescribed stats.
+Starts at 2/5 Burst. Costs 0/1/2/5. End-turn gain +1, plus +1 for free Skill 1.
+Armor applies the normal GDD 50% HP damage reduction, not Sky Defender shield-first rules.
+
+Four skills
+1. Azure Beam Rifle: 1.0 Attack, 0.42s first hit, armor a=1.0 / b=1.0.
+2. Mercury Dash Slash: two hits, 0.7 Attack each, a=0.9 / b=1.3; +6 Speed.
+   Temporary speed may reach 162; base stat remains exactly 156. Buff expires at
+   the next boss action. The formation position is restored after recovery.
+3. Cryo-Plasma Surge: 1.2 Attack, a=1.2 / b=1.2; a connected hit drains one Burst.
+   A fully dodged or fully parried hit does not drain Burst.
+4. BLUE NOVA OVERLOAD: three hits totaling 2.3 Attack, a=1.5 / b=1.6,
+   melee dash with azure phantom silhouettes and impact effects.
+Armor coefficients describe the total cast and are distributed across hits by their
+HP multiplier share. Each impact checks current Armor independently.
+Native 30 FPS joint curves are baked in Unity and sampled at the exact cue pose.
+Animation Events drive warning, fire, impact and recovery; catch-up handles skipped frames.
+These are generated Unity animations, not Blender exports or preexisting imported clips.
+
+Execution rules
+Challenge uses its own shared ExecutionClashController and ExecutionBeatRound.
+Any connected Full Burst hit while boss HP is already strictly below 50% triggers it,
+even when the hit is nonlethal. Ordinary hits and fully avoided hits do not trigger it.
+The boss is invulnerable during the clash; original combat is paused.
+The minigame uses unscaled time: 3 waves of 4 / 5 / 6 arrows, 2.5 seconds per wave,
+Space at 2.0 seconds, Great +/-0.12s, Perfect +/-0.06s, metronome 120 BPM.
+Arrow keys, W/A/S/D and on-screen touch buttons are supported.
+ANY 2/3 successful waves win; the final wave is not mandatory and has no reverse arrow.
+Win: short finishing motion / burst effects, boss HP 0, Victory, progression unlock.
+Loss: short knockback, ADD 10% maximum HP (clamped) and restore full Armor.
+Remaining Ultimate damage is cancelled for both player packages. Spent Burst is not
+refunded; normal end-turn gain still applies. Camera, controls and timescale recover.
+Sky Defender's Story execution rules remain separate and unchanged.
+
+AI and training status
+DeepBossAIController supports Unity Inference Engine 2.6.1, currently installed.
+Expected ONNX contract: one float observations [1,14] input, first float logits [1,4]
+output. The four action logits are masked by available Burst before argmax.
+Null or rejected policy uses a legal heuristic using Burst pressure, player reactions
+and armor state. Boss decisions occur once per turn, using the CPU inference backend.
+All 14 observations are clamped to [0,1]. Signed Speed difference is remapped as
+0.5 + (BossSpeed-PlayerSpeed)/80; planet index is divided by 4; turn index by 25.
+Recent Dodge/Parry rates use the most recent three reactions.
+
+NO TRAINED BOSS POLICY HAS BEEN CLAIMED OR ASSIGNED.
+The ONNX in Assets/Sandbox/CombatTest/Fixtures is explicitly an UNTRAINED biased
+contract fixture, used only by validation. It is not the production boss AI.
+The boss definition's production policy field is empty, so gameplay uses the heuristic.
+
+Tools/Training/Challenge/combat_env.py is a standard-library-only headless Mercury
+approximation. Its 30 seeded matches, bounds, resource masks and termination checks pass.
+It models four synthetic player reaction styles; timing, player strategy and Unity
+animation/input latency are approximations. Validate simulator-to-Unity parity before
+trusting a trained policy or comparing win rates.
+Tools/Training/Challenge/train_ppo.py provides masked PPO with two 64-unit layers and
+ONNX export. Requires torch + onnx in a dedicated Python environment. It has been syntax
+checked but GPU training and convergence/evaluation have NOT been run in this task.
+No training packages were installed into the user's Python environment.
+
+Main files
+Assets/Game/Scenes/Challenge/Challenger_01_Mercury.unity
+Assets/Game/Features/Challenge/Data/CH-01 Mercury.asset
+Assets/Game/Features/Challenge/Data/Blue Flame Boss.asset
+Assets/Game/Features/Challenge/Data/Blue Flame Enemy.asset
+Assets/Game/Features/Challenge/Prefabs/Blue Flame Challenge Boss.prefab
+Assets/Game/Features/Challenge/Maps/Mercury/Mercury Caloris Arena.prefab
+Assets/Game/Features/Challenge/Animations/BlueFlame_Challenge_0..3.anim
+Assets/Game/Features/Challenge/Geometry, Materials, Textures
+
+New runtime scripts
+ChallengeBossDefinition.cs — six stats, skill data, policy and execution settings.
+ChallengeBossController.cs — actions, Burst, hit resolution, buffs and execution gate.
+ChallengeSkillVfx.cs — warning, beam, slash, pulse, afterimage and impact presentation.
+DeepBossAIController.cs — 14 observations, ONNX inference, masks and fallback.
+ExecutionClashController.cs — Challenge boss HUD, rhythm, finishing camera and F8 tools.
+ExecutionBeatRound.cs — three-wave rules.
+ChallengeSelectionUI.cs — five-planet selection and Map 1 deployment.
+
+Integrated existing files
+BattleController.cs — routes Challenge to the planet selector rather than Story.
+HomeLobby.unity — serialized Challenge selection reference.
+StoryStage.cs / StoryBattleController.cs — Challenge definition, encounter binding,
+exact stat scaling and completion progression.
+DemoFighter.cs / EnemyBrain.cs / EnemyAttackPresentation.cs — optional Challenge delegation.
+UnicornCombatDemo.cs / RougeBattleDemo.cs — shared ultimate tracking, Burst drain,
+boss damage dispatch and execution completion.
+RougeSkillPresentation.cs — generic execution cancellation, preserving Story behavior.
+CharacterBattlePackage.cs / StoryBattleHud.Layout.cs — execution lock / HUD readiness.
+EditorBuildSettings.asset — Mercury scene enabled.
+
+Editor tools and evidence
+MercuryChallengeAuthoring.cs — Gundam > Challenge > Build Map 1 - Mercury.
+MercuryChallengeValidation.cs — Gundam > Challenge > Validate Map 1 - Mercury.
+Validation preserves/restores progression, equipped unit and Challenge clear/unlock prefs.
+Unicorn_Win.txt / Unicorn_Loss.txt / StrikeRouge_Win.txt / StrikeRouge_Loss.txt:
+native Editor integration results. Screenshots are saved alongside them.
+
+Limits
+No Android/iOS build or physical AR device test was performed for this checkpoint.
+No depth-learning model, trained PPO policy or mobile performance benchmark is implied.
+Reward values remain zero pending a Challenge economy specification.
+Await user approval before authoring Venus / Hao Ling or any subsequent map.

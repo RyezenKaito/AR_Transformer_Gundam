@@ -18,6 +18,7 @@ namespace GundamGame.Story
         [TextArea] public string briefing;
         public EnemyProfile[] opponents = new EnemyProfile[FormationSize];
         public StoryStage nextStage;
+        public GundamGame.Challenge.ChallengeBossDefinition challengeBoss;
 
         public bool Cleared => PlayerPrefs.GetInt("Gundam.Story.Cleared." + stageId) != 0;
         public void MarkCleared()

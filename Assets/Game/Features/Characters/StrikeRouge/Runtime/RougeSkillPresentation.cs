@@ -112,6 +112,11 @@ namespace GundamGame.CombatDemo
             if(audioSource==null)return;
             if(paused)audioSource.Pause();else audioSource.UnPause();
         }
+        public void SetFinisherClash(bool active)
+        {
+            if(cinemaCanvas)cinemaCanvas.gameObject.SetActive(CinematicActive&&!active);
+            foreach(var go in fx)if(go)go.SetActive(!active);
+        }
 
         public void ResetPresentation()
         {
@@ -160,6 +165,7 @@ namespace GundamGame.CombatDemo
         {
             if(victim==null || !victim.IsAlive)return;
             if(amount>0){DamageEvents++;damage(victim,amount);}
+            if(victim.ExecutionActive)return;
             BurstAt(victim.AimPoint,color,.4f);
         }
         void Face(DemoFighter target)
@@ -231,6 +237,7 @@ namespace GundamGame.CombatDemo
         }
         IEnumerator Ultimate(DemoFighter target,DemoFighter[] enemies,Action<DemoFighter,int> damage)
         {
+            int clashCount=target.ExecutionCount;
             LastSkill="Full Armament Burst"; Face(target); animationRig.Play(animationRig.launcher,0,2);
             BeginCinema(target); Sound(chargeSound);
             for(int i=0;i<4;i++)
@@ -244,6 +251,7 @@ namespace GundamGame.CombatDemo
             Sound(shotSound);
             int railDamage=battle.ultimatePrimaryDamage/3;
             yield return Beam(railMuzzle,target,Gold,.07f,.21f,()=>Hit(target,railDamage,damage,Gold));
+            if(target.ExecutionCount!=clashCount){EndCinema();animationRig.Idle(true);yield break;}
             yield return Wait(.15f);
             int remaining=battle.ultimatePrimaryDamage-railDamage;
             for(int tick=0;tick<4;tick++)
@@ -260,6 +268,7 @@ namespace GundamGame.CombatDemo
                 }
                 int amount=tick==3?remaining-3*(remaining/4):remaining/4;
                 yield return Beam(beamMuzzle,target,Pink,.2f,.25f,()=>Hit(target,amount,damage,Pink));
+                if(target.ExecutionCount!=clashCount){EndCinema();animationRig.Idle(true);yield break;}
             }
             yield return Wait(.85f);
             // The imported launcher returns through a short blend to the imported idle.
@@ -318,6 +327,7 @@ namespace GundamGame.CombatDemo
         }
         IEnumerator Beam(Transform socket,DemoFighter victim,Color color,float width,float seconds,Action hit)
         {
+            int clashCount=victim.ExecutionCount;
             var outer=Effect("Weapon beam halo");var inner=Effect("Weapon beam core");
             var halo=Line(outer,color,2,width*2.2f);var white=Line(inner,new Color(1,1,1,.95f),2,width*.38f);
             if(socket!=null)RunFx(Flash(socket.position,color,width*4,.15f));
@@ -332,6 +342,7 @@ namespace GundamGame.CombatDemo
                 float pulse=1+.12f*Mathf.Sin(elapsed*90);
                 halo.startWidth=halo.endWidth=width*2.2f*pulse*Scale;white.startWidth=white.endWidth=width*.38f*Scale;
                 if(!impacted && reach>=1){impacted=true;hit();}
+                if(victim.ExecutionCount!=clashCount){Release(outer);Release(inner);yield break;}
                 yield return null;
             }
             if(!impacted)hit();Release(outer);Release(inner);

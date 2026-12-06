@@ -26,7 +26,7 @@ namespace GundamLobby
         int closedAtFrame=-1;
         public Page CurrentPage { get; private set; }
         public bool IsOpen => CurrentPage!=Page.Closed || transitioning || closedAtFrame==Time.frameCount;
-        public StoryStage SelectedStage => selectedStage==0 ? stageOne : stageTwo;
+        public StoryStage SelectedStage => selectedStage==0 ? stageOne : selectedStage==1?stageTwo:stageTwo.nextStage;
 
         void Awake()
         {
@@ -92,6 +92,7 @@ namespace GundamLobby
         void SelectMission(int index)
         {
             if(CurrentPage!=Page.Stages || transitioning)return;
+            if(index<0||index>(stageTwo&&stageTwo.nextStage?2:1))return;
             selectedStage=index;
             hud.ShowMission(SelectedStage,index,GameSessionManager.EquippedGundam);
         }

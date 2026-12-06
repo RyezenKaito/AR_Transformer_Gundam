@@ -41,7 +41,7 @@ namespace GundamGame.Story
         int Attack => Unicorn ? Unicorn.EffectiveAttack : Player.attack;
         int Defense => Unicorn ? Unicorn.EffectiveDefense : Player.defense;
         public bool GuaranteedEvade => Actor && Player.speed>Actor.speed;
-        public bool FullBlock => Actor && RougeBattleDemo.ParryMultiplier(Defense,Actor.attack)==0;
+        public bool FullBlock => Actor && RougeBattleDemo.ParryMultiplier(Defense,Actor.CombatAttack)==0;
 
         public void Subscribe(Action<BattleReactionResult> callback)
         { if(Unicorn)Unicorn.ReactionResolved+=callback; else Rouge.ReactionResolved+=callback; }
@@ -127,6 +127,11 @@ namespace GundamGame.Story
                 if(remaining<=floor)continue;
                 float share=Unicorn ? slot==3?UnicornComboShares[hit]:1 : RougeShare(slot,hit,hits,splash);
                 if(share<=0)continue;
+                if(target.StoryBoss)
+                {
+                    int damage=target.StoryBoss.PredictDamage(raw*share,armorDamage*share,armor,remaining,floor,out armor);
+                    remaining-=damage;continue;
+                }
                 float multiplier=guard*(armor>.001f?.5f:1);
                 int hp=Unicorn ? Mathf.Max(1,Mathf.RoundToInt(raw*share*multiplier)) :
                     Mathf.RoundToInt(Mathf.Max(1,Mathf.RoundToInt(raw*share))*multiplier);

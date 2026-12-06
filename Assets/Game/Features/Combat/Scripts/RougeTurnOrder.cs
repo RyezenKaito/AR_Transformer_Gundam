@@ -23,6 +23,11 @@ namespace GundamGame.CombatDemo
             if(choice==null)return null;
             now=best;next[choice]=now+10000d/Math.Max(1,choice.speed);return choice;
         }
+        // Preserve elapsed initiative; rescale only the remaining wait when a timed Speed status changes.
+        public void SpeedChanged(DemoFighter actor,int previousSpeed)
+        {
+            if(actor!=null&&next.ContainsKey(actor))next[actor]=now+Math.Max(0,next[actor]-now)*Math.Max(1,previousSpeed)/Math.Max(1,actor.speed);
+        }
         public void Preview(List<DemoFighter> result,int count,DemoFighter current)
         {
             result.Clear();if(current!=null && current.IsAlive)result.Add(current);

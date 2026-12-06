@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c447ff657bc26f048b981a4ec008d718, type: 3}
+  m_Name: CH-01 Mercury
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Story.StoryStage
+  stageId: CH-01
+  creditReward: 0
+  fCoreReward: 0
+  locationName: Mercury / Caloris Scar
+  scenePath: Assets/Game/Scenes/Challenge/Challenger_01_Mercury.unity
+  battlefieldPrefab: {fileID: 328820162410943263, guid: fa89286d42a90274cbcde0b2a976eb26, type: 3}
+  thumbnail: {fileID: 21300000, guid: 9efca9ba21f74a34cbbba6d899c896fe, type: 3}
+  briefing: Defeat Blue Flame. Time your Dodge or Parry, protect Burst from Cryo-Plasma,
+    and complete the execution rhythm.
+  opponents:
+  - {fileID: 11400000, guid: 0b579767801fcd941b62063ca8c8eeba, type: 2}
+  nextStage: {fileID: 11400000, guid: 32b9d3d2b9069884eb061a83311c225f, type: 2}
+  challengeBoss: {fileID: 11400000, guid: 78d8be9de0416014290d4e690b205a24, type: 2}

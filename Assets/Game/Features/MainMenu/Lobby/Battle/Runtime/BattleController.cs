@@ -25,6 +25,7 @@ namespace GundamLobby
         public TMP_Text toastLabel;
         [Header("Chapter and stage selection")]
         public LobbyStoryFlow campaignFlow;
+        public GundamGame.Challenge.ChallengeSelectionUI challengeFlow;
         public int SelectedMode {get;private set;}
         public int SelectedLocation {get;private set;}
         public bool Advanced {get;private set;}
@@ -87,7 +88,7 @@ namespace GundamLobby
         public void RotateMap(float degrees){if(IsOpen){mapYaw=Mathf.Clamp(mapYaw+degrees,-28,28);mapPivot.localRotation=Quaternion.Euler(0,mapYaw,0);}}
         public void Launch()
         {
-            if(!IsOpen||(campaignFlow&&campaignFlow.IsOpen))return;
+            if(!IsOpen||(campaignFlow&&campaignFlow.IsOpen)||(challengeFlow&&challengeFlow.IsOpen))return;
             var unit=dashboard.ActiveUnit;
             if(unit==null||!PlayerSelectionData.Supports(unit.id))
             {
@@ -102,6 +103,11 @@ namespace GundamLobby
             SortieSession.Mode=SelectedMode;SortieSession.Advanced=Advanced;
             PlayerSelectionData.Equip(unit.id);
             LaunchCount++;
+            if(SelectedMode==2)
+            {
+                if(challengeFlow)challengeFlow.Open();else Notify("Challenge selection is unavailable.");
+                return;
+            }
             campaignFlow.OpenChapters();
         }
         public void Notify(string message){toastLabel.text=message;toastUntil=Time.unscaledTime+3;}
@@ -118,6 +124,7 @@ namespace GundamLobby
         {
             if(LobbyServices.BlocksInput)return;
             if(campaignFlow&&campaignFlow.IsOpen)return;
+            if(challengeFlow&&challengeFlow.IsOpen)return;
             if(resumeAfterStriker&&!dashboard.striker.IsOpen){resumeAfterStriker=false;Open();return;}
             if(!IsOpen)return;if(screenW!=Screen.width||screenH!=Screen.height)Fit();
             toast.alpha=Mathf.MoveTowards(toast.alpha,Time.unscaledTime<toastUntil?1:0,Time.unscaledDeltaTime*7);

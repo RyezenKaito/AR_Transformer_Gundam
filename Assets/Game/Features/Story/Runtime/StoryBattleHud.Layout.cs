@@ -251,6 +251,9 @@ namespace GundamGame.Story
                 return $"EST {total} HP TOTAL  ·  AOE";
             }
             string estimate=$"EST {battle.EstimateHealthDamage(slot,battle.Target)} HP";
+            if(slot==3&&battle.Target&&battle.Target.ChallengeBoss&&battle.Target.Health<battle.Target.maxHealth*.5f)estimate="AUDITION EXECUTION READY";
+            if(slot==3 && battle.Target && battle.Target.StoryBoss && battle.Target.Health<battle.Target.maxHealth*.5f &&
+                battle.EstimateHealthDamage(slot,battle.Target)>=battle.Target.Health)estimate="AUDITION FINISHER READY";
             if(slot==3 && battle.SkillScope(slot)=="TARGET + SPLASH")
             {
                 int splash=0;

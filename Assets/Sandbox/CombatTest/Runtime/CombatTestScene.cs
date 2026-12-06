@@ -14,6 +14,7 @@ namespace GundamGame.CombatDemo
         public CharacterBattlePackage ActivePackage { get; private set; }
         public int ActiveIndex { get; private set; } = -1;
         public bool Loading { get; private set; }
+        public CombatTestTools Tools { get; private set; }
 
         GameObject currentRoot;
         bool selectorOpen;
@@ -34,7 +35,15 @@ namespace GundamGame.CombatDemo
 
         IEnumerator Start()
         {
+            Tools=gameObject.AddComponent<CombatTestTools>();
+            Tools.Initialize(this);
             if(catalog && catalog.characters.Length>0)yield return LoadCharacter(0);
+        }
+
+        public void ReloadCharacter()
+        {
+            if(!Loading && ActiveIndex>=0 && (!ActivePackage || !ActivePackage.Cinematic))
+                StartCoroutine(LoadCharacter(ActiveIndex));
         }
 
         void Update()

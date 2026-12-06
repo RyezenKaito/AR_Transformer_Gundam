@@ -13,6 +13,7 @@ namespace GundamGame.CombatDemo
         public static void Play(EnemyProfile.Cue cue, EnemyBrain brain, DemoFighter target, UnicornCombatEffects effects,
             Func<float> clock, int hits, bool dodged)
         {
+            if(brain.StoryBoss||brain.ChallengeBoss)return;
             switch (cue)
             {
                 case EnemyProfile.Cue.Warn:
@@ -56,6 +57,7 @@ namespace GundamGame.CombatDemo
 
         public static bool Contacts(EnemyBrain brain, DemoFighter target)
         {
+            if(brain.StoryBoss||brain.ChallengeBoss)return true;
             if (brain.IsBlast)
                 return Vector3.ProjectOnPlane(target.AimPoint - brain.Aim, Vector3.up).sqrMagnitude <=
                     EnemyBrain.BlastRadius * EnemyBrain.BlastRadius;

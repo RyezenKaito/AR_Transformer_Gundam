@@ -9,20 +9,29 @@ EditorBuildSettings:
     path: Assets/Game/Scenes/HomeLobby.unity
     guid: e26e806b30da45a4aaa97df0055cdf54
   - enabled: 1
-    path: Assets/Models/Unicorn Gundam/Demo/Scenes/UnicornPhoneDemo.unity
-    guid: 8afb7a834ef2a4543bf45b0ed91ccfac
-  - enabled: 0
-    path: Assets/Sandbox/Legacy/Scenes/SampleScene.unity
-    guid: 4755b35b590504809a7525fd2109c2e2
-  - enabled: 0
-    path: Assets/Sandbox/CombatTest/Scenes/Combat Test.unity
-    guid: 3938da1939c140a4db77d2af319fac8d
-  - enabled: 1
     path: Assets/Game/Scenes/Story/Stage_1_1.unity
     guid: 1f713ed9698a0ef41bc90254ce16f475
   - enabled: 1
     path: Assets/Game/Scenes/Story/Stage_1_2.unity
     guid: d792ca3529598234ea5732de4d26980f
+  - enabled: 1
+    path: Assets/Game/Scenes/Story/Stage_1_3.unity
+    guid: 680a43505de701546a75cc95ee772e69
+  - enabled: 1
+    path: Assets/Game/Scenes/Challenge/Challenger_01_Mercury.unity
+    guid: 1f44ce95aef8f9143a2541e5e10c37d7
+  - enabled: 1
+    path: Assets/Game/Scenes/Challenge/Challenger_02_Venus.unity
+    guid: 3e0ac15b5c04e8340af113c7270944d8
+  - enabled: 1
+    path: Assets/Game/Scenes/Challenge/Challenger_03_Mars.unity
+    guid: f5ebd9b32344bd14baf449d1a4ae947f
+  - enabled: 1
+    path: Assets/Game/Scenes/Challenge/Challenger_04_Jupiter.unity
+    guid: dcb8e74e1f02846499ba862c2828215b
+  - enabled: 1
+    path: Assets/Game/Scenes/Challenge/Challenger_05_Saturn.unity
+    guid: e26f7689a5a1b0b44b45039a6b6af312
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 6ee72d15cf39dd748a13eac57397b9af, type: 2}
     UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 0465d33c6aee55f44b0237db8b0e0259, type: 2}

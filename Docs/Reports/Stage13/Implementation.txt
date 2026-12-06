@@ -1,0 +1,101 @@
+STAGE 1-3 — ORBITAL FRONTIER / SKY DEFENDER
+
+Play in Editor
+1. Open Assets/Game/Scenes/Story/Stage_1_3.unity and press Play.
+   Or use Lobby > Battle > Story > Chapter 1 > Stage 1-3 > Deploy.
+2. Both existing playable packages, Unicorn and Strike Rouge, load through GameSessionManager.
+3. F8 opens developer tools: unlimited HP, full Burst, freeze boss, restore boss,
+   set boss to 1 HP / zero Shield, and force an active Audition win/loss.
+4. Shoot a detached funnel twice by clicking/tapping it (100 damage per interception,
+   200 HP). A destroyed funnel's corresponding beam hit is cancelled.
+5. Audition: enter the arrows, then press Space / BEAT when the cursor reaches the
+   timing zone. The final red arrow requires the opposite direction. Two missed
+   waves lose; at least two passes including wave 3 win.
+
+Implemented
+- Imported OrbitalFrontier_Battlefield and its dependency closure from the existing
+  Clone/MAP checkout, preserving GUID references rather than merging unrelated code.
+- Added stage data, scene, Build Settings entry and next-stage link from 1-2.
+- Story chapter drawer and progress now include the third stage and boss intel.
+- Single boss: 15,000 HP / 4,000 Shield, shield-first absorption, phase transition
+  strictly below half HP, Overdrive, Poise, shield-break vulnerability, five skills,
+  warning / fire / impact / recovery events and return to the original formation.
+- Native joint animation curves baked by the Unity authoring tool at 30 FPS.
+  These clips are generated in Unity, not exported from Blender.
+- Boss body geometry batched by articulated shoulder/wing groups. Source model
+  assets remain intact.
+- Lethal player Ultimate below half HP triggers an invulnerable 1-HP Audition clash.
+  Combat is paused, minigame uses unscaled time, and cinematic HUDs are suppressed.
+- Winning finishes the boss and reaches Story Victory. Losing restores 1,500 HP
+  and 4,000 Shield, keeps Overdrive and applies a five-second retrigger lockout.
+- Rouge's remaining Ultimate shots are cancelled once a finisher clash has begun,
+  preventing damage from immediately consuming the boss's restored Shield.
+- Configurable damage adaptation for the existing turn-based player stat range:
+  outgoing player-to-boss multiplier 35; incoming boss HP damage multiplier 0.24.
+  These are demo tuning values, not a completed balance pass.
+
+AI / AR status and limits
+- Current playable scene is a VIRTUAL space encounter. No AR device validation or
+  AR Overlay / space-portal rendering has been completed for this scene.
+- BossDepthSensor reads metric ARFoundation Environment Depth when an existing
+  AROcclusionManager supplies DepthFloat32. In Editor it reports simulated raycasts.
+  Default simulation layer mask is zero: unobstructed fallback distance, not real
+  scene understanding. No neural depth prediction is fabricated.
+- Boss selection uses a small, in-match adaptive utility learner with 20 inputs.
+  This is NOT a trained PPO policy or ONNX deep-learning model. No such model was
+  provided or trained in this implementation. Movement telemetry slots are
+  turn-based approximations, not continuous AR tracking features.
+- Cooldowns, stagger and movement are adapted to the existing turn-based engine;
+  this does not replace it with the plan's continuous real-time AR movement system.
+- Mobile performance, device AR support and the target 2.5–4 minute balance remain
+  unverified. No Android/iOS build was produced in this task.
+
+Main assets
+Assets/Game/Scenes/Story/Stage_1_3.unity
+Assets/Game/Features/Story/Data/Chapter 1 1-3.asset
+Assets/Game/Features/Story/Boss/Data/Sky Defender Settings.asset
+Assets/Game/Features/Story/Boss/Data/Sky Defender Enemy.asset
+Assets/Game/Features/Story/Boss/Prefabs/Sky Defender Boss.prefab
+Assets/Game/Features/Story/Boss/Animations/SkyDefender_0..4.anim
+Assets/Game/Features/Story/Boss/Geometry/
+Assets/Game/Features/Story/Maps/OrbitalFrontierImport/
+
+New runtime scripts (Assets/Game/Features/Story/Boss/Runtime)
+SkyDefenderBoss.cs — phases, skill selection, timed cues, Shield, Poise and finisher gate.
+SkyDefenderSettings.cs — boss data and tuning ScriptableObject.
+SkyBossPresentation.cs — telegraphs, beams, impact effects and detached wing funnels.
+SkyBossFunnel.cs — 200-HP interceptable funnel.
+SkyBossEncounter.cs — boss HUD, Audition inputs, clash camera and F8 developer tools.
+AuditionRules.cs — pure minigame rules.
+BossDamageRules.cs — shield-first damage projection shared by runtime and HUD preview.
+BossDepthSensor.cs — metric AR depth hook and explicit simulated fallback.
+OrbitalStageSetup.cs — space camera far clip configuration.
+
+Integrated existing scripts
+Combat/Enemies/EnemyBrain.cs and EnemyAttackPresentation.cs — boss-specific delegation.
+Combat/Scripts/DemoFighter.cs — boss damage handling and direct boss vitals update.
+Characters/Unicorn/Runtime/UnicornCombatDemo.cs — Ultimate finisher gating and clash pose.
+Characters/StrikeRouge/Runtime/RougeBattleDemo.cs — Ultimate-active tracking.
+Characters/StrikeRouge/Runtime/RougeSkillPresentation.cs — clash HUD/FX suppression and cancellation.
+Story/Runtime/StoryBattleController.cs — variable enemy count and boss encounter binding.
+Story/Runtime/StoryBattleHudState.cs and StoryBattleHud.Layout.cs — boss damage forecast.
+MainMenu/Lobby/Runtime/LobbyStoryFlow.cs and CampaignHud.Story.cs — third-stage selection.
+Story/Data/Chapter 1 1-2.asset — next stage now points to 1-3.
+ProjectSettings/EditorBuildSettings.asset — Stage_1_3 enabled.
+
+Editor tools
+Assets/Tools/Editor/SkyDefenderStageAuthoring.cs
+  Gundam > Story > Build Stage 1-3 Sky Defender (regenerates generated assets).
+Assets/Tools/Editor/SkyDefenderStageValidation.cs
+  Gundam > Story > Validate Stage 1-3.
+  RunIntegration("Unicorn"), RunIntegration("StrikeRouge"),
+  RunIntegration("StrikeRouge", true) also cover Lobby and real Ultimate paths.
+  Validation snapshots and restores progression, equipped unit and stage-clear prefs.
+
+Evidence
+Validation.txt — boss, native clips, event catch-up, funnels, formation return,
+Shield, phase, finisher gating, lockout and minigame rule checks.
+Integration_Unicorn.txt / Integration_StrikeRouge.txt — Lobby > stage > actual Ultimate
+  > runtime Audition > Story Victory.
+Integration_StrikeRouge_Loss.txt — actual Ultimate > failed inputs > boss recovery.
+Screenshots in this directory document the Editor UI only, not a mobile performance test.

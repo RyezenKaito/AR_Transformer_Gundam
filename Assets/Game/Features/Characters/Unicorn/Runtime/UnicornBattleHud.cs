@@ -294,7 +294,7 @@ namespace GundamGame.Unicorn
                 remaining<=.4f?"DODGE NOW / PARRY SOON":"INCOMING / WAIT FOR THE CUE";
             var attacker=battle.Acting;
             view.dodgeText.text=attacker&&battle.player.speed>attacker.speed?"DODGE\n100% evade if timed":"DODGE\n50% evade if timed";
-            view.parryText.text=attacker&&RougeBattleDemo.ParryMultiplier(battle.EffectiveDefense,attacker.attack)==0?
+            view.parryText.text=attacker&&RougeBattleDemo.ParryMultiplier(battle.EffectiveDefense,attacker.CombatAttack)==0?
                 "PARRY\nBlock if timed":"PARRY\nTake 50% if timed";
             view.dodgeButton.interactable=view.parryButton.interactable=react;
         }

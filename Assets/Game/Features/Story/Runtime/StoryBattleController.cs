@@ -69,21 +69,22 @@ namespace GundamGame.Story
                 if (!package)
                     throw new InvalidOperationException("Missing Gundam battle package.");
 
-                var opponents = new DemoFighter[StoryStage.FormationSize];
+                var opponents = new DemoFighter[stage.opponents.Length];
                 for (int i = 0; i < opponents.Length; i++)
                 {
                     var slot = opponentSlots[i];
                     var enemy = Instantiate(stage.opponents[i].prefab, slot.position, slot.rotation, root.transform);
                     opponents[i] = enemy.GetComponent<DemoFighter>();
                     if (!opponents[i]) throw new InvalidOperationException("Enemy prefab has no DemoFighter.");
-                    if(!Mathf.Approximately(GundamLobby.SortieSession.EnemyScale,1)&&enemy.TryGetComponent<EnemyBrain>(out var brain))
+                    float scale=stage.challengeBoss?1:GundamLobby.SortieSession.EnemyScale;
+                    if(!Mathf.Approximately(scale,1)&&enemy.TryGetComponent<EnemyBrain>(out var brain))
                     {
                      var adjusted=Instantiate(brain.profile);adjusted.moves=(EnemyProfile.Move[])brain.profile.moves.Clone();
                      for(int m=0;m<adjusted.moves.Length;m++)adjusted.moves[m].damage=Mathf.RoundToInt(adjusted.moves[m].damage*GundamLobby.SortieSession.EnemyScale);
                      runtimeEnemyProfiles.Add(adjusted);brain.profile=adjusted;
                     }
-                    opponents[i].maxHealth=Mathf.RoundToInt(opponents[i].maxHealth*GundamLobby.SortieSession.EnemyScale);
-                    opponents[i].attack=Mathf.RoundToInt(opponents[i].attack*GundamLobby.SortieSession.EnemyScale);
+                    opponents[i].maxHealth=Mathf.RoundToInt(opponents[i].maxHealth*scale);
+                    opponents[i].attack=Mathf.RoundToInt(opponents[i].attack*scale);
                     opponents[i].displayName += $" {i + 1:00}";
                 }
 
@@ -95,7 +96,19 @@ namespace GundamGame.Story
                 Instantiate(battleHudPrefab, root.transform).Bind(package,profile,stage,TogglePause);
                 var skin=package.player.gameObject.AddComponent<GundamLobby.GundamSkinBinding>();skin.unitId=GundamGame.CombatDemo.PlayerSelectionData.EquippedId;
                 ActivePackage = package;
+                foreach(var opponent in opponents)
+                    if(opponent.TryGetComponent<Boss.SkyDefenderBoss>(out var boss))
+                    {
+                        boss.Bind(package);
+                        var encounter=root.AddComponent<Boss.SkyBossEncounter>();encounter.Bind(boss,package);
+                    }
                 root.SetActive(true);
+                foreach(var opponent in opponents)
+                    if(opponent.TryGetComponent<GundamGame.Challenge.ChallengeBossController>(out var challenge))
+                    {
+                        challenge.Bind(package);
+                        var execution=root.AddComponent<GundamGame.Challenge.ExecutionClashController>();execution.Bind(challenge,package);
+                    }
                 GundamLobby.PlayerProgress.CommitSortie(PlayerSelectionData.EquippedId);
                 resultPanel.SetActive(false);
             }
@@ -115,7 +128,7 @@ namespace GundamGame.Story
             int size = StoryStage.FormationSize;
             return playerSlots.Length == size && playerSlots.All(slot => slot)
                 && opponentSlots.Length == size && opponentSlots.All(slot => slot)
-                && stage.opponents.Length == size && stage.opponents.All(enemy => enemy && enemy.prefab);
+                && stage.opponents.Length>0 && stage.opponents.Length<=size && stage.opponents.All(enemy => enemy && enemy.prefab);
         }
 
         void LateUpdate()
@@ -123,24 +136,25 @@ namespace GundamGame.Story
             if (paused || resultShown || !ActivePackage) return;
             if (ActivePackage.Victory)
             {
-                if(GundamLobby.SortieSession.Mode==0)stage.MarkCleared();
+                if(stage.challengeBoss)GundamGame.Challenge.ChallengeProgress.Complete(stage.challengeBoss.planetId);
+                else if(GundamLobby.SortieSession.Mode==0)stage.MarkCleared();
                 int credits=GundamLobby.SortieSession.Reward(stage.creditReward),cores=GundamLobby.SortieSession.Reward(stage.fCoreReward);
                 bool rewarded=!GundamLobby.SortieSession.Practice&&GundamLobby.PlayerProgress.AwardVictory(credits,cores,rewardRunId);
                 resultShown = true;
-                ShowResult("Victory", stageLabel.text + "\nTargets defeated   3 / 3"+(rewarded?"\nREWARDS  +"+credits.ToString("N0")+" CREDITS  /  +"+cores+" F-CORE":""),
+                ShowResult("Victory", stageLabel.text + "\nTargets defeated   "+stage.opponents.Length+" / "+stage.opponents.Length+(rewarded?"\nREWARDS  +"+credits.ToString("N0")+" CREDITS  /  +"+cores+" F-CORE":""),
                     stage.nextStage ? "Next stage" : null, stage.nextStage ? stage.nextStage.scenePath : null, showRetry: true);
             }
             else if (ActivePackage.Defeat)
             {
                 resultShown = true;
                 int defeated = ActivePackage.Opponents.Count(enemy => !enemy.IsAlive);
-                ShowResult("Defeat", stageLabel.text + "\nTargets defeated   " + defeated + " / 3", showRetry: true);
+                ShowResult("Defeat", stageLabel.text + "\nTargets defeated   " + defeated + " / "+stage.opponents.Length, showRetry: true);
             }
         }
 
         public void TogglePause()
         {
-            if (changingScene || resultShown || !ActivePackage || ActivePackage.Cinematic ||
+            if (changingScene || resultShown || !ActivePackage || ActivePackage.Cinematic || ActivePackage.ExecutionActive ||
                 ActivePackage.Victory || ActivePackage.Defeat) return;
             paused = !paused;
             ActivePackage.SetPaused(paused);

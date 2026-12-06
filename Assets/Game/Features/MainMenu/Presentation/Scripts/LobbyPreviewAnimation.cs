@@ -33,7 +33,25 @@ namespace GundamLobby
             var output=AnimationPlayableOutput.Create(graph,"Source rig",rig);output.SetSourcePlayable(playable);
             graph.Play();Evaluate(0);
         }
-        void LateUpdate(){Evaluate(Time.deltaTime);}
+        bool drivenByCombat;
+        public void PlayCombatClip(AnimationClip animation, bool manual)
+        {
+            enabled=false;
+            clip=animation;
+            clock=0;
+            phaseOffset=0;
+            drivenByCombat=manual;
+            enabled=true;
+        }
+
+        public void SampleCombatClip(float normalizedTime)
+        {
+            if(!drivenByCombat || !clip)return;
+            clock=Mathf.Clamp01(normalizedTime)*Mathf.Max(0,clip.length-.001f);
+            Evaluate(0);
+        }
+
+        void LateUpdate(){if(!drivenByCombat)Evaluate(Time.deltaTime);}
         void Evaluate(float delta)
         {
             if(!graph.IsValid())return;
