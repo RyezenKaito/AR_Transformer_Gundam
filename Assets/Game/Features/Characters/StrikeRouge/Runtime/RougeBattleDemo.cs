@@ -406,6 +406,7 @@ namespace GundamGame.CombatDemo
                 yield return Beam(player.MuzzlePoint,target.AimPoint,pinkMaterial,.06f,.2f);
                 ResolvePlayerHit(target,new[]{beamDamage,saberDamage,barrageDamage,ultimatePrimaryDamage}[skill],skill);
             }
+            while(!gameplayEnabled||(target&&target.ExecutionActive))yield return null;
             foreach (var enemy in enemies)
                 if (enemy && (enemy == target || skill >= 2) && enemy.TryGetComponent<EnemyBrain>(out var brain)) brain.EndGuard();
             foreach(var enemy in enemies)enemy.SetPlayerUltimateActive(false);

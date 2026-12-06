@@ -62,13 +62,13 @@ namespace GundamGame.Challenge
             {
                 bool clear=PlayerPrefs.GetInt("Gundam.Challenge.Cleared."+i,0)>0;
                 if(clear)clears++;
-                bool unlocked=i<=ChallengeProgress.HighestUnlocked;
-                planetStates[i].text=(i==selected?"[ SELECTED ]  ":"")+(clear?"CLEAR":unlocked?"READY":"LOCKED");
+                bool available=controller.CanStartPlanet(i);
+                planetStates[i].text=(i==selected?"[ SELECTED ]  ":"")+(clear?"CLEAR":available?"READY":"UNAVAILABLE");
                 planetStates[i].color=i==selected?accent:clear?Green:Muted;
                 planetLabels[i].color=i==selected?White:Muted;
-                planetImages[i].color=unlocked?Color.white:new Color(.44f,.51f,.60f);
+                planetImages[i].color=available?Color.white:new Color(.44f,.51f,.60f);
                 rings[i].color=i==selected?accent:new Color(.25f,.48f,.58f,.26f);
-                // The planet image is a child of the ring. Keep locked sectors visible.
+                // Keep every authored planet visible and directly selectable.
                 rings[i].gameObject.SetActive(true);
                 planetButtons[i].transform.localScale=Vector3.one*(i==selected?1.1f:.94f);
             }
@@ -92,15 +92,15 @@ namespace GundamGame.Challenge
                 skillButtons[i].interactable=valid;
                 skillCosts[i].text=valid?$"{boss.skills[i].burstCost} BURST":"--";
             }
-            bool ready=boss&&selected<=ChallengeProgress.HighestUnlocked;
+            bool ready=controller.CanStartPlanet(selected);
             deployButton.interactable=ready;
-            deployLabel.text=ready?"DEPLOY  //  CH-0"+(selected+1):"LOCKED  //  CLEAR PREVIOUS";
+            deployLabel.text=ready?"START":"UNAVAILABLE";
             deployPlate.TintEdge(ready?Amber:Line);
             deployPlate.top=ready?new Color(.30f,.19f,.07f):new Color(.08f,.11f,.14f);
             deployPlate.SetVerticesDirty();
-            missionState.text=ready?"BOSS ENCOUNTER  /  "+(PlayerPrefs.GetInt("Gundam.Challenge.Cleared."+selected,0)>0?"CLEARED":"READY TO DEPLOY"):"ACCESS RESTRICTED";
+            missionState.text=ready?"BOSS ENCOUNTER  /  "+(PlayerPrefs.GetInt("Gundam.Challenge.Cleared."+selected,0)>0?"CLEARED":"READY TO START"):"BATTLEFIELD UNAVAILABLE";
             missionState.color=ready?accent:Muted;
-            message.text=ready?"Inspect boss skills before deployment.":"Clear "+(controller.StageAt(selected-1)?.challengeBoss?.planetName??"the previous planet")+" to unlock this sector.";
+            message.text=ready?"Inspect boss skills before starting.":"Battlefield data or Build Settings entry is unavailable.";
             var unit=GameSessionManager.EquippedGundam;
             unitName.text=unit?unit.displayName:"NO UNIT EQUIPPED";
             string id=PlayerSelectionData.EquippedId;
@@ -130,7 +130,7 @@ namespace GundamGame.Challenge
         {contentGroup.alpha=alpha;content.anchoredPosition=new Vector2(0,(1-alpha)*14);}
         public void ShowMessage(string text) => message.text=text;
         public void ShowLoading(string planet)
-        {DismissSkill();SetInput(false);SetTransition(1);deployButton.interactable=false;deployLabel.text="DEPLOYING  //  "+planet;message.text="Preparing battlefield and combat package...";}
+        {DismissSkill();SetInput(false);SetTransition(1);deployButton.interactable=false;deployLabel.text="STARTING  //  "+planet;message.text="Preparing battlefield and combat package...";}
         public void SetLoadingProgress(float value)=>message.text=$"LOADING BATTLEFIELD  //  {Mathf.Clamp01(value/.9f):P0}";
         public bool DismissSkill()
         {if(!skillPopup||!skillPopup.activeSelf)return false;skillPopup.SetActive(false);return true;}

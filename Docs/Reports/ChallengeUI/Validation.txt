@@ -1,17 +1,20 @@
 PASS: Lobby has the authored Challenge prefab
 PASS: Battle Challenge launches Solar Conquest
+PASS: Battle launch button says START
 PASS: Root ignores inherited CanvasGroups
 PASS: Opaque backdrop blocks Lobby and raycasts
 PASS: Interactive button: Planet orbit
 PASS: Top raycast belongs to Planet orbit
-PASS: Locked Saturn is inspectable and cannot deploy
-PASS: Locked deployment does not change scenes
-PASS: All five planet artworks remain visible, including locked planets
+PASS: Saturn is immediately playable on a fresh save with START
+PASS: Opening later planets does not fake progression
+PASS: All five planet artworks remain visible
 PASS: Interactive button: Planet orbit
 PASS: Top raycast belongs to Planet orbit
 PASS: Clear counter reads clear flags rather than highest-unlocked index
 PASS: Interactive button: Planet orbit
 PASS: Top raycast belongs to Planet orbit
+PASS: Planet 0 is available without previous clears
+PASS: Planet 0 has no obsolete locked label
 PASS: Planet 0 binds matching boss name and artwork
 PASS: Planet 0 stat 0 matches combat data
 PASS: Planet 0 stat 1 matches combat data
@@ -41,6 +44,8 @@ PASS: Skill Burst cost is data-bound
 PASS: Back dismisses skill inspector before closing Challenge
 PASS: Interactive button: Planet orbit
 PASS: Top raycast belongs to Planet orbit
+PASS: Planet 1 is available without previous clears
+PASS: Planet 1 has no obsolete locked label
 PASS: Planet 1 binds matching boss name and artwork
 PASS: Planet 1 stat 0 matches combat data
 PASS: Planet 1 stat 1 matches combat data
@@ -70,6 +75,8 @@ PASS: Skill Burst cost is data-bound
 PASS: Back dismisses skill inspector before closing Challenge
 PASS: Interactive button: Planet orbit
 PASS: Top raycast belongs to Planet orbit
+PASS: Planet 2 is available without previous clears
+PASS: Planet 2 has no obsolete locked label
 PASS: Planet 2 binds matching boss name and artwork
 PASS: Planet 2 stat 0 matches combat data
 PASS: Planet 2 stat 1 matches combat data
@@ -99,6 +106,8 @@ PASS: Skill Burst cost is data-bound
 PASS: Back dismisses skill inspector before closing Challenge
 PASS: Interactive button: Planet orbit
 PASS: Top raycast belongs to Planet orbit
+PASS: Planet 3 is available without previous clears
+PASS: Planet 3 has no obsolete locked label
 PASS: Planet 3 binds matching boss name and artwork
 PASS: Planet 3 stat 0 matches combat data
 PASS: Planet 3 stat 1 matches combat data
@@ -128,6 +137,8 @@ PASS: Skill Burst cost is data-bound
 PASS: Back dismisses skill inspector before closing Challenge
 PASS: Interactive button: Planet orbit
 PASS: Top raycast belongs to Planet orbit
+PASS: Planet 4 is available without previous clears
+PASS: Planet 4 has no obsolete locked label
 PASS: Planet 4 binds matching boss name and artwork
 PASS: Planet 4 stat 0 matches combat data
 PASS: Planet 4 stat 1 matches combat data
@@ -171,6 +182,7 @@ PASS: Challenge reopens without blocked input
 PASS: Close returns exactly to Battle
 PASS: Challenge reopens without blocked input
 PASS: Strike Rouge session data appears in the equipped strip
+PASS: Fresh progress can start planet 0
 PASS: Scene enabled for planet 0
 PASS: Interactive button: Deploy
 PASS: Top raycast belongs to Deploy
@@ -183,6 +195,7 @@ PASS: Victory updates challenge clear flag
 PASS: Interactive button: Return to Lobby
 PASS: Top raycast belongs to Return to Lobby
 PASS: Result returns to Lobby for planet 0
+PASS: Fresh progress can start planet 1
 PASS: Scene enabled for planet 1
 PASS: Interactive button: Deploy
 PASS: Top raycast belongs to Deploy
@@ -194,6 +207,7 @@ PASS: Result panel works for planet 1: Defeat
 PASS: Interactive button: Return to Lobby
 PASS: Top raycast belongs to Return to Lobby
 PASS: Result returns to Lobby for planet 1
+PASS: Fresh progress can start planet 2
 PASS: Scene enabled for planet 2
 PASS: Interactive button: Deploy
 PASS: Top raycast belongs to Deploy
@@ -206,6 +220,7 @@ PASS: Victory updates challenge clear flag
 PASS: Interactive button: Return to Lobby
 PASS: Top raycast belongs to Return to Lobby
 PASS: Result returns to Lobby for planet 2
+PASS: Fresh progress can start planet 3
 PASS: Scene enabled for planet 3
 PASS: Interactive button: Deploy
 PASS: Top raycast belongs to Deploy
@@ -217,6 +232,7 @@ PASS: Result panel works for planet 3: Defeat
 PASS: Interactive button: Return to Lobby
 PASS: Top raycast belongs to Return to Lobby
 PASS: Result returns to Lobby for planet 3
+PASS: Fresh progress can start planet 4
 PASS: Scene enabled for planet 4
 PASS: Interactive button: Deploy
 PASS: Top raycast belongs to Deploy

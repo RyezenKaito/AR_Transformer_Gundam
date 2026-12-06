@@ -42,8 +42,9 @@ namespace GundamGame.Challenge
                     {
                         float t=i/40f;Vector2 uv=Vector2.Lerp(a,b,t);uv.y+=Mathf.Sin(t*Mathf.PI)*.028f;
                         Vector2 next=At(r,uv);
-                        Color c=n<ChallengeProgress.HighestUnlocked?new(.29f,.79f,.90f,.6f):new(.27f,.43f,.53f,.35f);
-                        if(n<ChallengeProgress.HighestUnlocked||i%4<2)
+                        bool cleared=PlayerPrefs.GetInt("Gundam.Challenge.Cleared."+n,0)>0;
+                        Color c=cleared?new(.29f,.79f,.90f,.6f):new(.29f,.65f,.78f,.40f);
+                        if(cleared||i%4<2)
                         {Line(vh,previous,next,new(c.r,c.g,c.b,c.a*.13f),8);Line(vh,previous,next,c,1.8f);}
                         previous=next;
                     }

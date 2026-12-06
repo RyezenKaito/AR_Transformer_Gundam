@@ -112,12 +112,7 @@ public static class PlanetChallengeValidation
             }
             if(step==5)
             {
-                if(SessionState.GetBool(Flag+"lose",false))encounter.InputArrow(2);
-                else
-                {
-                    foreach(int key in (int[])encounter.Round.Sequence.Clone())encounter.InputArrow(key);
-                    typeof(ExecutionClashController).GetField("start",Private).SetValue(encounter,Time.unscaledTime-boss.definition.beatTargetTime);encounter.Beat();
-                }
+                RhythmValidationSupport.Drive(encounter.Rhythm,SessionState.GetBool(Flag+"lose",false));
                 if(encounter.Round.Finished){Check(encounter.Round.Won!=SessionState.GetBool(Flag+"lose",false),"Runtime arrow and beat input produces the requested outcome");step=6;next=EditorApplication.timeSinceStartup+2;}
                 return;
             }
@@ -190,12 +185,6 @@ public static class PlanetChallengeValidation
         boss.ResetBoss();bool ult=false;for(int i=0;i<12;i++){brain.Begin(pack.player);ult|=boss.SkillIndex==3;boss.FinishAction();}Check(ult,"Heuristic charges and uses Ultimate within twelve legal turns");
         pack.player.maxArmor=oldMax;pack.player.RestoreVitalsForTest();boss.ResetBoss();boss.fighter.RestoreVitalsForTest();Rules();Check(pack.GetComponentsInChildren<MonoBehaviour>(true).All(c=>c!=null),"Package has no missing scripts");
     }
-    static void Rules()
-    {
-        var r=new ExecutionBeatRound();for(int wave=0;wave<2;wave++){foreach(int key in (int[])r.Sequence.Clone())r.Arrow(key);r.Beat(0,.12f);}r.Timeout();Check(r.Finished&&r.Won&&r.Passed==2,"Any two of three beats win even if final wave misses");
-        r=new();for(int wave=0;wave<3;wave++)r.Timeout();Check(r.Finished&&!r.Won,"Three failed waves lose");
-        r=new();foreach(int key in (int[])r.Sequence.Clone())r.Arrow(key);r.Beat(.13f,.12f);Check(r.Passed==0&&r.Misses==1,"Beat beyond Great window fails");
-        r=new();Check(r.Sequence.Length==4,"First wave contains four arrows");r.Timeout();Check(r.Sequence.Length==5,"Second wave contains five arrows");r.Timeout();Check(r.Sequence.Length==6,"Third wave contains six arrows");
-    }
+    static void Rules() { RhythmValidationSupport.Rules(Check); }
 }
 

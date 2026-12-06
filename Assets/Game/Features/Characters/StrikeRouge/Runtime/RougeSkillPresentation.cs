@@ -117,6 +117,16 @@ namespace GundamGame.CombatDemo
             if(cinemaCanvas)cinemaCanvas.gameObject.SetActive(CinematicActive&&!active);
             foreach(var go in fx)if(go)go.SetActive(!active);
         }
+        public void CompleteExecutionClash()
+        {
+            // FX use separate coroutines on this component. The action itself
+            // is driven by RougeBattleDemo and resumes through its clash-count guard.
+            StopAllCoroutines();
+            foreach(var go in fx)if(go)Destroy(go);fx.Clear();
+            EndCinema();
+            if(animationRig)animationRig.Idle(true);
+            if(initialized&&Player&&Player.visual)Player.visual.SetLocalPositionAndRotation(visualHome,visualRotation);
+        }
 
         public void ResetPresentation()
         {
@@ -151,6 +161,12 @@ namespace GundamGame.CombatDemo
         }
 
         public IEnumerator Perform(int skill, DemoFighter target, DemoFighter[] enemies, Action<DemoFighter,int> damage)
+        {
+            // Pause the entire nested action stack, including the frame that
+            // opens execution, until the shared rhythm sequence releases combat.
+            yield return Pausable(PerformAction(skill,target,enemies,damage));
+        }
+        IEnumerator PerformAction(int skill, DemoFighter target, DemoFighter[] enemies, Action<DemoFighter,int> damage)
         {
             EndDefense();
             if(skill==0) yield return AntennaPulse(target,damage);

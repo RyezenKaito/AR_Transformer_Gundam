@@ -87,7 +87,7 @@ public static class SkyDefenderStageValidation
                 }
                 boss.ResetBoss();boss.fighter.ApplyBossVitals(15000,4000,0,false);
                 boss.PlayerUltimateActive=false;boss.fighter.ReceiveCombatHit(100,10);
-                Check(boss.fighter.Health==15000&&boss.fighter.Armor<4000,"Shield-first hits do not leak HP before Shield breaks");
+                Check(boss.fighter.Health<15000&&boss.fighter.Armor<4000,"Armor halves HP damage while receiving Break damage");
                 brain.Begin(pack.player);boss.BeginSkill(2);boss.Evaluate(.1f,c=>{});
                 var funnel=boss.presentation.GetFunnel(0);Check(funnel&&funnel.Alive,"Funnel detaches as targetable unit");
                 funnel.TakeHit(100);Check(funnel.Alive,"200 HP funnel survives one 100 damage interception");funnel.TakeHit(100);Check(!funnel.Alive,"Second interception destroys funnel");
@@ -97,7 +97,8 @@ public static class SkyDefenderStageValidation
                 brain.Begin(pack.player);boss.BeginSkill(0);Check(boss.ActiveMove.hits==5,"Overdrive Volley expands to five beams");
                 boss.BeginSkill(2);Check(boss.ActiveMove.hits==6,"Overdrive Funnel expands to six emitters");brain.Finish();
                 boss.fighter.ApplyBossVitals(100,0,0,false);boss.PlayerUltimateActive=true;boss.fighter.ReceivePreciseCombatHit(1,1,1,0);
-                Check(!boss.ClashActive,"Nonlethal Ultimate never triggers Audition");
+                Check(boss.ClashActive,"Connected Full Burst below half opens the four-lane execution");
+                encounter.Finish(false);boss.ResetBoss();
                 boss.fighter.ApplyBossVitals(100,0,0,false);boss.PlayerUltimateActive=true;boss.fighter.ReceivePreciseCombatHit(1000,100,1,0);
                 Check(boss.ClashActive&&encounter.Running&&boss.fighter.Health==1,"Lethal Ultimate below half locks boss at 1 HP and starts Audition");
                 boss.fighter.ReceiveCombatHit(1000,1000);
@@ -108,7 +109,7 @@ public static class SkyDefenderStageValidation
             if(step==2)
             {
                 encounter.Finish(false);
-                Check(boss.fighter.Health==1500&&Mathf.Approximately(boss.fighter.Armor,4000)&&boss.Overdrive,"Audition loss restores 10 percent max HP and full Shield in Overdrive");
+                Check(boss.fighter.Health==1501&&Mathf.Approximately(boss.fighter.Armor,4000)&&boss.Overdrive,"Audition loss ADDS 10 percent maximum HP and restores full Armor in Overdrive");
                 Check(!boss.ClashActive&&Mathf.Approximately(Time.timeScale,1),"Loss restores timescale and releases clash lock");
                 boss.PlayerUltimateActive=true;boss.fighter.ApplyBossVitals(100,0,0,false);boss.fighter.ReceiveCombatHit(1000,1000);
                 Check(!boss.ClashActive,"Five-second clash lockout prevents immediate retrigger");
@@ -167,17 +168,10 @@ public static class SkyDefenderStageValidation
         }
         if(step==6)
         {
-            if(SessionState.GetBool(Flag+"Lose",false))
-            {
-                encounter.InputArrow(3);encounter.InputArrow(3);
-                Check(encounter.Round.Finished&&!encounter.Round.Won,"Two incorrect runtime inputs lose Audition");
-                step=8;nextStep=EditorApplication.timeSinceStartup+3;return;
-            }
-            var pattern=(int[])encounter.Round.Sequence.Clone();
-            for(int i=0;i<pattern.Length;i++){int key=pattern[i];if(encounter.Round.RedFinal&&i==pattern.Length-1)key=key==0?3:key==3?0:key==1?2:1;encounter.InputArrow(key);}
-            float duration=boss.settings.waveDuration/(encounter.Round.Wave==2?1.15f:1);
-            typeof(SkyBossEncounter).GetField("start",flags).SetValue(encounter,Time.unscaledTime-duration*.88f);encounter.Beat();
-            if(encounter.Round.Finished){Check(encounter.Round.Won,"Runtime Audition inputs and beat timing win");step++;nextStep=EditorApplication.timeSinceStartup+2;}
+            bool lose=SessionState.GetBool(Flag+"Lose",false);
+            RhythmValidationSupport.Drive(encounter.Rhythm,lose);
+            Check(encounter.Round.Finished&&encounter.Round.Won!=lose,"Four-lane rhythm produces the requested outcome");
+            step=lose?8:7;nextStep=EditorApplication.timeSinceStartup+2;
             return;
         }
         if(step==7)
@@ -192,26 +186,13 @@ public static class SkyDefenderStageValidation
         if(step==8)
         {
             bool ready=pack.unicorn?pack.unicorn.CanChooseAction:pack.rouge.CanUseSkill(0);if(!ready)return;
-            Check(boss.fighter.Health==1500&&Mathf.Approximately(boss.fighter.Armor,4000),"Losing actual Ultimate restores 1500 HP and 4000 Shield without leftover Ultimate damage");
+            Check(boss.fighter.Health==1501&&Mathf.Approximately(boss.fighter.Armor,4000),"Losing actual Ultimate adds 1500 HP to held health and restores 4000 Armor without leftover Ultimate damage");
             Check(!boss.ClashActive&&boss.Overdrive&&Mathf.Approximately(Time.timeScale,1),"Overdrive combat resumes after lost finisher");
             File.WriteAllText("Docs/Reports/Stage13/Integration_"+SessionState.GetString(Flag+"Integration","")+"_Loss.txt",log+"\nRESULT: PASS\n");
             EditorApplication.isPlaying=false;
         }
     }
-    static void Rules()
-    {
-        var a=new AuditionRules();
-        for(int wave=0;wave<3;wave++)
-        {
-            var pattern=(int[])a.Sequence.Clone();
-            for(int i=0;i<pattern.Length;i++)
-            {int key=pattern[i];if(wave==2&&i==pattern.Length-1)key=key==0?3:key==3?0:key==1?2:1;Check(a.Arrow(key),"Audition input "+wave+" / "+i);}
-            a.Beat(.06f,.12f);
-        }
-        Check(a.Finished&&a.Won&&a.Passed==3,"Three correct waves win with reversed red final key");
-        var b=new AuditionRules();b.Timeout();b.Timeout();Check(b.Finished&&!b.Won,"Two misses lose");
-        var c=new AuditionRules();for(int w=0;w<2;w++){foreach(int k in (int[])c.Sequence.Clone())c.Arrow(k);c.Beat(0,.12f);}c.Timeout();Check(c.Finished&&!c.Won,"Wave three is mandatory even after two passes");
-    }
+    static void Rules() { RhythmValidationSupport.Rules(Check); }
     static void SnapshotPrefs()
     {
         foreach(var key in new[]{"Gundam.Progression.v1","GundamLobby.ActiveStriker"})

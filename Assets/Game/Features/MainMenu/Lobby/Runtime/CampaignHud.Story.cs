@@ -180,7 +180,7 @@ namespace GundamLobby
             selectedStats=Label("",briefing,.064f,.226f,.938f,.273f,22,Soft);
             var reward=Panel(Area("Rewards placeholder",briefing,.064f,.139f,.937f,.215f),Midnight,Line,7);
             rewardText=ChapterHeading("VICTORY REWARDS",reward,.036f,.10f,.963f,.90f,19,Cyan);
-            deploy=MakeButton("DEPLOY",briefing,.064f,.033f,.937f,.118f,deployStage,30,true);
+            deploy=MakeButton("START",briefing,.064f,.033f,.937f,.118f,deployStage,30,true);
         }
 
         public void SetProgress(StoryStage firstStage,StoryStage secondStage)

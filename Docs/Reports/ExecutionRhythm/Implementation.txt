@@ -1,0 +1,70 @@
+MINIGAME KẾT LIỄU — 4-LANE EXECUTION RHYTHM
+Ngày triển khai: 06/12/2026
+Nguồn đặc tả: Docs/Planning/k_ho_ch_thi_t_k_minigame_audition_4_lane_falling_arrow.md
+
+1. PHẠM VI VÀ CÁCH CHƠI
+- Áp dụng chung Story Stage_1_3 và Challenger_01_Mercury đến Challenger_05_Saturn.
+- Boss phải dưới 50% HP trước khi một hit Full Burst hợp lệ chạm boss. Không cần hit đó gây sát thương kết liễu; đây là phương án được cho phép ở mục 4 và prompt cuối của plan.
+- Trái/A, Xuống/S, Lên/W, Phải/D; cũng có thể chạm trực tiếp vào từng làn trên màn hình. Hỗ trợ nốt đôi.
+- 1,2 giây Ready; nốt đầu ở 1,65 giây. Kết quả chỉ được chốt sau toàn bộ chart.
+- Đạt ít nhất 75% ĐIỂM tối đa thì thắng, không phải chỉ cần 75% số nốt trúng. Một chart toàn Great (70 điểm/nốt) vẫn không đủ thắng.
+- Thắng: kết liễu xuyên qua boss, HP=0, ẩn model và vào Victory.
+- Thua: cộng 10% MaxHP vào HP boss đang giữ (không vượt MaxHP), hồi đầy Armor, không hoàn 5 Burst đã dùng; chỉ hồi +1 khi kết thúc lượt thật sự.
+- Giáp Sky Defender được đồng bộ theo plan: khi còn Armor, HP damage giảm 50%; giảm sát thương riêng của phase vẫn được áp dụng.
+
+2. BA MỨC ĐỘ KHÓ
+- Sky Defender / Mercury: 15 nốt đơn, 550 px/s, khoảng nhịp 0,50s; chart 8,90s.
+- Venus / Mars: 18 nốt, gồm 3 nhịp đôi, 650 px/s, khoảng nhịp 0,44s; chart 8,06s.
+- Jupiter / Saturn: 22 nốt, gồm 5 nhịp đôi và đảo tay, 750 px/s, khoảng nhịp 0,36s; chart 7,66s.
+- Các thời lượng trên gồm Ready; đoạn trả kết quả/đòn kết thúc thêm 0,95s.
+
+3. ĐIỂM VÀ PHẢN HỒI
+- Perfect <=65ms: +100, tăng combo, ánh vàng tại receptor và rung camera nhẹ.
+- Great <=130ms: +70, tăng combo, vòng cyan.
+- Good <=200ms: +40, giữ nguyên combo.
+- Miss: -30, mất combo. Nốt quá hạn được xử lý một lần.
+- Bấm rỗng ngoài vùng 250ms: -10. Không tính thêm -10 cho cùng nốt vừa bị quá hạn trong vùng 250ms.
+- Chặn batch 3 hoặc 4 làn cùng lúc, phạt -10 mỗi làn và không tiêu thụ nốt. Mọi chord được thiết kế tối đa 2 làn; cách này ngăn bấm cả 4 phím để lách mốc 75% ở chart nhiều nốt đôi.
+- Phím và chạm cùng làn trong một frame được gộp, tránh chấm hai lần.
+
+4. UI / ÂM THANH / VÒNG ĐỜI
+- Cockpit bán trong suốt ở giữa, khoảng 35% rộng và 80% cao trong bố cục 16:9; tự canh vừa safe area ở màn hình rộng và 4:3.
+- Bốn làn màu, mũi tên dạng mesh UI, receptor ở 15% từ đáy, điểm/combo/thanh mốc 75%, thời gian và Early/Late/On time.
+- Pool tối đa 22 nốt; tọa độ tính trực tiếp từ target time, không cộng dồn deltaTime.
+- Âm nhịp tổng hợp riêng theo chart và SFX nhận phím; không tải nhạc bên ngoài.
+- Dùng clock unscaled nên slow motion chiến đấu không làm chậm nhịp.
+- Khi ứng dụng bị gián đoạn: dừng clock/nhạc; bấm RESUME LINK và đợi đếm ngược ngắn để tiếp tục.
+- Khóa battle input trong minigame, ẩn HUD combat, giữ cảnh đọ kiếm và tia điện phía sau; trả lại camera/FOV, vị trí và trạng thái khi kết thúc.
+- Coroutine chiêu Rouge được chặn khi combat pause; không kết thúc lượt hay hồi Burst sớm trong minigame.
+- Rời scene giữa minigame là hủy phiên, không tự xử thua hay sinh VFX phản công trong lúc unload.
+
+5. VỊ TRÍ CHỈNH SỬA
+- Runtime chung: Assets/Game/Features/Combat/Rhythm/Runtime/
+- Prefab UI: Assets/Game/Features/Combat/Rhythm/UI/ExecutionRhythmPanel.prefab
+- Cấu hình: Assets/Game/Features/Combat/Rhythm/Resources/ExecutionRhythm/Settings.asset
+  Input Offset Milliseconds (-150..150), Music Volume, Feedback Volume, Perfect Camera Shake và prefab UI.
+- Adapters: Challenge/Runtime/ExecutionClashController.cs và Story/Boss/Runtime/SkyBossEncounter.cs.
+- Bộ luật cũ ExecutionBeatRound.cs / AuditionRules.cs đã bỏ khỏi Assets sau khi xác nhận không còn tham chiếu. Bản sao lưu cục bộ nằm trong work/RhythmImplementation/Legacy/.
+- Không thêm test scene riêng. Mọi kiểm thử dùng các scene trận đấu hiện có.
+
+6. THỬ NHANH TRONG UNITY
+- Mở một scene boss, vào Play và bấm F8 mở RHYTHM LAB.
+- FREEZE BOSS: dừng lượt boss. UNLIMITED HP: bảo vệ người chơi.
+- SET BOSS 45% HP / 0 ARMOR, bật FULL BURST để nạp đủ; có thể tắt FULL BURST sau khi đã nạp để kiểm tra tài nguyên chính xác.
+- Dùng Full Burst, gõ các làn theo nhịp. AUTOPLAY, FORCE WIN, FORCE FAIL là công cụ QA, được đánh dấu rõ và không bật mặc định.
+- Panel công cụ chỉ được tạo trong Unity Editor hoặc Development Build; bản release không có giao diện cheat.
+- Menu Gundam > Combat > Execution Rhythm: Rebuild UI Prefab / Validate Core / Validate All Bosses and Players.
+- Rebuild UI Prefab sẽ tái tạo prefab từ factory; nếu muốn giữ chỉnh sửa thủ công trên prefab, không chạy Rebuild cho đến khi đã đưa chỉnh sửa vào ExecutionRhythmPanel.Create.
+
+7. KIỂM CHỨNG
+Xem CoreValidation.txt và IntegrationValidation.txt trong cùng thư mục. Chỉ RESULT: PASS mới xác nhận một lượt đã hoàn thành; Progress.txt là tiến độ của lượt đang chạy.
+Ảnh *_Rhythm.png chụp trực tiếp từ Unity Game View; Rhythm_1440x1080.png / Rhythm_2400x1080.png phục vụ kiểm tra bố cục.
+Chưa kiểm chứng trên điện thoại thật. Không có mô hình deep learning mới; API input/judgment đã tách rời để có thể nối bot/AI sau này.
+
+KẾT QUẢ LƯỢT CUỐI (06/12/2026)
+- Core: PASS — 253 kiểm tra, gồm mô phỏng 30/60/120 FPS và 12 seed mỗi tier.
+- Unity integration: PASS — 24 ca (2 nhân vật x 6 boss x 2 kết quả), 457 kiểm tra.
+- Đã kiểm tra 8 phím Input System thực tế, PointerDown/raycast, pause/resume, 20:9 và 4:3.
+- Ba chiêu thường của Rouge vẫn chạy, hoàn tất một lần và trở về vị trí cũ.
+- Nhánh thua của cả 2 nhân vật trên 6 boss: hồi đúng HP/Armor, không hoàn Burst, kết thúc Ulti một lần và không khóa camera.
+- Phiên QA tự khôi phục PlayerPrefs lựa chọn nhân vật, tiến độ Story/Challenge và save người chơi khi ra Edit Mode.

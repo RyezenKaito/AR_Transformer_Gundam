@@ -29,6 +29,13 @@ namespace GundamGame.Challenge
             0 => mercuryStage, 1 => venusStage, 2 => marsStage,
             3 => jupiterStage, 4 => saturnStage, _ => null
         };
+        // All authored Challenge stages are directly playable. Clear records
+        // track victories; they do not gate access to the other bosses.
+        public bool CanStartPlanet(int id)
+        {
+            var stage=StageAt(id);
+            return stage&&stage.challengeBoss&&!string.IsNullOrEmpty(stage.scenePath)&&Application.CanStreamedLevelBeLoaded(stage.scenePath);
+        }
         public void Open()
         {
             if (loading || (view && view.gameObject.activeSelf)) return;
@@ -89,7 +96,7 @@ namespace GundamGame.Challenge
         public void DeploySelected()
         {
             var stage = SelectedStage;
-            if (loading || !stage || !stage.challengeBoss || SelectedPlanet > ChallengeProgress.HighestUnlocked) return;
+            if (loading || !CanStartPlanet(SelectedPlanet)) return;
             if (!GameSessionManager.EquippedGundam)
             { view.ShowMessage("Select a playable Gundam in the Lobby first."); return; }
             if (!Application.CanStreamedLevelBeLoaded(stage.scenePath))
@@ -109,7 +116,7 @@ namespace GundamGame.Challenge
             {
                 loading = false;
                 view.Refresh(this, theme);
-                view.ShowMessage("Unable to deploy. Please try again.");
+                view.ShowMessage("Unable to start. Please try again.");
                 view.SetInput(true);
                 yield break;
             }

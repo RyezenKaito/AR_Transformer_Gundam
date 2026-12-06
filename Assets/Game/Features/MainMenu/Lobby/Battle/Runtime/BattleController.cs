@@ -64,7 +64,7 @@ namespace GundamLobby
             modeLabel.text=mode.title;descriptionLabel.text=mode.description;codeLabel.text="TURN-BASED COMBAT  /  "+mode.code;
             energyLabel.text=index>=3?"PRACTICE / NO REWARDS":"UNRESTRICTED DEPLOYMENT";
             var preparation=GameItems.Find(PlayerProgress.PreparedItem(dashboard.ActiveUnit.id));if(preparation!=null)energyLabel.text=GameItems.Summary(preparation);
-            launchLabel.text="DEPLOY   >";
+            launchLabel.text="START";
             for(int i=0;i<cards.Length;i++)cards[i].Bind(catalog.modes[i],i==index);
             SetDifficulty(Advanced);
         }

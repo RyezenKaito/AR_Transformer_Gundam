@@ -212,10 +212,12 @@ namespace GundamGame.Story.Boss
                 if(Poise<=0){StunnedUntil=Time.unscaledTime+settings.breakStunSeconds;staggerNextAction=true;interrupted=CastingUltimate;Poise=Overdrive?settings.overdrivePoise:settings.poise;}
             }
             int damage=Mathf.Max(0,Mathf.RoundToInt(effective));
-            bool lethal=damage>=fighter.Health;
-            if(PlayerUltimateActive&&fighter.Health<settings.maxHP*.5f&&lethal&&floor==0&&lockoutClock>=LockoutUntil)
+            // Match Challenge: a connected Full Burst below half opens the execution.
+            // The threshold is checked before this hit, so exactly 50% is not eligible.
+            if(PlayerUltimateActive&&fighter.Health<settings.maxHP*.5f&&raw>0&&scale>0&&lockoutClock>=LockoutUntil)
             {
-                fighter.ApplyBossVitals(1,0,Mathf.Max(0,fighter.Health-1),broke);
+                int held=Mathf.Max(1,fighter.Health-damage);
+                fighter.ApplyBossVitals(held,shield,Mathf.Min(damage,fighter.Health-1),broke);
                 ClashActive=true;ClashCount++;ClashRequested?.Invoke();return 0;
             }
             int dealt=fighter.InfiniteHealthForTest?0:Mathf.Min(damage,Mathf.Max(0,fighter.Health-Mathf.Max(floor,fighter.MinimumHealthForTest)));
@@ -227,7 +229,7 @@ namespace GundamGame.Story.Boss
         {
             if(!ClashActive)return;
             ClashActive=false;PlayerUltimateActive=false;
-            fighter.ApplyBossVitals(won?0:Mathf.RoundToInt(settings.maxHP*.1f),won?0:settings.maxShield,0,false);
+            fighter.ApplyBossVitals(won?0:Mathf.Min(settings.maxHP,fighter.Health+Mathf.RoundToInt(settings.maxHP*.1f)),won?0:settings.maxShield,0,false);
             if(!won){Overdrive=true;LockoutUntil=lockoutClock+settings.clashLockout;presentation.PhaseBurst();}
             ClashResolved?.Invoke(won);
         }

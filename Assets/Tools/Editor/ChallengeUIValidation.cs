@@ -97,20 +97,22 @@ public static class ChallengeUIValidation
         battle.Open();battle.SelectMode(2);battle.Launch();yield return Wait(.5f);
         var ui=battle.challengeFlow;var view=ui.View;
         Check(ui.IsOpen&&view,"Battle Challenge launches Solar Conquest");
+        Check(battle.launchLabel.text=="START","Battle launch button says START");
         Check(view.GetComponentInChildren<CanvasGroup>().ignoreParentGroups,"Root ignores inherited CanvasGroups");
         var backdrop=view.transform.Find("Opaque space backdrop").GetComponent<Image>();
         Check(backdrop.raycastTarget&&Mathf.Approximately(backdrop.color.a,1),"Opaque backdrop blocks Lobby and raycasts");
         Click(view.planetButtons[4]);yield return Wait(.2f);
-        Check(ui.SelectedPlanet==4&&!view.deployButton.interactable,"Locked Saturn is inspectable and cannot deploy");
-        string lobbyScene=SceneManager.GetActiveScene().path;ui.DeploySelected();yield return Wait(.2f);
-        Check(SceneManager.GetActiveScene().path==lobbyScene&&!ui.IsLoading,"Locked deployment does not change scenes");
-        Check(view.planetImages.All(i=>i.enabled&&i.gameObject.activeInHierarchy),"All five planet artworks remain visible, including locked planets");
-        PlayerPrefs.SetInt(ChallengeProgress.Key,4);PlayerPrefs.SetInt("Gundam.Challenge.Cleared.0",1);
+        Check(ui.SelectedPlanet==4&&view.deployButton.interactable&&view.deployLabel.text=="START","Saturn is immediately playable on a fresh save with START");
+        Check(ChallengeProgress.HighestUnlocked==0,"Opening later planets does not fake progression");
+        Check(view.planetImages.All(i=>i.enabled&&i.gameObject.activeInHierarchy),"All five planet artworks remain visible");
+        PlayerPrefs.SetInt("Gundam.Challenge.Cleared.0",1);
         Click(view.planetButtons[0]);yield return Wait(.2f);
         Check(view.progress.text.Contains("01 / 05"),"Clear counter reads clear flags rather than highest-unlocked index");
         for(int p=0;p<5;p++)
         {
             Click(view.planetButtons[p]);yield return Wait(.15f);
+            Check(ui.CanStartPlanet(p)&&view.deployButton.interactable&&view.deployLabel.text=="START","Planet "+p+" is available without previous clears");
+            Check(!view.planetStates[p].text.Contains("LOCKED"),"Planet "+p+" has no obsolete locked label");
             var def=ui.SelectedStage.challengeBoss;
             Check(view.bossName.text==def.displayName&&view.bossArt.sprite==ui.theme.At(p).bossArt,"Planet "+p+" binds matching boss name and artwork");
             int[] expected={def.maxHP,def.attack,def.defense,def.speed,def.breakDamage,def.maxArmor};
@@ -145,6 +147,10 @@ public static class ChallengeUIValidation
         {
             if(p>0){battle=UnityEngine.Object.FindAnyObjectByType<BattleController>();battle.Open();battle.SelectMode(2);battle.Launch();yield return Wait(.35f);ui=battle.challengeFlow;}
             ui.SelectPlanet(p);string target=ui.SelectedStage.scenePath;
+            PlayerPrefs.SetInt(ChallengeProgress.Key,0);
+            for(int q=0;q<5;q++)PlayerPrefs.DeleteKey("Gundam.Challenge.Cleared."+q);
+            ui.SelectPlanet(p);
+            Check(ui.CanStartPlanet(p)&&ui.View.deployLabel.text=="START","Fresh progress can start planet "+p);
             Check(EditorBuildSettings.scenes.Any(s=>s.enabled&&s.path==target),"Scene enabled for planet "+p);
             Click(ui.View.deployButton);ui.DeploySelected(); // Double activation must remain guarded.
             yield return Wait(1);
