@@ -13,15 +13,15 @@ namespace GundamLobby
  public static class GameItems
  {
   public static readonly GameItem[] All={
-   new("fcore","F-CORE","MODS",1,500,0,0,ItemEffect.Upgrade,"Calibration core. Combine with a Data Chip and Credits in Laboratory > Update to permanently improve Gundam stats.",new(.40f,.84f,1)),
-   new("xp_chip","COMBAT DATA CHIP","DEVICES",0,300,90,1,ItemEffect.Upgrade,"Tactical training data. Each upgrade consumes 1 chip, F-Cores and Credits. Improves combat stats. Maximum level: 40.",new(.30f,.77f,1)),
+   new("fcore","F-CORE","MODS",1,500,0,0,ItemEffect.Upgrade,"Calibration core. Combine with a Data Chip and Credits in the Lobby Information panel to level up and earn Stat Points.",new(.40f,.84f,1)),
+   new("xp_chip","COMBAT DATA CHIP","DEVICES",0,300,90,1,ItemEffect.Upgrade,"Tactical training data. Each level-up consumes 1 chip, F-Cores and Credits to grant +3 Stat Points. Maximum level: 40.",new(.30f,.77f,1)),
    new("credit_cache","CREDIT CACHE","SUPPLIES",1,750,225,750,ItemEffect.Credits,"Open this reward pack to receive 750 Credits. Credits buy Gundam, modules, supplies, upgrades and storage.",new(1,.77f,.28f)),
    new("supply_crate","MAINTENANCE CRATE","SUPPLIES",1,1200,300,1,ItemEffect.Supply,"Guaranteed contents: 3 Data Chips, 1 Credit Cache and 2 F-Cores. Contents are stored in Inventory.",new(.77f,.48f,1)),
    new("assault_module","ASSAULT CIRCUIT","WEAPON",1,2400,600,15,ItemEffect.Attack,"Reusable module: +15% ATK in every battle. Install in a compatible body-part slot. Equip or unequip without consuming it.",new(1,.43f,.34f)),
    new("bulwark_module","AEGIS PLATING","MODS",1,2200,550,15,ItemEffect.Armor,"Reusable module: +15% HP and +20% armor. Fits arms and legs; each part has its own slot.",new(.42f,.68f,1)),
    new("thruster_module","VECTOR THRUSTER","DEVICES",1,2000,500,10,ItemEffect.Speed,"Reusable module: +10 Speed, improving turn order. Fits legs or backpack.",new(.36f,1,.88f)),
    new("core_case","F-CORE CONTAINER","SUPPLIES",1,2250,675,5,ItemEffect.Supply,"Sealed calibration cassette. Open to receive 5 F-Cores for permanent Gundam upgrades. Costs less than five individual cores.",new(.33f,.83f,1)),
-   new("data_archive","TACTICAL DATA ARCHIVE","SUPPLIES",1,2600,780,10,ItemEffect.Supply,"Military data rack. Open to receive 10 Combat Data Chips. Combine chips with F-Cores and Credits in Update.",new(.38f,.67f,1)),
+   new("data_archive","TACTICAL DATA ARCHIVE","SUPPLIES",1,2600,780,10,ItemEffect.Supply,"Military data rack. Open to receive 10 Combat Data Chips. Combine chips with F-Cores and Credits in the Lobby to level up.",new(.38f,.67f,1)),
    new("credit_vault","TREASURY VAULT","SUPPLIES",2,2500,750,2500,ItemEffect.Credits,"Rare reward-only reserve. Open for 2,500 Credits. Found inside Frontline Supply Caches; cannot be bought directly.",new(1,.80f,.36f)),
    new("frontline_crate","FRONTLINE SUPPLY CACHE","SUPPLIES",2,4800,1200,1,ItemEffect.Supply,"Guaranteed contents: 4 F-Cores, 4 Data Chips and 1 Treasury Vault. The vault opens separately for 2,500 Credits.",new(1,.64f,.25f)),
    new("breaker_module","BREACH COUPLER","MODS",1,2600,650,30,ItemEffect.Break,"Reusable module: +30% Break Damage. Helps strip enemy armor. Fits the right arm; does not change direct ATK.",new(1,.60f,.23f)),

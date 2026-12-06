@@ -146,6 +146,20 @@ namespace GundamLobby
             if (lobby.toastLabel) lobby.toastLabel.text = "EQUIPPED " + unit.displayName;
         }
 
+        public bool EquipUnitById(string id)
+        {
+            if (!catalog || catalog.units == null || !PlayerProgress.OwnsGundam(id)) return false;
+            int idx = System.Array.FindIndex(catalog.units, u => u.id == id);
+            if (idx < 0) return false;
+            SelectedIndex = EquippedIndex = idx;
+            var unit = catalog.units[idx];
+            PlayerPrefs.SetString(PreferenceKey, unit.id);
+            PlayerPrefs.Save();
+            ApplyToLobby(unit);
+            FrameLobbyUnit(unit);
+            return true;
+        }
+
         void ApplyToLobby(StrikerDefinition unit)
         {
             lobby.ReplaceGundam(unit.prefab, unit.displayName, unit.role, unit.level);

@@ -54,12 +54,40 @@ namespace GundamLobby
             StartCoroutine(ChangePage(Page.Chapters,1));
         }
 
+        public void DeployQuickSortie(int locationIndex)
+        {
+            if(IsOpen)return;
+            if(!GameSessionManager.EquippedGundam)
+            {
+                hud.ShowDeployError("Equipped Gundam data is unavailable.");
+                return;
+            }
+            bool useSecondStage = locationIndex == 1 || locationIndex == 4;
+            var stage = useSecondStage && stageTwo ? stageTwo : stageOne;
+            if(!stage)
+            {
+                hud.ShowDeployError("Battlefield stage asset is missing.");
+                return;
+            }
+            int scene = SceneUtility.GetBuildIndexByScenePath(stage.scenePath);
+            if(scene < 0)
+            {
+                hud.ShowDeployError("Scene is not enabled in Build Settings.");
+                return;
+            }
+            string banner = string.IsNullOrEmpty(SortieSession.LocationName)
+                ? SortieSession.ModeTitle + "  /  " + stage.locationName
+                : SortieSession.ModeTitle + "  /  " + SortieSession.LocationName;
+            hud.ShowLoading(banner);
+            StartCoroutine(LoadStage(scene));
+        }
+
         void Update()
         {
-            if(CurrentPage==Page.Closed && !transitioning)return;
+            if(hud==null||(CurrentPage==Page.Closed && !transitioning))return;
             hud.RefreshWallet();hud.SafeArea();
             hud.TickRadar();
-            if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)Back();
+            if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame && !OnlineSquadPanel.BlocksInput)Back();
         }
 
         public void Back()
@@ -112,6 +140,8 @@ namespace GundamLobby
                 hud.ShowDeployError("Scene is not enabled in Build Settings.");
                 return;
             }
+            var squad=FindFirstObjectByType<OnlineSquadPanel>(FindObjectsInactive.Include);
+            if(squad)squad.NotifyExternalDeploy();
             hud.ShowLoading(stage.locationName);
             StartCoroutine(LoadStage(scene));
         }

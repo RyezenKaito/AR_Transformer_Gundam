@@ -37,6 +37,7 @@ namespace GundamGame.CombatDemo
         public float IncomingProgress => Mathf.Clamp01((float)((CombatTime-windupStart)/Math.Max(.001,IncomingImpactTime-windupStart)));
         public RougeArenaPlacement Placement => presentation!=null?presentation.placement:null;
         readonly RougeTurnOrder turnOrder=new RougeTurnOrder();
+        public void SetBurst(int value) { Burst = Mathf.Clamp(value, 0, MaximumBurst); }
         public void PreviewTurns(List<DemoFighter> output,int count=5){turnOrder.Preview(output,count,CurrentActor);}
         public static int SkillCost(int skill)=>skill==1?1:skill==2?2:skill==3?5:0;
         public int GetSkillCost(int skill)=>profile?profile.skills[skill].burstCost:SkillCost(skill);

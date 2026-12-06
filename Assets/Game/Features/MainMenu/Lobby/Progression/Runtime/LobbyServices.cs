@@ -10,8 +10,9 @@ namespace GundamLobby
  {
   public HomeLobbyDashboard dashboard;
   static LobbyServices instance; static int closedFrame=-1;
-  public static bool BlocksInput=>instance&&instance.root&&instance.root.activeSelf||closedFrame==Time.frameCount;
-  GameObject root;RectTransform box;TMP_FontAsset font;TMP_Text title,notice;string page;int version=-1;TMP_InputField nameInput;
+  public static bool BlocksInput=>OnlineSquadPanel.BlocksInput||GundamStoryJournal.BlocksInput||instance&&instance.root&&instance.root.activeSelf||closedFrame==Time.frameCount;
+  public static bool IsStoryOpen=>GundamStoryJournal.IsOpen;
+  GameObject root;RectTransform box;TMP_FontAsset font;TMP_Text title,notice,cloudStatus;string page;int version=-1;TMP_InputField nameInput,urlInput,playerIdInput;
   public static LobbyServices For(HomeLobbyDashboard d){if(!instance){instance=d.gameObject.GetComponent<LobbyServices>();if(!instance)instance=d.gameObject.AddComponent<LobbyServices>();instance.dashboard=d;}return instance;}
   void Awake(){instance=this;AudioListener.volume=PlayerPrefs.GetFloat("Gundam.AudioVolume",.8f);if(!Application.isEditor&&PlayerPrefs.HasKey("Gundam.Fullscreen"))Screen.fullScreen=PlayerPrefs.GetInt("Gundam.Fullscreen")==1;}
   void Start()
@@ -30,7 +31,9 @@ namespace GundamLobby
   static void Bind(Button b,UnityEngine.Events.UnityAction action){b.onClick=new Button.ButtonClickedEvent();b.onClick.AddListener(action);}
   public void Open(string section)
   {
-   page=section;BuildRoot();root.SetActive(true);Render();
+   if(section=="STORY"||section=="UPDATE"){Close();GundamStoryJournal.For(dashboard).Open();return;}
+   page=section;
+   BuildRoot();root.SetActive(true);Render();
   }
   void BuildRoot()
   {
@@ -63,7 +66,6 @@ namespace GundamLobby
    version=PlayerProgress.Version;Base(page);
    switch(page)
    {
-    case "UPDATE":Upgrade();break;
     case "COMMANDER PROFILE":Profile();break;
     case "SETTINGS":Settings();break;
     case "MAIL":Mail();break;
@@ -74,18 +76,6 @@ namespace GundamLobby
    }
   }
   void Perform(Func<string> action){string message=action();Render();notice.text=message;}
-  void Upgrade()
-  {
-   var u=dashboard.ActiveUnit;if(u==null)return;
-   Text(u.displayName+"   /   LV. "+PlayerProgress.UnitLevel(u.id)+" / 40",40,150,900,42,31);
-   Text("Permanent calibration. Stats apply to the lobby and every battle.\nEach level adds 5% of base HP, ATK, DEF, armor and break damage.\nSpeed increases by 1 every two levels.",40,210,900,105,25,ProgressionUi.Muted);
-   var stats=EnglishLobbyStats.Numbers(u);string[] names={"HP","ATK","DEF","SPD","BREAK","ARMOR"};
-   for(int i=0;i<stats.Length;i++)Text(names[i]+"  "+stats[i].ToString("N0"),40+(i%3)*304,338+(i/3)*53,290,42,28,i==1?ProgressionUi.Cyan:Color.white);
-   int credits=PlayerProgress.UpgradeCredits(u.id),cores=PlayerProgress.UpgradeCores(u.id);
-   Text("COST  "+credits+" CREDITS  +  "+cores+" F-CORE  +  1 DATA CHIP\nOWNED  "+PlayerProgress.Credits.ToString("N0")+" CREDITS  /  "+PlayerProgress.FCores+" CORES  /  "+PlayerProgress.Count("xp_chip")+" CHIPS",40,468,920,82,24,ProgressionUi.Muted);
-   var buy=Button(PlayerProgress.Rank(u.id)>=20?"MAX LEVEL 40":"UPGRADE TO LV. "+(PlayerProgress.UnitLevel(u.id)+1),40,584,570,()=>Perform(()=>{PlayerProgress.UpgradeUnit(u.id,out var msg);return msg;}),true);buy.interactable=PlayerProgress.Rank(u.id)<20&&PlayerProgress.Credits>=credits&&PlayerProgress.FCores>=cores&&PlayerProgress.Count("xp_chip")>0;
-   Button("GET MATERIALS",638,584,322,()=>{Close();dashboard.Shop();dashboard.shopPanel.SetCategory(1);});
-  }
   void Profile()
   {
    var u=dashboard.ActiveUnit;Text("COMMANDER  /  "+PlayerProgress.CommanderName,40,155,900,46,31);
@@ -97,12 +87,34 @@ namespace GundamLobby
   }
   void Settings()
   {
-   Text("AUDIO VOLUME   "+Mathf.RoundToInt(AudioListener.volume*100)+"%",40,167,900,40,30);
-   Button("- 10%",40,228,200,()=>SetVolume(-.1f));Button("+ 10%",260,228,200,()=>SetVolume(.1f));
-   Text("DISPLAY   "+(Screen.fullScreen?"FULLSCREEN":"WINDOWED"),40,326,900,40,30);
-   Button("TOGGLE FULLSCREEN",40,387,420,()=>{Screen.fullScreen=!Screen.fullScreen;PlayerPrefs.SetInt("Gundam.Fullscreen",Screen.fullScreen?1:0);PlayerPrefs.Save();});
-   Text("Progress is saved automatically after every purchase, use, upgrade and reward.\nYour existing Gundam, skin, currencies and inventory expansion are preserved.",40,500,900,100,25,ProgressionUi.Muted);
+   Text("AUDIO VOLUME   "+Mathf.RoundToInt(AudioListener.volume*100)+"%",40,148,360,34,26);
+   Button("- 10%",40,194,140,()=>SetVolume(-.1f));Button("+ 10%",194,194,140,()=>SetVolume(.1f));
+   Text("DISPLAY   "+(Screen.fullScreen?"FULLSCREEN":"WINDOWED"),420,148,460,34,26);
+   Button("TOGGLE FULLSCREEN",420,194,320,()=>{Screen.fullScreen=!Screen.fullScreen;PlayerPrefs.SetInt("Gundam.Fullscreen",Screen.fullScreen?1:0);PlayerPrefs.Save();Render();});
+
+   ProgressionUi.Shape("Cloud Divider",box,40,264,920,1,new Color(.12f,.30f,.38f),Color.clear);
+   Text("IO CLOUD INTEGRATION  /  DOCKER BACKEND",40,282,900,32,22,ProgressionUi.Cyan);
+   cloudStatus=Text(FormatCloudStatus(),40,318,920,30,20,CloudSyncClient.IsOnline?new Color(.24f,.90f,.62f):ProgressionUi.Muted);
+
+   Text("SERVER URL (LOCAL DOCKER OR CLOUD HTTPS)",40,362,590,26,17,ProgressionUi.Muted);
+   urlInput=MakeInput("CloudUrl",CloudSyncClient.BaseUrl,40,392,590,48,140);
+   Text("PLAYER ID",650,362,310,26,17,ProgressionUi.Muted);
+   playerIdInput=MakeInput("PlayerId",CloudSyncClient.PlayerId,650,392,310,48,32);
+
+   Button("SAVE & CONNECT",40,464,300,()=>{CloudSyncClient.Configure(urlInput.text,playerIdInput.text);notice.text="Connecting to "+CloudSyncClient.BaseUrl+" as "+CloudSyncClient.PlayerId;},true);
+   Button("PULL CLOUD",356,464,290,()=>{CloudSyncClient.PullFromCloud();notice.text="Pulling profile from Cloud...";});
+   Button("UPLOAD LOCAL",662,464,298,()=>{CloudSyncClient.PushToCloud("Manual upload from Unity Settings");notice.text="Uploading local profile to Cloud...";});
+
+   Text("Local Docker: http://localhost:8000   ·   Cloud: https://<your-app>.onrender.com\nEvery purchase, level-up, stat apply, loadout change and victory auto-syncs to Cloud.",40,540,920,100,21,ProgressionUi.Muted);
   }
+  TMP_InputField MakeInput(string name,string value,float x,float y,float w,float h,int limit)
+  {
+   var field=ProgressionUi.Shape(name,box,x,y,w,h,new Color(.015f,.035f,.055f),ProgressionUi.Cyan);
+   var text=ProgressionUi.Text("Value",value,field.transform,font,14,0,w-28,h,22,Color.white);text.raycastTarget=true;
+   var input=field.gameObject.AddComponent<TMP_InputField>();input.textViewport=field.rectTransform;input.textComponent=(TextMeshProUGUI)text;input.targetGraphic=field;input.characterLimit=limit;input.text=value;
+   return input;
+  }
+  static string FormatCloudStatus()=>"STATUS: "+CloudSyncClient.StatusText+(CloudSyncClient.IsWebSocketLive?"  ·  REAL-TIME WS LIVE":"")+"  ·  LAST SYNC: "+CloudSyncClient.LastSyncLabel;
   void SetVolume(float delta){AudioListener.volume=Mathf.Clamp01(AudioListener.volume+delta);PlayerPrefs.SetFloat("Gundam.AudioVolume",AudioListener.volume);PlayerPrefs.Save();Render();}
   void Mail()
   {
@@ -150,7 +162,8 @@ namespace GundamLobby
   {
    if(!root||!root.activeSelf)return;
    if(Keyboard.current!=null&&Keyboard.current.escapeKey.wasPressedThisFrame){Close();return;}
-   if(page!="CONFIRM"&&page!="COMMANDER PROFILE"&&version!=PlayerProgress.Version)Render();
+   if(page=="SETTINGS"&&cloudStatus){cloudStatus.text=FormatCloudStatus();cloudStatus.color=CloudSyncClient.IsOnline?new Color(.24f,.90f,.62f):ProgressionUi.Muted;}
+   if(page!="CONFIRM"&&page!="COMMANDER PROFILE"&&page!="SETTINGS"&&version!=PlayerProgress.Version)Render();
   }
  }
 }

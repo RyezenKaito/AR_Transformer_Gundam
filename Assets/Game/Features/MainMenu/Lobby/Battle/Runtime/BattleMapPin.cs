@@ -11,7 +11,7 @@ namespace GundamLobby
         public int index;
         public TMP_Text label;
         public LobbyHover hover;
-        void Awake(){GetComponent<Button>().onClick.AddListener(()=>owner.SelectLocation(index));}
+        void Awake(){GetComponent<Button>().onClick.AddListener(()=>owner.SelectMode(index));}
         public void SetSelected(bool selected)
         {
             hover.normal=selected?new Color(.02f,.35f,.46f,.94f):new Color(.02f,.11f,.16f,.9f);hover.surface.color=hover.normal;
@@ -19,7 +19,7 @@ namespace GundamLobby
         }
         void LateUpdate()
         {
-            if(!owner||!owner.IsOpen)return;
+            if(!owner||!owner.IsOpen||!owner.catalog||owner.catalog.locationPoints==null||index<0||index>=owner.catalog.locationPoints.Length)return;
             Vector3 world=owner.mapPivot.TransformPoint(owner.catalog.locationPoints[index]+Vector3.up*.75f);
             var screen=owner.previewCamera.WorldToScreenPoint(world);
             var rt=(RectTransform)transform;

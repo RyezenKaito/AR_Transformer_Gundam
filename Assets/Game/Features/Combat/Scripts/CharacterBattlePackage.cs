@@ -40,6 +40,27 @@ namespace GundamGame.CombatDemo
             else rouge.SetGameplayEnabled(!paused);
         }
 
+        public void FillBurst()
+        {
+            if (unicorn) unicorn.SetBurst(CharacterCombatProfile.MaximumBurst);
+            else if (rouge) rouge.SetBurst(CharacterCombatProfile.MaximumBurst);
+        }
+
+        public void HealPlayerFull()
+        {
+            if (player) player.ResetFighter();
+        }
+
+        public void ResetOpponents()
+        {
+            foreach (var enemy in Opponents)
+            {
+                if (!enemy) continue;
+                enemy.ResetFighter();
+                if (enemy.TryGetComponent<EnemyBrain>(out var brain)) brain.ResetBrain();
+            }
+        }
+
         public void ConfigureStory(Vector3 focus, Vector2 pitchYaw, float distance)
         {
             battleCamera.clearFlags = CameraClearFlags.Skybox;

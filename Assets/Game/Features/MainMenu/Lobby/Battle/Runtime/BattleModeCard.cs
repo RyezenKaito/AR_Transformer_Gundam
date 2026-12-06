@@ -16,7 +16,10 @@ namespace GundamLobby
         void Awake(){GetComponent<Button>().onClick.AddListener(()=>owner.SelectMode(index));}
         public void Bind(BattleModeDefinition mode,bool selected)
         {
-            titleLabel.text=mode.title;subtitleLabel.text=mode.subtitle;numberLabel.text=(index+1).ToString("00");icon.kind=mode.icon;
+            if(numberLabel)numberLabel.gameObject.SetActive(false);
+            if(titleLabel){titleLabel.text=mode.title;var tr=titleLabel.rectTransform;tr.anchoredPosition=new Vector2(22f,tr.anchoredPosition.y);}
+            if(subtitleLabel){subtitleLabel.text=mode.subtitle;var sr=subtitleLabel.rectTransform;sr.anchoredPosition=new Vector2(22f,sr.anchoredPosition.y);}
+            icon.kind=mode.icon;
             icon.color=selected?new Color(.125f,.785f,.965f):new Color(.27f,.47f,.56f);icon.SetVerticesDirty();
             selectionBorder.SetActive(selected);hover.normal=selected?new Color(.03f,.24f,.33f,.98f):new Color(.025f,.075f,.105f,.94f);hover.surface.color=hover.normal;
         }

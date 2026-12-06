@@ -46,9 +46,13 @@ namespace GundamGame.Story
                 yield break;
             }
 
-            stageLabel.text = stage.stageId + "  /  " + stage.locationName;
+            string modePrefix = GundamLobby.SortieSession.ModeTitle + (GundamLobby.SortieSession.Advanced ? " [ADV]" : "");
+            string locName = !string.IsNullOrEmpty(GundamLobby.SortieSession.LocationName) && !GundamLobby.SortieSession.IsCampaign && !GundamLobby.SortieSession.IsChallenge
+                ? GundamLobby.SortieSession.LocationName
+                : stage.stageId + "  /  " + stage.locationName;
+            stageLabel.text = modePrefix + "  ·  " + locName;
             stageLabel.transform.parent.gameObject.SetActive(false);
-            ShowResult("Loading", stage.locationName, showLobby: false);
+            ShowResult("Loading", stageLabel.text, showLobby: false);
             if (!battlefield) battlefield = Instantiate(stage.battlefieldPrefab, transform);
 
             var request = GameSessionManager.LoadEquippedGundamAsync();
@@ -70,22 +74,30 @@ namespace GundamGame.Story
                     throw new InvalidOperationException("Missing Gundam battle package.");
 
                 var opponents = new DemoFighter[stage.opponents.Length];
+                int rotationOffset = GundamLobby.SortieSession.IsSkirmish ? Mathf.Abs(GundamLobby.SortieSession.LocationIndex) % opponents.Length : 0;
+                // Planet bosses use their authored stats; online/practice scales
+                // apply to regular stages without replacing a boss with 3 copies.
+                float hpScale = stage.challengeBoss ? 1 : GundamLobby.SortieSession.EnemyHpScale;
+                float atkScale = stage.challengeBoss ? 1 : GundamLobby.SortieSession.EnemyAtkScale;
+                float armorScale = stage.challengeBoss ? 1 : GundamLobby.SortieSession.EnemyArmorScale;
                 for (int i = 0; i < opponents.Length; i++)
                 {
                     var slot = opponentSlots[i];
-                    var enemy = Instantiate(stage.opponents[i].prefab, slot.position, slot.rotation, root.transform);
+                    var enemyDef = stage.opponents[(i + rotationOffset) % opponents.Length];
+                    var enemy = Instantiate(enemyDef.prefab, slot.position, slot.rotation, root.transform);
                     opponents[i] = enemy.GetComponent<DemoFighter>();
                     if (!opponents[i]) throw new InvalidOperationException("Enemy prefab has no DemoFighter.");
-                    float scale=stage.challengeBoss?1:GundamLobby.SortieSession.EnemyScale;
-                    if(!Mathf.Approximately(scale,1)&&enemy.TryGetComponent<EnemyBrain>(out var brain))
+                    if(!Mathf.Approximately(atkScale,1)&&enemy.TryGetComponent<EnemyBrain>(out var brain))
                     {
                      var adjusted=Instantiate(brain.profile);adjusted.moves=(EnemyProfile.Move[])brain.profile.moves.Clone();
-                     for(int m=0;m<adjusted.moves.Length;m++)adjusted.moves[m].damage=Mathf.RoundToInt(adjusted.moves[m].damage*GundamLobby.SortieSession.EnemyScale);
+                     for(int m=0;m<adjusted.moves.Length;m++)adjusted.moves[m].damage=Mathf.RoundToInt(adjusted.moves[m].damage*atkScale);
                      runtimeEnemyProfiles.Add(adjusted);brain.profile=adjusted;
                     }
-                    opponents[i].maxHealth=Mathf.RoundToInt(opponents[i].maxHealth*scale);
-                    opponents[i].attack=Mathf.RoundToInt(opponents[i].attack*scale);
-                    opponents[i].displayName += $" {i + 1:00}";
+                    opponents[i].maxHealth=Mathf.Max(1,Mathf.RoundToInt(opponents[i].maxHealth*hpScale));
+                    opponents[i].attack=Mathf.Max(1,Mathf.RoundToInt(opponents[i].attack*atkScale));
+                    opponents[i].maxArmor=Mathf.Max(0,Mathf.RoundToInt(opponents[i].maxArmor*armorScale));
+                    string prefix = !stage.challengeBoss && GundamLobby.SortieSession.IsChallenge ? "[ELITE] " : "";
+                    opponents[i].displayName = $"{prefix}{opponents[i].displayName} {i + 1:00}";
                 }
 
                 var playerSlot = playerSlots[1];
@@ -111,6 +123,16 @@ namespace GundamGame.Story
                     }
                 GundamLobby.PlayerProgress.CommitSortie(PlayerSelectionData.EquippedId);
                 resultPanel.SetActive(false);
+                if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode))
+                {
+                    var sync = root.AddComponent<GundamLobby.OnlineBattleSync>();
+                    sync.Bind(GundamLobby.SortieSession.OnlineRoomCode, package, stageLabel ? stageLabel.font : null);
+                }
+                if (GundamLobby.SortieSession.Practice)
+                {
+                    BuildPracticeToolbar(root.transform);
+                    StartCoroutine(ApplyPracticeOpening(package));
+                }
             }
             catch (Exception exception)
             {
@@ -121,7 +143,7 @@ namespace GundamGame.Story
             }
         }
 
-        void OnDestroy(){GundamLobby.PlayerProgress.ClearBattlePreparation();foreach(var profile in runtimeEnemyProfiles)if(profile)Destroy(profile);}
+        void OnDestroy(){GundamLobby.PlayerProgress.ClearBattlePreparation();GundamLobby.SortieSession.OnlineRoomCode="";GundamLobby.SortieSession.OnlineSquadCount=1;foreach(var profile in runtimeEnemyProfiles)if(profile)Destroy(profile);}
 
         bool ValidFormation()
         {
@@ -137,12 +159,20 @@ namespace GundamGame.Story
             if (ActivePackage.Victory)
             {
                 if(stage.challengeBoss)GundamGame.Challenge.ChallengeProgress.Complete(stage.challengeBoss.planetId);
-                else if(GundamLobby.SortieSession.Mode==0)stage.MarkCleared();
+                else if(GundamLobby.SortieSession.IsCampaign)stage.MarkCleared();
                 int credits=GundamLobby.SortieSession.Reward(stage.creditReward),cores=GundamLobby.SortieSession.Reward(stage.fCoreReward);
                 bool rewarded=!GundamLobby.SortieSession.Practice&&GundamLobby.PlayerProgress.AwardVictory(credits,cores,rewardRunId);
+                if(rewarded)GundamLobby.CloudSyncClient.ReportVictory(stage.stageId,credits,cores,rewardRunId);
                 resultShown = true;
-                ShowResult("Victory", stageLabel.text + "\nTargets defeated   "+stage.opponents.Length+" / "+stage.opponents.Length+(rewarded?"\nREWARDS  +"+credits.ToString("N0")+" CREDITS  /  +"+cores+" F-CORE":""),
-                    stage.nextStage ? "Next stage" : null, stage.nextStage ? stage.nextStage.scenePath : null, showRetry: true);
+                string title = GundamLobby.SortieSession.IsTraining ? "Training Complete"
+                    : GundamLobby.SortieSession.IsSandbox ? "Sandbox Clear"
+                    : "Victory";
+                string rewardLine = rewarded
+                    ? "\nREWARDS  +"+credits.ToString("N0")+" CREDITS  /  +"+cores+" F-CORE"
+                    : GundamLobby.SortieSession.Practice ? "\nPractice mode  ·  No rewards  ·  Prep preserved" : "";
+                bool showNext = !GundamLobby.SortieSession.Practice && !GundamLobby.SortieSession.IsSkirmish && stage.nextStage;
+                ShowResult(title, stageLabel.text + "\nTargets defeated   "+stage.opponents.Length+" / "+stage.opponents.Length + rewardLine,
+                    showNext ? "Next stage" : null, showNext ? stage.nextStage.scenePath : null, showRetry: true);
             }
             else if (ActivePackage.Defeat)
             {
@@ -201,6 +231,66 @@ namespace GundamGame.Story
             if (retryButton) retryButton.interactable = false;
             if (resumeButton) resumeButton.interactable = false;
             SceneManager.LoadSceneAsync(scenePath);
+        }
+
+        IEnumerator ApplyPracticeOpening(CharacterBattlePackage package)
+        {
+            yield return null;
+            if (package) package.FillBurst();
+        }
+
+        void BuildPracticeToolbar(Transform parent)
+        {
+            bool sandbox = GundamLobby.SortieSession.IsSandbox;
+            var font = stageLabel ? stageLabel.font : Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
+            if (!font) return;
+
+            var canvasGo = new GameObject("Practice Toolbar Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.transform.SetParent(parent, false);
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 160;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = .5f;
+
+            float totalW = sandbox ? 720f : 420f;
+            float startX = (1920f - totalW) * .5f;
+            var bar = GundamLobby.ProgressionUi.Shape("Practice Bar", canvasGo.transform, startX, 14f, totalW, 42f,
+                new Color(.02f, .06f, .10f, .90f), new Color(.125f, .785f, .965f, .65f));
+            bar.cut = 8f;
+
+            var tag = GundamLobby.ProgressionUi.Text("Mode Tag", sandbox ? "SANDBOX" : "TRAINING", bar.transform, font, 14f, 0f, 118f, 42f, 17f, GundamLobby.ProgressionUi.Cyan);
+            tag.alignment = TextAlignmentOptions.MidlineLeft;
+            tag.enableAutoSizing = false;
+
+            float x = 136f;
+            AddToolbarButton(bar.transform, font, "+5 BURST", x, 130f, () => { if (ActivePackage) ActivePackage.FillBurst(); });
+            x += 138f;
+            AddToolbarButton(bar.transform, font, "HEAL FULL", x, 134f, () => { if (ActivePackage) ActivePackage.HealPlayerFull(); });
+            if (sandbox)
+            {
+                x += 142f;
+                AddToolbarButton(bar.transform, font, "RESET ENEMIES", x, 150f, () => { if (ActivePackage) ActivePackage.ResetOpponents(); });
+                x += 158f;
+                AddToolbarButton(bar.transform, font, "SWITCH MAP", x, 134f, SwitchSandboxMap);
+            }
+        }
+
+        static void AddToolbarButton(Transform parent, TMP_FontAsset font, string label, float x, float w, Action onClick)
+        {
+            var btn = GundamLobby.ProgressionUi.Button("Tool " + label, label, parent, font, x, 5f, w, 32f, () => onClick(), false);
+            var txt = btn.GetComponentInChildren<TMP_Text>();
+            if (txt) { txt.enableAutoSizing = false; txt.fontSize = 15f; }
+        }
+
+        void SwitchSandboxMap()
+        {
+            const string stage1 = "Assets/Game/Scenes/Story/Stage_1_1.unity";
+            const string stage2 = "Assets/Game/Scenes/Story/Stage_1_2.unity";
+            string target = stage && stage.scenePath == stage1 ? stage2 : stage1;
+            Open(target);
         }
     }
 }

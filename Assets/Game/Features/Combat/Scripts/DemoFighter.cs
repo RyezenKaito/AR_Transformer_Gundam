@@ -111,6 +111,35 @@ namespace GundamGame.CombatDemo
             if(IsAlive) armor=Mathf.Min(maxArmor,armor+Mathf.Max(0,amount));
         }
 
+        public bool IsApplyingRemoteSync { get; private set; }
+
+        public void SetRemotePool(int newMaxHealth, float newMaxArmor)
+        {
+            maxHealth = Mathf.Max(1, newMaxHealth);
+            maxArmor = Mathf.Max(0, Mathf.RoundToInt(newMaxArmor));
+            health = Mathf.Clamp(health > 0 ? newMaxHealth : 0, 0, maxHealth);
+            armor = Mathf.Clamp(newMaxArmor, 0f, maxArmor);
+        }
+
+        public void ApplyRemoteSync(int newHealth, float newArmor, int impactDamage, bool armorBroken)
+        {
+            IsApplyingRemoteSync = true;
+            try
+            {
+                bool wasAlive = health > 0;
+                health = Mathf.Clamp(newHealth, 0, maxHealth);
+                armor = Mathf.Clamp(newArmor, 0f, Mathf.Max(0f, maxArmor));
+                if (wasAlive && health <= 0)
+                    Pose(Vector3.zero, new Vector3(0, 0, -63), 0, 0);
+                if (impactDamage > 0 || armorBroken)
+                    ImpactReceived?.Invoke(this, impactDamage, armorBroken);
+            }
+            finally
+            {
+                IsApplyingRemoteSync = false;
+            }
+        }
+
         int ApplyDamage(int amount)
         {
             int dealt = InfiniteHealthForTest ? 0 : Mathf.Clamp(amount, 0, Mathf.Max(0,health-MinimumHealthForTest));

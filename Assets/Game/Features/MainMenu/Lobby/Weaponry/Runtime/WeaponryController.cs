@@ -28,10 +28,15 @@ namespace GundamLobby
         public bool IsOpen => weaponryCanvas && weaponryCanvas.activeSelf;
         public GameObject PreviewModel => previewModel;
         public WeaponryLoadout Loadout {get;private set;}
+        public bool IsPartFocused => focusedSlot.HasValue;
         GameObject previewModel;
         Vector3 savedPosition;
         Quaternion savedRotation;
         float savedFov, toastUntil, demoUntil;
+        Vector3 overviewPosition, overviewTarget, cameraLookCurrent;
+        float overviewFov = 34f, targetFov = 34f, modelHeight = 8.6f, targetYaw = -12f;
+        EquipmentSlot? focusedSlot;
+        bool autoYawActive;
         bool pivotWasActive, lobbyWasEnabled;
         int width, height;
 
@@ -68,16 +73,56 @@ namespace GundamLobby
             if (renderers.Length == 0) return;
             Bounds bounds = renderers[0].bounds;
             foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-            Vector3 target = new Vector3(bounds.center.x, bounds.min.y + bounds.size.y * .52f, bounds.center.z);
+            modelHeight = Mathf.Max(.5f, bounds.size.y);
+            overviewTarget = new Vector3(bounds.center.x, bounds.min.y + bounds.size.y * .52f, bounds.center.z);
             float aspect = Screen.width / (float)Mathf.Max(1, Screen.height);
             float distance = Mathf.Max(bounds.size.y * 2.1f, bounds.size.x * 1.65f / Mathf.Max(.8f, aspect));
-            previewCamera.transform.position = target + new Vector3(.55f, -.4f, -distance);
-            previewCamera.transform.LookAt(target); previewCamera.fieldOfView = 34;
+            overviewPosition = overviewTarget + new Vector3(.55f, -.4f, -distance);
+            overviewFov = targetFov = 34f;
+            focusedSlot = null;
+            autoYawActive = false;
+            targetYaw = -12f;
+            cameraLookCurrent = overviewTarget;
+            previewCamera.transform.position = overviewPosition;
+            previewCamera.transform.LookAt(cameraLookCurrent);
+            previewCamera.fieldOfView = overviewFov;
+        }
+        public void FocusPart(EquipmentSlot slot)
+        {
+            focusedSlot = slot;
+            autoYawActive = true;
+            targetYaw = slot switch
+            {
+                EquipmentSlot.Head => -10f,
+                EquipmentSlot.Core => -12f,
+                EquipmentSlot.LeftArm => 22f,
+                EquipmentSlot.RightArm => -28f,
+                EquipmentSlot.LeftLeg => 16f,
+                EquipmentSlot.RightLeg => -22f,
+                EquipmentSlot.Backpack => 168f,
+                _ => -12f
+            };
+            targetFov = slot switch
+            {
+                EquipmentSlot.Head => 25f,
+                EquipmentSlot.Core => 28f,
+                EquipmentSlot.LeftArm or EquipmentSlot.RightArm => 28f,
+                EquipmentSlot.LeftLeg or EquipmentSlot.RightLeg => 29f,
+                EquipmentSlot.Backpack => 29f,
+                _ => 28f
+            };
+        }
+        public void ResetCameraToOverview()
+        {
+            focusedSlot = null;
+            targetFov = overviewFov;
+            targetYaw = -12f;
+            autoYawActive = true;
         }
         public void SelectSkill(int index)
         {
             if (index < 0 || index >= catalog.skills.Length) return;
-            if(Loadout){if(index==4){Loadout.SetMode(true);return;}Loadout.SetMode(false);}
+            if(Loadout){Loadout.SetMode(true);return;}
             SelectedSkill = index; var skill = catalog.skills[index];
             categoryLabel.text = skill.category + "  /  LV. 01";
             titleLabel.text = skill.title; descriptionLabel.text = skill.description; badgeLabel.text = skill.badge;
@@ -109,8 +154,8 @@ namespace GundamLobby
             tab.color = selected ? new Color(.03f,.34f,.46f) : new Color(.025f,.075f,.10f);
             tab.border = selected ? new Color(.125f,.785f,.965f) : Color.clear; tab.SetVerticesDirty();
         }
-        public void ShowActive() { SelectSkill(0); }
-        public void ShowPassive() { if(Loadout)Loadout.SetMode(true);else SelectSkill(4); }
+        public void ShowActive() { ShowPassive(); }
+        public void ShowPassive() { if(Loadout)Loadout.SetMode(true); }
         public void PlayDemonstration()
         {
             if (!IsOpen) return;
@@ -118,11 +163,13 @@ namespace GundamLobby
         }
 
         public void Notify(string message) { toastLabel.text=message;toastUntil=Time.unscaledTime+2.8f; }
-        public void RotatePreview(float degrees) { if (IsOpen&&!LobbyServices.BlocksInput) previewMount.transform.Rotate(0,degrees,0,Space.Self); }
-        public void ZoomPreview(float amount) { if (IsOpen&&!LobbyServices.BlocksInput) previewCamera.fieldOfView = Mathf.Clamp(previewCamera.fieldOfView + amount, 25, 48); }
+        public void RotatePreview(float degrees) { if (IsOpen&&!LobbyServices.BlocksInput) { autoYawActive = false; previewMount.transform.Rotate(0,degrees,0,Space.Self); } }
+        public void ZoomPreview(float amount) { if (IsOpen&&!LobbyServices.BlocksInput) targetFov = Mathf.Clamp(targetFov + amount, 16, 48); }
         public void Close()
         {
             if (!IsOpen) return;
+            focusedSlot = null;
+            autoYawActive = false;
             weaponryCanvas.SetActive(false); previewMount.SetActive(false);
             if (previewModel) { previewModel.SetActive(false); Destroy(previewModel); previewModel = null; }
             previewCamera.transform.SetPositionAndRotation(savedPosition,savedRotation); previewCamera.fieldOfView = savedFov;
@@ -142,11 +189,60 @@ namespace GundamLobby
             if (width!=Screen.width || height!=Screen.height) Fit();
             toast.alpha=Mathf.MoveTowards(toast.alpha,Time.unscaledTime<toastUntil?1:0,Time.unscaledDeltaTime*7);
             demoBeam.alpha=Time.unscaledTime<demoUntil ? Mathf.Abs(Mathf.Sin((demoUntil-Time.unscaledTime)*12))*.9f : .22f;
+            UpdateCameraFocus();
 #if ENABLE_INPUT_SYSTEM
-            if (!LobbyServices.BlocksInput && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame) Close();
+            if (!LobbyServices.BlocksInput && Keyboard.current!=null)
+            {
+                if (Keyboard.current.escapeKey.wasPressedThisFrame) Close();
+                else if (Keyboard.current.rKey.wasPressedThisFrame && IsPartFocused) ResetCameraToOverview();
+            }
 #elif ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.Escape)) Close();
 #endif
+        }
+        void UpdateCameraFocus()
+        {
+            if (!previewCamera || !previewModel) return;
+            float t = 1f - Mathf.Exp(-Time.unscaledDeltaTime * 7.5f);
+            if (autoYawActive && previewMount)
+            {
+                Quaternion goalRot = Quaternion.Euler(0, targetYaw, 0);
+                previewMount.transform.localRotation = Quaternion.Slerp(previewMount.transform.localRotation, goalRot, t);
+                if (Quaternion.Angle(previewMount.transform.localRotation, goalRot) < .2f) autoYawActive = false;
+            }
+
+            Vector3 goalLook = overviewTarget;
+            Vector3 goalPos = overviewPosition;
+            if (focusedSlot.HasValue && Loadout && Loadout.Rig)
+            {
+                int idx = (int)focusedSlot.Value;
+                if (idx >= 0 && idx < Loadout.Rig.anchors.Length && Loadout.Rig.anchors[idx])
+                {
+                    Vector3 partWorld = Loadout.Rig.targets[idx] ? Loadout.Rig.targets[idx].bounds.center : Loadout.Rig.anchors[idx].position;
+                    float distFactor = focusedSlot.Value switch
+                    {
+                        EquipmentSlot.Head => .46f,
+                        EquipmentSlot.Core => .66f,
+                        EquipmentSlot.LeftArm or EquipmentSlot.RightArm => .62f,
+                        EquipmentSlot.LeftLeg or EquipmentSlot.RightLeg => .76f,
+                        EquipmentSlot.Backpack => .72f,
+                        _ => .65f
+                    };
+                    float yOffset = focusedSlot.Value switch
+                    {
+                        EquipmentSlot.Head => .025f * modelHeight,
+                        EquipmentSlot.LeftLeg or EquipmentSlot.RightLeg => -.015f * modelHeight,
+                        _ => 0f
+                    };
+                    goalLook = partWorld;
+                    goalPos = partWorld + new Vector3(.04f * modelHeight, yOffset, -modelHeight * distFactor);
+                }
+            }
+
+            previewCamera.transform.position = Vector3.Lerp(previewCamera.transform.position, goalPos, t);
+            cameraLookCurrent = Vector3.Lerp(cameraLookCurrent, goalLook, t);
+            previewCamera.transform.LookAt(cameraLookCurrent);
+            previewCamera.fieldOfView = Mathf.Lerp(previewCamera.fieldOfView, targetFov, t);
         }
     }
 }
