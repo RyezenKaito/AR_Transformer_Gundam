@@ -36,9 +36,11 @@ public static class ChallengeUIValidation
         if(SceneManager.GetActiveScene().isDirty)throw new InvalidOperationException("Save the open scene first.");
         Directory.CreateDirectory(Folder);
         foreach(string key in IntKeys){SessionState.SetBool(Flag+key+".had",PlayerPrefs.HasKey(key));SessionState.SetInt(Flag+key,PlayerPrefs.GetInt(key,0));}
-        foreach(string key in new[]{PlayerSelectionData.PreferenceKey,PlayerProgress.SaveKey})
+        foreach(string key in new[]{PlayerSelectionData.PreferenceKey,PlayerProgress.SaveKey,CloudSyncClient.UrlPrefKey,CloudSyncClient.PlayerIdPrefKey})
         {SessionState.SetBool(Flag+key+".had",PlayerPrefs.HasKey(key));SessionState.SetString(Flag+key,PlayerPrefs.GetString(key,""));}
         SessionState.SetBool(Flag,true);
+        PlayerPrefs.SetString(CloudSyncClient.UrlPrefKey,"http://127.0.0.1:18761");
+        PlayerPrefs.SetString(CloudSyncClient.PlayerIdPrefKey,"local_qa");PlayerPrefs.Save();
         PlayerSelectionData.Equip("Unicorn");PlayerPrefs.SetInt(ChallengeProgress.Key,0);
         for(int i=0;i<5;i++)PlayerPrefs.DeleteKey("Gundam.Challenge.Cleared."+i);
         SetSize(new(1920,1080));EditorSceneManager.OpenScene(StoryStage.LobbyScenePath);EditorApplication.isPlaying=true;
@@ -55,7 +57,7 @@ public static class ChallengeUIValidation
         {
             Application.logMessageReceived-=Log;
             foreach(string key in IntKeys){if(SessionState.GetBool(Flag+key+".had",false))PlayerPrefs.SetInt(key,SessionState.GetInt(Flag+key,0));else PlayerPrefs.DeleteKey(key);}
-            foreach(string key in new[]{PlayerSelectionData.PreferenceKey,PlayerProgress.SaveKey})
+            foreach(string key in new[]{PlayerSelectionData.PreferenceKey,PlayerProgress.SaveKey,CloudSyncClient.UrlPrefKey,CloudSyncClient.PlayerIdPrefKey})
             {if(SessionState.GetBool(Flag+key+".had",false))PlayerPrefs.SetString(key,SessionState.GetString(Flag+key,""));else PlayerPrefs.DeleteKey(key);}
             PlayerPrefs.Save();PlayerProgress.Reload();SessionState.SetBool(Flag,false);stack.Clear();
             if(!finished){lines.Add("FAIL: validation was interrupted");File.WriteAllLines(Folder+"/Validation.txt",lines);}
@@ -94,6 +96,7 @@ public static class ChallengeUIValidation
         yield return Wait(1);
         var battle=UnityEngine.Object.FindAnyObjectByType<BattleController>();
         Check(battle&&battle.challengeFlow&&battle.challengeFlow.screenPrefab,"Lobby has the authored Challenge prefab");
+        yield return ValidateMergedLobby(battle);
         battle.Open();battle.SelectMode(2);battle.Launch();yield return Wait(.5f);
         var ui=battle.challengeFlow;var view=ui.View;
         Check(ui.IsOpen&&view,"Battle Challenge launches Solar Conquest");
@@ -186,6 +189,42 @@ public static class ChallengeUIValidation
         finished=true;stack.Clear();if(lines.Any(s=>s.StartsWith("UNITY ERROR:")))passed=false;
         lines.Add("RESULT: "+(passed?"PASS":"FAIL"));File.WriteAllLines(Folder+"/Validation.txt",lines);
         Debug.Log("CHALLENGE_UI_VALIDATION_"+(passed?"PASS":"FAIL"));EditorApplication.isPlaying=false;
+    }
+    static IEnumerator ValidateMergedLobby(BattleController battle)
+    {
+        if(CloudSyncClient.Instance)
+        {
+            Check(CloudSyncClient.BaseUrl=="http://127.0.0.1:18761","Merge QA uses an isolated loopback cloud endpoint");
+            UnityEngine.Object.Destroy(CloudSyncClient.Instance.gameObject);
+            yield return Wait(.1f);
+        }
+        var dash=battle.dashboard;
+        Check(UnityEngine.Object.FindFirstObjectByType<LobbyStatUpgradePanel>(FindObjectsInactive.Include),"New Lobby stat-upgrade panel is bound");
+        Check(SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<MonoBehaviour>(true)).All(m=>m),"Merged Lobby has no missing scripts");
+        var weapon=dash.weaponry;float originalFov=weapon.previewCamera.fieldOfView;
+        weapon.Open();yield return Wait(.5f);
+        Check(weapon.IsOpen&&weapon.PreviewModel&&weapon.Loadout,"Merged Weaponry creates the model and equipment UI");
+        float overview=weapon.previewCamera.fieldOfView;
+        weapon.FocusPart(EquipmentSlot.Head);yield return Wait(.7f);
+        Check(weapon.IsPartFocused&&weapon.previewCamera.fieldOfView<overview-1,"Weaponry focuses a body part and zooms in");
+        weapon.ResetCameraToOverview();yield return Wait(.7f);
+        Check(!weapon.IsPartFocused&&Mathf.Abs(weapon.previewCamera.fieldOfView-overview)<.5f,"Weaponry restores the overview");
+        weapon.Close();yield return Wait(.1f);
+        Check(!weapon.IsOpen&&Mathf.Approximately(weapon.previewCamera.fieldOfView,originalFov),"Weaponry closes and restores the Lobby camera");
+        var journal=GundamStoryJournal.For(dash);journal.Open("Unicorn");yield return Wait(.2f);
+        Check(GundamStoryJournal.IsOpen,"New Story Journal opens with the Unicorn preview");
+        journal.Close();yield return Wait(.1f);Check(!GundamStoryJournal.IsOpen,"Story Journal closes without blocking navigation");
+        var squad=OnlineSquadPanel.For(dash);squad.Open("PVP ARENA","PVP_ARENA",()=>{});yield return Wait(.3f);
+        Check(OnlineSquadPanel.IsOpen&&OnlineSquadPanel.BlocksInput,"Online room UI opens and owns input");
+        Check(squad.GetComponentsInChildren<Button>(true).Any(b=>b.name=="Create Room"),"Online room UI includes the Create Room action");
+        squad.Close();yield return Wait(.1f);Check(!OnlineSquadPanel.IsOpen&&!OnlineSquadPanel.BlocksInput,"Online room UI closes and releases input");
+        var actor=new GameObject("Remote sync merge QA").AddComponent<DemoFighter>();actor.ResetFighter();
+        actor.ApplyBossVitals(50,10,0,false);actor.RestoreArmor(15);
+        Check(Mathf.Approximately(actor.Armor,25),"Local Armor recovery survives the network merge");
+        int events=0;bool remoteFlag=false;actor.ImpactReceived+=(f,d,b)=>{events++;remoteFlag=f.IsApplyingRemoteSync;};
+        actor.ApplyRemoteSync(70,20,4,false);
+        Check(actor.Health==70&&Mathf.Approximately(actor.Armor,20)&&events==1&&remoteFlag&&!actor.IsApplyingRemoteSync,"Remote vitals apply once with the anti-echo flag scoped to the event");
+        UnityEngine.Object.Destroy(actor.gameObject);
     }
     public static void SetSize(Vector2Int size)
     {

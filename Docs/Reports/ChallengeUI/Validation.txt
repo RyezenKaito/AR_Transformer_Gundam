@@ -1,4 +1,18 @@
 PASS: Lobby has the authored Challenge prefab
+PASS: Merge QA uses an isolated loopback cloud endpoint
+PASS: New Lobby stat-upgrade panel is bound
+PASS: Merged Lobby has no missing scripts
+PASS: Merged Weaponry creates the model and equipment UI
+PASS: Weaponry focuses a body part and zooms in
+PASS: Weaponry restores the overview
+PASS: Weaponry closes and restores the Lobby camera
+PASS: New Story Journal opens with the Unicorn preview
+PASS: Story Journal closes without blocking navigation
+PASS: Online room UI opens and owns input
+PASS: Online room UI includes the Create Room action
+PASS: Online room UI closes and releases input
+PASS: Local Armor recovery survives the network merge
+PASS: Remote vitals apply once with the anti-echo flag scoped to the event
 PASS: Battle Challenge launches Solar Conquest
 PASS: Battle launch button says START
 PASS: Root ignores inherited CanvasGroups

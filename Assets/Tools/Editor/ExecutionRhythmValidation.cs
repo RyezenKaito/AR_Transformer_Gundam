@@ -48,9 +48,11 @@ public static class ExecutionRhythmValidation
         if(SceneManager.GetActiveScene().isDirty)throw new InvalidOperationException("Save the current scene first.");
         Core();Directory.CreateDirectory(Folder);
         foreach(string key in IntKeys){SessionState.SetBool(Flag+key+".had",PlayerPrefs.HasKey(key));SessionState.SetInt(Flag+key,PlayerPrefs.GetInt(key,0));}
-        foreach(string key in new[]{PlayerSelectionData.PreferenceKey,PlayerProgress.SaveKey})
+        foreach(string key in new[]{PlayerSelectionData.PreferenceKey,PlayerProgress.SaveKey,CloudSyncClient.UrlPrefKey,CloudSyncClient.PlayerIdPrefKey})
         {SessionState.SetBool(Flag+key+".had",PlayerPrefs.HasKey(key));SessionState.SetString(Flag+key,PlayerPrefs.GetString(key,""));}
-        SessionState.SetBool(Flag,true);PlayerSelectionData.Equip("Unicorn");
+        SessionState.SetBool(Flag,true);
+        PlayerPrefs.SetString(CloudSyncClient.UrlPrefKey,"http://127.0.0.1:18761");
+        PlayerPrefs.SetString(CloudSyncClient.PlayerIdPrefKey,"local_qa");PlayerPrefs.Save();PlayerSelectionData.Equip("Unicorn");
         ChallengeUIValidation.SetSize(new(1920,1080));EditorSceneManager.OpenScene(SkyDefenderStageAuthoring.ScenePath);EditorApplication.isPlaying=true;
     }
     static void Mode(PlayModeStateChange state)
@@ -62,7 +64,7 @@ public static class ExecutionRhythmValidation
         {
             Application.logMessageReceived-=OnLog;stack.Clear();Time.timeScale=1;
             foreach(string key in IntKeys){if(SessionState.GetBool(Flag+key+".had",false))PlayerPrefs.SetInt(key,SessionState.GetInt(Flag+key,0));else PlayerPrefs.DeleteKey(key);}
-            foreach(string key in new[]{PlayerSelectionData.PreferenceKey,PlayerProgress.SaveKey})
+            foreach(string key in new[]{PlayerSelectionData.PreferenceKey,PlayerProgress.SaveKey,CloudSyncClient.UrlPrefKey,CloudSyncClient.PlayerIdPrefKey})
             {if(SessionState.GetBool(Flag+key+".had",false))PlayerPrefs.SetString(key,SessionState.GetString(Flag+key,""));else PlayerPrefs.DeleteKey(key);}
             PlayerPrefs.Save();PlayerProgress.Reload();SessionState.SetBool(Flag,false);
             if(!finished){log.Add("FAIL: interrupted");File.WriteAllLines(Folder+"/IntegrationValidation.txt",log);}

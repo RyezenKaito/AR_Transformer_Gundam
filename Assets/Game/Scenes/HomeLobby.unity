@@ -41952,26 +41952,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf93b04d838752a49b56c036c00b3e83, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  dashboard: {fileID: 2069694724}
-  pointsLabel: {fileID: 1507012442}
-  applyButton: {fileID: 1769142488}
-  resetButton: {fileID: 318872733}
+  dashboard: {fileID: 0}
+  pointsLabel: {fileID: 0}
+  applyButton: {fileID: 0}
+  resetButton: {fileID: 0}
   statNameLabels:
-  - {fileID: 697046113}
-  - {fileID: 1256484885}
-  - {fileID: 247805127}
-  - {fileID: 399287524}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   plusButtons:
-  - {fileID: 856571607}
-  - {fileID: 1616220612}
-  - {fileID: 1815268066}
-  - {fileID: 672691028}
-  costLabel: {fileID: 1453911088}
-  ownedLabel: {fileID: 1064126805}
-  levelUpButton: {fileID: 2133053947}
-  levelUpLabel: {fileID: 1140560700}
-  materialsButton: {fileID: 240971281}
-  feedbackLabel: {fileID: 1028662917}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  costLabel: {fileID: 0}
+  ownedLabel: {fileID: 0}
+  levelUpButton: {fileID: 0}
+  levelUpLabel: {fileID: 0}
+  materialsButton: {fileID: 0}
+  feedbackLabel: {fileID: 0}
 --- !u!1 &283770508
 GameObject:
   m_ObjectHideFlags: 0
@@ -109424,7 +109424,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DEPLOY   >
+  m_text: START
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -117976,7 +117976,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ID 6665920640      10.0.781944      System Time 09:43:58
+  m_text: ID 6665920640      10.0.781944      System Time 15:56:25
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6809435aa4fad3844a725c3a683c1baf, type: 2}
   m_sharedMaterial: {fileID: -1722155984517636154, guid: 6809435aa4fad3844a725c3a683c1baf, type: 2}
@@ -173455,7 +173455,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: DEPLOY   >
+  m_text: START
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
   m_sharedMaterial: {fileID: -6699366706479036092, guid: 03848cd0cf6eedd46a3c29566735c1f1, type: 2}
@@ -197209,7 +197209,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 89f5a7ac842c5c040b7302c7b33d4c7d, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Challenge.ChallengeSelectionUI
   mercuryStage: {fileID: 11400000, guid: cf5d3469abe585e4ab069bda8014ef63, type: 2}
   venusStage: {fileID: 11400000, guid: 32b9d3d2b9069884eb061a83311c225f, type: 2}
@@ -314930,9 +314930,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8edac2c6ae1b6044fbd739d98ee95def, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  dashboard: {fileID: 2069694724}
-  unicornScrollSprite: {fileID: 21300000, guid: c5443668df0a1f547a2fd877fc5ddb96, type: 3}
-  strikeRougeScrollSprite: {fileID: 21300000, guid: e13f114211fc3a843a0f5fd8a9629dac, type: 3}
+  dashboard: {fileID: 0}
+  unicornScrollSprite: {fileID: 0}
+  strikeRougeScrollSprite: {fileID: 0}
 --- !u!1 &2070285626
 GameObject:
   m_ObjectHideFlags: 0

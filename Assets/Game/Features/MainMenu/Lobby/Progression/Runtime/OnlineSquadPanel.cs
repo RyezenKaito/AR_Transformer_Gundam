@@ -292,14 +292,14 @@ namespace GundamLobby
             var roomTip = MakeText("Room Tip",
                 "• Friends open Battle → Deploy → Invite Friends and enter this code.\n" +
                 "• Maximum 4 players per room synced live via Docker Cloud WebSocket.\n" +
-                "• When Host clicks DEPLOY MATCH, all squad members launch together!",
+                "• When Host clicks START MATCH, all squad members launch together!",
                 inRoomGroup.transform, 4, 256, 586, 150, 18, Muted);
             roomTip.textWrappingMode = TextWrappingModes.Normal;
             roomTip.lineSpacing = 8f;
             roomTip.enableAutoSizing = false;
 
             // Primary Deploy button inside modal
-            deployBtn = MakeButton("Deploy Online", "DEPLOY NOW   >", frame.transform, 932, 742, 594, 62, OnDeployClicked,
+            deployBtn = MakeButton("Deploy Online", "START   >", frame.transform, 932, 742, 594, 62, OnDeployClicked,
                 new Color(.05f, .48f, .64f, .99f), BrightCyan);
             deployBtnLabel = deployBtn.GetComponentInChildren<TMP_Text>();
             deployBtnLabel.fontSize = 24;
@@ -446,13 +446,13 @@ namespace GundamLobby
                 readyBtnLabel.text = amReady ? "CANCEL READY" : "MARK READY";
                 deployBtn.interactable = !busy && amHost;
                 deployBtnLabel.text = amHost
-                    ? (count > 1 ? $"DEPLOY SQUAD ({count}/{max})   >" : "DEPLOY NOW   >")
-                    : "WAITING FOR HOST TO DEPLOY...";
+                    ? (count > 1 ? $"START SQUAD ({count}/{max})   >" : "START   >")
+                    : "WAITING FOR HOST TO START...";
             }
             else
             {
                 deployBtn.interactable = !busy;
-                deployBtnLabel.text = currentMode == "PVP ARENA" ? "DEPLOY SOLO PRACTICE   >" : "DEPLOY SOLO   >";
+                deployBtnLabel.text = currentMode == "PVP ARENA" ? "START SOLO PRACTICE   >" : "START SOLO   >";
             }
 
             SquadChanged?.Invoke();
