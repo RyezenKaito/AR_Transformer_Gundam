@@ -4,7 +4,7 @@ using UnityEngine;
 namespace TurnBasedBattle
 {
     public enum BattlePhase { PlayerCommand, PlayerTargeting, PlayerAction, EnemyAction, Victory, Defeat }
-    public enum BattleActionKind { Attack, Skill, Guard, EarthPrison, EnemyStrike, EnemyCombo }
+    public enum BattleActionKind { Attack, Skill, Guard, EarthPrison, EnemyStrike, EnemyCombo, EnemyDelayedFeint, EnemyGuardBreak, EnemyTacticalGuard, EnemySquadOverdrive }
     public enum DodgeOutcome { Pending, Dodged, Failed }
     public enum BattleWeaponKind { None, Saber, Cannon }
     public enum BattleTravelStyle { Stationary, Run, Fly }

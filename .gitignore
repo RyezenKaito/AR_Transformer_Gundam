@@ -25,3 +25,10 @@ Backups/
 # OS generated
 .DS_Store
 Thumbs.db
+
+# Office temp lock files & Python caches
+~$*
+__pycache__/
+*.py[cod]
+Tools/BuildSlides/_easy_verify_pdf/
+Tools/HandGesture_Kinivi/

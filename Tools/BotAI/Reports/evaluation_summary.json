@@ -1,0 +1,166 @@
+{
+  "onnx": {
+    "ppo": {
+      "file_kb": 247.6,
+      "max_logit_err": 1.9073486328125e-06,
+      "max_val_err": 1.430511474609375e-06,
+      "ort_cpu_ms": 1.051
+    },
+    "alphazero": {
+      "file_kb": 310.31,
+      "max_logit_err": 1.1324882507324219e-06,
+      "max_val_err": 1.8924474716186523e-06,
+      "ort_cpu_ms": 0.4303
+    }
+  },
+  "eval": {
+    "RuleBasedModulo": {
+      "1": {
+        "win_rate_pct": 0.0,
+        "guard_break_rate_pct": 0.0,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 104.6
+      },
+      "10": {
+        "win_rate_pct": 0.0,
+        "guard_break_rate_pct": 0.0,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 467.7
+      },
+      "15": {
+        "win_rate_pct": 0.0,
+        "guard_break_rate_pct": 0.0,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 529.9
+      },
+      "20": {
+        "win_rate_pct": 6.2,
+        "guard_break_rate_pct": 0.0,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 626.9
+      },
+      "30": {
+        "win_rate_pct": 12.5,
+        "guard_break_rate_pct": 0.0,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 694.4
+      }
+    },
+    "HeuristicGreedy": {
+      "1": {
+        "win_rate_pct": 0.0,
+        "guard_break_rate_pct": 0.0,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 104.6
+      },
+      "10": {
+        "win_rate_pct": 7.5,
+        "guard_break_rate_pct": 42.9,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 578.5
+      },
+      "15": {
+        "win_rate_pct": 12.5,
+        "guard_break_rate_pct": 41.8,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 74.5,
+        "avg_dmg_dealt": 680.6
+      },
+      "20": {
+        "win_rate_pct": 28.8,
+        "guard_break_rate_pct": 36.4,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 72.6,
+        "avg_dmg_dealt": 760.5
+      },
+      "30": {
+        "win_rate_pct": 51.2,
+        "guard_break_rate_pct": 43.3,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 74.2,
+        "avg_dmg_dealt": 864.3
+      }
+    },
+    "PPO_GRU": {
+      "1": {
+        "win_rate_pct": 0.0,
+        "guard_break_rate_pct": 0.0,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 104.6
+      },
+      "10": {
+        "win_rate_pct": 5.0,
+        "guard_break_rate_pct": 39.4,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 563.7
+      },
+      "15": {
+        "win_rate_pct": 20.0,
+        "guard_break_rate_pct": 36.9,
+        "tactical_guard_vs_ult_pct": 58.7,
+        "feint_hit_rate_pct": 68.4,
+        "avg_dmg_dealt": 648.6
+      },
+      "20": {
+        "win_rate_pct": 47.5,
+        "guard_break_rate_pct": 39.1,
+        "tactical_guard_vs_ult_pct": 54.1,
+        "feint_hit_rate_pct": 71.6,
+        "avg_dmg_dealt": 797.9
+      },
+      "30": {
+        "win_rate_pct": 53.8,
+        "guard_break_rate_pct": 36.8,
+        "tactical_guard_vs_ult_pct": 57.1,
+        "feint_hit_rate_pct": 75.1,
+        "avg_dmg_dealt": 872.4
+      }
+    },
+    "Expectimax_AlphaZero": {
+      "1": {
+        "win_rate_pct": 0.0,
+        "guard_break_rate_pct": 0.0,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 105.6
+      },
+      "10": {
+        "win_rate_pct": 0.0,
+        "guard_break_rate_pct": 31.2,
+        "tactical_guard_vs_ult_pct": 0.0,
+        "feint_hit_rate_pct": 0.0,
+        "avg_dmg_dealt": 510.2
+      },
+      "15": {
+        "win_rate_pct": 16.7,
+        "guard_break_rate_pct": 31.5,
+        "tactical_guard_vs_ult_pct": 54.3,
+        "feint_hit_rate_pct": 71.0,
+        "avg_dmg_dealt": 596.6
+      },
+      "20": {
+        "win_rate_pct": 41.7,
+        "guard_break_rate_pct": 29.1,
+        "tactical_guard_vs_ult_pct": 49.2,
+        "feint_hit_rate_pct": 69.1,
+        "avg_dmg_dealt": 789.2
+      },
+      "30": {
+        "win_rate_pct": 45.8,
+        "guard_break_rate_pct": 34.1,
+        "tactical_guard_vs_ult_pct": 43.1,
+        "feint_hit_rate_pct": 74.5,
+        "avg_dmg_dealt": 860.7
+      }
+    }
+  }
+}

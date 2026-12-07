@@ -108,7 +108,7 @@ namespace TurnBasedBattle
             guardButton.interactable=b.CanSelect(BattleActionKind.Guard);
             ultimateButton.interactable=b.CanSelect(BattleActionKind.EarthPrison);
             confirmButton.gameObject.SetActive(b.Phase==BattlePhase.PlayerTargeting && !b.Paused);
-            pausePanel.SetActive(b.Paused);resultPanel.SetActive(b.Phase==BattlePhase.Victory || b.Phase==BattlePhase.Defeat);
+            pausePanel.SetActive(b.Paused);resultPanel.SetActive(!GundamCampaign.CampaignSession.Active && (b.Phase==BattlePhase.Victory || b.Phase==BattlePhase.Defeat));
             actionProgress.fillAmount=b.Current!=null?b.ActionTime/b.Current.duration:0;
 
             int cue=b.CueIndex;cuePanel.SetActive(cue>=0 && !b.Paused);

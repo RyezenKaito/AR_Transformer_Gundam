@@ -29,7 +29,7 @@ namespace TurnBasedBattle
         }
         public void Release(BattleActionKind kind)
         {
-            if(kind!=BattleActionKind.Guard)Play(shotClip,kind==BattleActionKind.EarthPrison?.6f:.28f);
+            if(kind!=BattleActionKind.Guard && kind!=BattleActionKind.EnemyTacticalGuard)Play(shotClip,kind==BattleActionKind.EarthPrison?.6f:.28f);
         }
         public void Present(BattleActionDefinition action,BattleActor source,BattleActor target,float time,DodgeAttempt[] attempts)
         {
@@ -42,7 +42,7 @@ namespace TurnBasedBattle
                 if(time>=6.45f)sustain.volume=Mathf.Lerp(.17f,0,Mathf.InverseLerp(6.45f,7.4f,time));
                 return;
             }
-            if(action.kind==BattleActionKind.Guard)return;
+            if(action.kind==BattleActionKind.Guard || action.kind==BattleActionKind.EnemyTacticalGuard)return;
             if(action.melee)
             {
                 float hit=action.hits.Length>0?action.hits[0].time:1;
@@ -58,7 +58,7 @@ namespace TurnBasedBattle
                 }
                 return;
             }
-            bool enemy=action.kind==BattleActionKind.EnemyStrike || action.kind==BattleActionKind.EnemyCombo;
+            bool enemy=action.kind>=BattleActionKind.EnemyStrike;
             for(int j=0;j<projectiles.Length;j++)projectiles[j].enabled=false;
             for(int h=0;h<action.hits.Length;h++)
             {
