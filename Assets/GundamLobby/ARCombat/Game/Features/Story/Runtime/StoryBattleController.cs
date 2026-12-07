@@ -99,9 +99,12 @@ namespace GundamGame.Story
                 }
 
                 var playerSlot = playerSlots[1];
-                package.player.transform.SetPositionAndRotation(playerSlot.position, playerSlot.rotation);
+                if (package.player)
+                    package.player.transform.SetPositionAndRotation(playerSlot.position, playerSlot.rotation);
                 GundamLobby.PlayerProgress.PrepareSortie(PlayerSelectionData.EquippedId);
                 package.Configure(profile, opponents);
+                if (package.extreme && package.player)
+                    package.player.transform.SetPositionAndRotation(playerSlot.position, playerSlot.rotation);
                 package.ConfigureStory(cameraFocus, cameraPitchYaw, cameraDistance);
                 Instantiate(battleHudPrefab, root.transform).Bind(package,profile,stage,TogglePause);
                 var skin=package.player.gameObject.AddComponent<GundamLobby.GundamSkinBinding>();skin.unitId=GundamGame.CombatDemo.PlayerSelectionData.EquippedId;

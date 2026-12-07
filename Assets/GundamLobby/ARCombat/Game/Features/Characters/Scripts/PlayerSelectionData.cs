@@ -8,8 +8,9 @@ namespace GundamGame.CombatDemo
         public const string PreferenceKey = "GundamLobby.ActiveStriker";
         public const string DefaultId = "Unicorn";
         public const string RougeId = "StrikeRouge";
+        public const string ExtremeId = "Extreme";
 
-        public static bool Supports(string id) => id == DefaultId || id == RougeId;
+        public static bool Supports(string id) => id == DefaultId || id == RougeId || id == ExtremeId;
         public static string EquippedId
         {
             get

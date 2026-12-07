@@ -727,9 +727,12 @@ namespace GundamGame.Story
                     }
                 }
 
-                package.player.transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, 90f, 0f));
+                if (package.player)
+                    package.player.transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, 90f, 0f));
                 GundamLobby.PlayerProgress.PrepareSortie(PlayerSelectionData.EquippedId);
                 package.Configure(profile, opponents);
+                if (package.extreme && package.player)
+                    package.player.transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, 90f, 0f));
 
                 for (int i = 0; i < opponents.Length; i++)
                 {

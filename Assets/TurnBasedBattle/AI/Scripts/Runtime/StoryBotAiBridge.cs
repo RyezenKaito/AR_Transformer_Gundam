@@ -47,7 +47,8 @@ namespace TurnBasedBattle.AI
 
             if (package != null)
             {
-                if (package.unicorn) package.unicorn.ReactionResolved += OnPlayerReaction;
+                if (package.extreme) package.extreme.ReactionResolved += OnPlayerReaction;
+                else if (package.unicorn) package.unicorn.ReactionResolved += OnPlayerReaction;
                 else if (package.rouge) package.rouge.ReactionResolved += OnPlayerReaction;
             }
 
@@ -227,7 +228,7 @@ namespace TurnBasedBattle.AI
             Array.Clear(obs.state, 0, obs.state.Length);
             Array.Clear(obs.actionMask, 0, obs.actionMask.Length);
 
-            int burst = package && package.unicorn ? package.unicorn.Burst : (package && package.rouge ? package.rouge.Burst : 2);
+            int burst = package && package.extreme ? package.extreme.Burst : (package && package.unicorn ? package.unicorn.Burst : (package && package.rouge ? package.rouge.Burst : 2));
             float ultRatio = Mathf.Clamp01(burst / (float)CharacterCombatProfile.MaximumBurst);
             float playerHpRatio = Mathf.Clamp01(player.Health / (float)Mathf.Max(1, player.maxHealth));
             bool playerHighArmor = !player.ArmorBroken && player.Armor > player.maxArmor * 0.45f;
@@ -363,7 +364,8 @@ namespace TurnBasedBattle.AI
         {
             if (package != null)
             {
-                if (package.unicorn) package.unicorn.ReactionResolved -= OnPlayerReaction;
+                if (package.extreme) package.extreme.ReactionResolved -= OnPlayerReaction;
+                else if (package.unicorn) package.unicorn.ReactionResolved -= OnPlayerReaction;
                 else if (package.rouge) package.rouge.ReactionResolved -= OnPlayerReaction;
             }
             if (opponents != null)

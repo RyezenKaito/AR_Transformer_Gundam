@@ -14,63 +14,65 @@ namespace GundamGame.Story
         readonly List<int> targetOrder=new(3);
         UnicornCombatDemo Unicorn => package.unicorn;
         RougeBattleDemo Rouge => package.rouge;
+        ExtremeBattle Extreme => package.extreme;
 
         public StoryBattleHudState(CharacterBattlePackage package,CharacterCombatProfile profile)
         { this.package=package; this.profile=profile; }
 
         public bool Visible => !Paused && !package.Cinematic && !package.Victory && !package.Defeat;
-        public bool Paused => Unicorn ? Unicorn.IsPaused : !Rouge.gameplayEnabled;
-        public bool PlayerTurn => Visible && (Unicorn ? Unicorn.HasStarted && Unicorn.CanChooseAction :
+        public bool Paused => Extreme ? Extreme.Paused : Unicorn ? Unicorn.IsPaused : !Rouge.gameplayEnabled;
+        public bool PlayerTurn => Visible && (Extreme ? Extreme.Ready : Unicorn ? Unicorn.HasStarted && Unicorn.CanChooseAction :
             Rouge.Phase==RougeBattleDemo.BattlePhase.PlayerTurn);
-        public bool Incoming => Visible && (Unicorn ? Unicorn.IsIncomingAttack :
+        public bool Incoming => Visible && (Extreme ? Extreme.Incoming : Unicorn ? Unicorn.IsIncomingAttack :
             Rouge.Phase==RougeBattleDemo.BattlePhase.EnemyWindup && Rouge.IncomingCanDefend);
-        public bool CanDefend => Incoming && (Unicorn ? Unicorn.CanDefend : !Rouge.DefenseConsumed);
+        public bool CanDefend => Incoming && (Extreme ? Extreme.CanDefend : Unicorn ? Unicorn.CanDefend : !Rouge.DefenseConsumed);
         public DemoFighter Player => package.player;
-        public string CallSign => Unicorn?"UNICORN":"STRIKE ROUGE";
-        public DemoFighter Actor => Unicorn ? Unicorn.Acting : Rouge.CurrentActor;
-        public DemoFighter Target => Unicorn ? Unicorn.Target : Rouge.Target;
+        public string CallSign => Extreme ? "EXTREME GUNDAM" : Unicorn ? "UNICORN" : "STRIKE ROUGE";
+        public DemoFighter Actor => Extreme ? Extreme.Acting : Unicorn ? Unicorn.Acting : Rouge.CurrentActor;
+        public DemoFighter Target => Extreme ? Extreme.Target : Unicorn ? Unicorn.Target : Rouge.Target;
         public DemoFighter[] Opponents => package.Opponents;
         public Camera Camera => package.battleCamera;
-        public RougeHudArt Art => Unicorn ? Unicorn.hudArt : Rouge.hudPrefab ? Rouge.hudPrefab.art : null;
-        public int Burst => Unicorn ? Unicorn.Burst : Rouge.Burst;
-        public float Duration => Unicorn ? Unicorn.WindupDuration : Rouge.IncomingDuration;
-        public float Remaining => Unicorn ? Unicorn.DefenseRemaining : (float)Rouge.IncomingSecondsRemaining;
-        public float DodgeWindow => Unicorn ? UnicornCombatDemo.DodgeWindow : Rouge.dodgeWindow;
-        public float ParryWindow => Unicorn ? UnicornCombatDemo.ParryWindow : Rouge.parryWindow;
-        public string AttackName => Unicorn ? Unicorn.IncomingMove : Rouge.IncomingMove;
+        public RougeHudArt Art => Extreme ? Extreme.hudArt : Unicorn ? Unicorn.hudArt : Rouge.hudPrefab ? Rouge.hudPrefab.art : null;
+        public int Burst => Extreme ? Extreme.Burst : Unicorn ? Unicorn.Burst : Rouge.Burst;
+        public float Duration => Extreme ? Extreme.WindupDuration : Unicorn ? Unicorn.WindupDuration : Rouge.IncomingDuration;
+        public float Remaining => Extreme ? Extreme.IncomingRemaining : Unicorn ? Unicorn.DefenseRemaining : (float)Rouge.IncomingSecondsRemaining;
+        public float DodgeWindow => Extreme ? .40f : Unicorn ? UnicornCombatDemo.DodgeWindow : Rouge.dodgeWindow;
+        public float ParryWindow => Extreme ? .22f : Unicorn ? UnicornCombatDemo.ParryWindow : Rouge.parryWindow;
+        public string AttackName => Extreme ? Extreme.IncomingMove : Unicorn ? Unicorn.IncomingMove : Rouge.IncomingMove;
         int Attack => Unicorn ? Unicorn.EffectiveAttack : Player.attack;
         int Defense => Unicorn ? Unicorn.EffectiveDefense : Player.defense;
         public bool GuaranteedEvade => Actor && Player.speed>Actor.speed;
-        public bool FullBlock => Actor && RougeBattleDemo.ParryMultiplier(Defense,Actor.attack)==0;
+        public bool FullBlock => Actor && RougeBattleDemo.ParryMultiplier(Defense,Actor.CombatAttack)==0;
 
         public void Subscribe(Action<BattleReactionResult> callback)
-        { if(Unicorn)Unicorn.ReactionResolved+=callback; else Rouge.ReactionResolved+=callback; }
+        { if(Extreme)Extreme.ReactionResolved+=callback; else if(Unicorn)Unicorn.ReactionResolved+=callback; else Rouge.ReactionResolved+=callback; }
 
         public void Unsubscribe(Action<BattleReactionResult> callback)
-        { if(Unicorn)Unicorn.ReactionResolved-=callback; else if(Rouge)Rouge.ReactionResolved-=callback; }
+        { if(Extreme)Extreme.ReactionResolved-=callback; else if(Unicorn)Unicorn.ReactionResolved-=callback; else if(Rouge)Rouge.ReactionResolved-=callback; }
 
         public void PreviewTurns(List<DemoFighter> turns)
-        { if(Unicorn)Unicorn.PreviewTurns(turns,5); else Rouge.PreviewTurns(turns,5); }
+        { if(Extreme)Extreme.PreviewTurns(turns,5); else if(Unicorn)Unicorn.PreviewTurns(turns,5); else Rouge.PreviewTurns(turns,5); }
 
         public string SkillName(int slot) => profile.skills[slot].displayName;
         public int Cost(int slot) => profile.skills[slot].burstCost;
         public int BurstAfterTurn(int slot) => Mathf.Min(CharacterCombatProfile.MaximumBurst,
             Burst-Cost(slot)+(slot==0?1:0)+CharacterCombatProfile.TurnEndBurst);
-        public bool IsBuff(int slot) => Unicorn && slot==1;
-        public bool IsArea(int slot) => !Unicorn && slot==2;
+        public bool IsBuff(int slot) => (Unicorn || Extreme) && slot==1;
+        public bool IsArea(int slot) => Extreme ? slot>=2 : !Unicorn && slot==2;
         public string SkillScope(int slot) => IsBuff(slot)?"SELF BUFF":IsArea(slot)?"ALL ENEMIES":
-            !Unicorn && slot==3?"TARGET + SPLASH":"SINGLE TARGET";
+            !Unicorn && !Extreme && slot==3?"TARGET + SPLASH":"SINGLE TARGET";
 
         public bool Cast(int slot)
         {
             if(!PlayerTurn || Burst<Cost(slot))return false;
-            return Unicorn ? Unicorn.SelectSkill(slot)&&Unicorn.ExecuteSkill() : Rouge.TryUseSkill(slot);
+            return Extreme ? Extreme.Cast(slot) : Unicorn ? Unicorn.SelectSkill(slot)&&Unicorn.ExecuteSkill() : Rouge.TryUseSkill(slot);
         }
 
         public void Defend(bool parry)
         {
             if(!CanDefend)return;
-            if(Unicorn)Unicorn.Defend(parry);
+            if(Extreme)Extreme.Defend(parry);
+            else if(Unicorn)Unicorn.Defend(parry);
             else Rouge.TryDefense(parry);
         }
 
@@ -106,7 +108,7 @@ namespace GundamGame.Story
         }
 
         void SelectTarget(int index)
-        { if(Unicorn)Unicorn.SelectTarget(index); else Rouge.SelectTarget(index); }
+        { if(Extreme)Extreme.SelectTarget(index); else if(Unicorn)Unicorn.SelectTarget(index); else Rouge.SelectTarget(index); }
 
         public int EstimateHealthDamage(int slot,DemoFighter target,bool splash=false)
         {
@@ -120,12 +122,12 @@ namespace GundamGame.Story
             float armorDamage=(Attack*.5f+Player.breakDamage*.5f)*skill.armorMultiplier*guard;
             float armor=target.Armor;
             int remaining=target.Health;
-            int hits=Unicorn ? slot==3 ? UnicornComboShares.Length : 1 : splash ? 1 : slot==1 ? 2 : slot==3 ? 5 : 3;
+            int hits=Extreme ? (slot==3?2:1) : Unicorn ? slot==3 ? UnicornComboShares.Length : 1 : splash ? 1 : slot==1 ? 2 : slot==3 ? 5 : 3;
             for(int hit=0;hit<hits && remaining>0;hit++)
             {
                 int floor=Unicorn && slot==3 && hit<hits-1?1:0;
                 if(remaining<=floor)continue;
-                float share=Unicorn ? slot==3?UnicornComboShares[hit]:1 : RougeShare(slot,hit,hits,splash);
+                float share=Extreme ? (slot==3?(hit==0?.3f:.7f):(slot==2&&splash?.5f:1f)) : Unicorn ? slot==3?UnicornComboShares[hit]:1 : RougeShare(slot,hit,hits,splash);
                 if(share<=0)continue;
                 float multiplier=guard*(armor>.001f?.5f:1);
                 int hp=Unicorn ? Mathf.Max(1,Mathf.RoundToInt(raw*share*multiplier)) :

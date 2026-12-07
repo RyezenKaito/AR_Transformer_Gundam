@@ -71,3 +71,32 @@ MonoBehaviour:
     damageType: BEAM
     shieldCapacity: 2600
     maxEnergy: 120
+  - id: Extreme
+    displayName: EXTREME GUNDAM
+    code: EXA / ECLIPSE
+    role: PRISM STRIKER
+    gradeBadge: 'EXA GRADE [EXA]'
+    armor: 155
+    breakDamage: 90
+    skillNames:
+    - EXA Pulse
+    - Resonance Guard
+    - Prism Crossfire
+    - EXA Full Burst
+    burstCosts: 00000000010000000200000005000000
+    prefab: {fileID: 4043800957773300680, guid: 875b250b7611c5f49ac13bfb97414ae2, type: 3}
+    portrait: {fileID: 21300000, guid: 47d9f5bb2c09a8447a69ea812576cc6a, type: 3}
+    cardPortrait: {fileID: 21300000, guid: 47d9f5bb2c09a8447a69ea812576cc6a, type: 3}
+    level: 20
+    hp: 560
+    attack: 100
+    defense: 84
+    speed: 145
+    power: 19250
+    critRate: 14
+    critDamage: 65
+    breakEffect: 28
+    effectResistance: 10
+    damageType: BEAM
+    shieldCapacity: 2600
+    maxEnergy: 120

@@ -25,6 +25,7 @@ namespace GundamLobby
    s.credits=Mathf.Max(0,s.credits);s.crystals=Mathf.Max(0,s.crystals);s.fCores=Mathf.Max(0,s.fCores);
    s.inventorySlots=Mathf.Clamp(s.inventorySlots,Rules.initialInventorySlots,Rules.maximumInventorySlots);
    if(!s.gundams.Contains("Unicorn"))s.gundams.Add("Unicorn");
+   if(!s.gundams.Contains("Extreme"))s.gundams.Add("Extreme");
    InitializeItems(s);
   }
   static SaveData Data
@@ -77,7 +78,7 @@ namespace GundamLobby
   }
   public static bool BuyGundam(string id,out string message)
   {
-   if(id!="Unicorn"&&id!="StrikeRouge"){message="Gundam is unavailable.";return false;}
+   if(id!="Unicorn"&&id!="StrikeRouge"&&id!="Extreme"){message="Gundam is unavailable.";return false;}
    if(OwnsGundam(id)){message="Gundam already owned.";return false;}
    int price=Rules.GundamPrice(id);if(Credits<price){message="Not enough Credits.";return false;}
    Data.credits-=price;Data.gundams.Add(id);Data.purchases++;Log("Purchased "+id);Save();message="Gundam unlocked.";return true;
@@ -92,7 +93,7 @@ namespace GundamLobby
   public static bool EquipSkin(string id,int skin)
   {
    if(!OwnsSkin(id,skin)||skin<0||skin>2)return false;
-   if(id=="Unicorn")Data.unicornSkin=skin;else if(id=="StrikeRouge")Data.rougeSkin=skin;else return false;
+   if(id=="Unicorn")Data.unicornSkin=skin;else if(id=="StrikeRouge")Data.rougeSkin=skin;else if(id=="Extreme"){/*default skin*/}else return false;
    Save();return true;
   }
   public static bool ExpandInventory(out string message)

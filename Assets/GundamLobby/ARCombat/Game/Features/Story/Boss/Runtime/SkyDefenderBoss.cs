@@ -71,6 +71,7 @@ namespace GundamGame.Story.Boss
         public void Bind(CharacterBattlePackage battle)
         {
             package=battle;if(depth)depth.view=package.battleCamera;
+            if(package.extreme)package.extreme.ReactionResolved+=OnReaction;
             if(package.unicorn)package.unicorn.ReactionResolved+=OnReaction;
             if(package.rouge)package.rouge.ReactionResolved+=OnReaction;
         }
@@ -78,6 +79,7 @@ namespace GundamGame.Story.Boss
         void OnDestroy()
         {
             if(!package)return;
+            if(package.extreme)package.extreme.ReactionResolved-=OnReaction;
             if(package.unicorn)package.unicorn.ReactionResolved-=OnReaction;
             if(package.rouge)package.rouge.ReactionResolved-=OnReaction;
         }
@@ -106,7 +108,7 @@ namespace GundamGame.Story.Boss
             // Turn-based equivalents of the plan's continuous movement telemetry.
             stateVector[11]=0;stateVector[12]=stateVector[9];stateVector[13]=1;
             stateVector[14]=defended/Mathf.Max(1,completed);stateVector[15]=attacks/Mathf.Max(1,observedTime);
-            stateVector[16]=package&&(package.unicorn?package.unicorn.Burst:package.rouge?package.rouge.Burst:0)>=5?1:0;
+            stateVector[16]=package&&(package.extreme?package.extreme.Burst:package.unicorn?package.unicorn.Burst:package.rouge?package.rouge.Burst:0)>=5?1:0;
             stateVector[17]=fighter.Health/(float)settings.maxHP;stateVector[18]=fighter.Armor/settings.maxShield;stateVector[19]=Overdrive?1:0;
             int overridden=DecisionOverride!=null?DecisionOverride(target,cooldown,Overdrive):-1;
             if(overridden>=0&&overridden<5&&cooldown[overridden]==0&&(overridden!=4||Overdrive))

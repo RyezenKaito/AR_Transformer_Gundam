@@ -79,7 +79,8 @@ namespace GundamLobby
   void Profile()
   {
    var u=dashboard.ActiveUnit;Text("COMMANDER  /  "+PlayerProgress.CommanderName,40,155,900,46,31);
-   Text("Active Gundam: "+u.displayName+"  /  Lv. "+PlayerProgress.UnitLevel(u.id)+"\nOwned Gundam: "+(PlayerProgress.OwnsGundam("StrikeRouge")?2:1)+" / 2\nVictories: "+PlayerProgress.MissionProgress(0)+"   Upgrades: "+PlayerProgress.MissionProgress(3)+"\nStorage: "+PlayerProgress.UsedSlots+" / "+PlayerProgress.InventorySlots+" stacks",40,220,900,180,27,ProgressionUi.Muted);
+   int ownedCount=(PlayerProgress.OwnsGundam("Unicorn")?1:0)+(PlayerProgress.OwnsGundam("StrikeRouge")?1:0)+(PlayerProgress.OwnsGundam("Extreme")?1:0);
+   Text("Active Gundam: "+u.displayName+"  /  Lv. "+PlayerProgress.UnitLevel(u.id)+"\nOwned Gundam: "+ownedCount+" / 3\nVictories: "+PlayerProgress.MissionProgress(0)+"   Upgrades: "+PlayerProgress.MissionProgress(3)+"\nStorage: "+PlayerProgress.UsedSlots+" / "+PlayerProgress.InventorySlots+" stacks",40,220,900,180,27,ProgressionUi.Muted);
    Text("COMMANDER CALLSIGN",40,425,850,34,21,ProgressionUi.Cyan);
    var field=ProgressionUi.Shape("Callsign",box,40,469,600,60,new Color(.015f,.035f,.055f),ProgressionUi.Cyan);var text=ProgressionUi.Text("Value",PlayerProgress.CommanderName,field.transform,font,15,0,565,60,29,Color.white);text.raycastTarget=true;
    nameInput=field.gameObject.AddComponent<TMP_InputField>();nameInput.textViewport=field.rectTransform;nameInput.textComponent=(TextMeshProUGUI)text;nameInput.targetGraphic=field;nameInput.characterLimit=20;nameInput.text=PlayerProgress.CommanderName;

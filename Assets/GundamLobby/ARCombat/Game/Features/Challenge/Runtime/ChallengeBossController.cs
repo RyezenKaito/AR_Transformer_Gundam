@@ -33,7 +33,7 @@ namespace GundamGame.Challenge
         public bool HasSpeedBuff=>speedBuff;
         public bool HasCombatBuff=>speedBuff||DefenseGuard;
         public int EffectiveAttack=>Mathf.RoundToInt(fighter.attack*(actionRunning&&Skill.attackScale>0?Skill.attackScale:1));
-        public int PlayerBurst=>Package?(Package.unicorn?Package.unicorn.Burst:Package.rouge?Package.rouge.Burst:0):0;
+        public int PlayerBurst=>Package?(Package.extreme?Package.extreme.Burst:Package.unicorn?Package.unicorn.Burst:Package.rouge?Package.rouge.Burst:0):0;
         public EnemyProfile.Move ActiveMove=>move;
         public float FirstHitTime=>Skill.hitTimes[0];
         public float Duration=>Skill.duration;
@@ -56,8 +56,9 @@ namespace GundamGame.Challenge
         public void Bind(CharacterBattlePackage package)
         {
             Package=package;
-            if(package.unicorn)package.unicorn.ReactionResolved+=OnReaction;
-            else package.rouge.ReactionResolved+=OnReaction;
+            if(package.extreme)package.extreme.ReactionResolved+=OnReaction;
+            else if(package.unicorn)package.unicorn.ReactionResolved+=OnReaction;
+            else if(package.rouge)package.rouge.ReactionResolved+=OnReaction;
         }
         void Awake()
         {
@@ -123,7 +124,7 @@ namespace GundamGame.Challenge
             int dealt=target.ReceivePreciseCombatHit(raw,armor,contact,0);
             if(Package&&contact>0&&Skill.drainBurst>0&&index==0)
             {
-                LastBurstDrain=Package.unicorn?Package.unicorn.DrainBurst(Skill.drainBurst):Package.rouge?Package.rouge.DrainBurst(Skill.drainBurst):0;
+                LastBurstDrain=Package.extreme?Package.extreme.DrainBurst(Skill.drainBurst):Package.unicorn?Package.unicorn.DrainBurst(Skill.drainBurst):Package.rouge?Package.rouge.DrainBurst(Skill.drainBurst):0;
             }
             if(contact>0&&Skill.speedDebuff>0&&index==0)ApplyHeavy(target,Skill.speedDebuff);
             if(contact>0&&oldArmor>0&&target.Armor<=0&&!breakBurstGranted&&Skill.burstOnArmorBreak>0){Burst=Mathf.Min(5,Burst+Skill.burstOnArmorBreak);breakBurstGranted=true;}
@@ -138,7 +139,8 @@ namespace GundamGame.Challenge
         void RefreshInitiative(DemoFighter target,int before)
         {
             if(!Package)return;
-            if(Package.unicorn)Package.unicorn.RefreshTurnSpeed(target,before);
+            if(Package.extreme)Package.extreme.RefreshTurnSpeed(target,before);
+            else if(Package.unicorn)Package.unicorn.RefreshTurnSpeed(target,before);
             else if(Package.rouge)Package.rouge.RefreshTurnSpeed(target,before);
         }
         public void CompletePlayerTurn(){ClearHeavy();}
@@ -235,6 +237,6 @@ namespace GundamGame.Challenge
             if(model)model.SetLocalPositionAndRotation(modelHome,modelRest);
             if(joints!=null)for(int i=0;i<joints.Length;i++)if(joints[i])joints[i].localRotation=jointRest[i];
         }
-        void OnDestroy(){ClearDefenseGuard();ClearHeavy();if(!Package)return;if(Package.unicorn)Package.unicorn.ReactionResolved-=OnReaction;else if(Package.rouge)Package.rouge.ReactionResolved-=OnReaction;}
+        void OnDestroy(){ClearDefenseGuard();ClearHeavy();if(!Package)return;if(Package.extreme)Package.extreme.ReactionResolved-=OnReaction;else if(Package.unicorn)Package.unicorn.ReactionResolved-=OnReaction;else if(Package.rouge)Package.rouge.ReactionResolved-=OnReaction;}
     }
 }
