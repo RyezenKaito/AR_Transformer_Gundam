@@ -46,7 +46,7 @@ namespace GundamLobby.Editor
                 if(lobby==null||inventory==null||selection==null)throw new InvalidOperationException("The imported scene needs lobby, inventory and Striker controllers.");
                 var unicorn=catalog.units.First(u=>u.id=="Unicorn").prefab;
                 lobby.gundamPrefab=unicorn;inventory.modelPrefab=unicorn;
-                selection.catalog=catalog;
+                SwitchGundamRosterAuthoring.Apply(selection);
                 // Hide the member's editor-only frozen example so it cannot overlap runtime models.
                 foreach(var go in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Transform>(true)).Where(t=>t.name.Contains("Editor Preview")))go.gameObject.SetActive(false);
                 EditorUtility.SetDirty(lobby);EditorUtility.SetDirty(inventory);EditorUtility.SetDirty(selection);

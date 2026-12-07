@@ -42,7 +42,8 @@ namespace GundamGame.CombatDemo
 
         public void FillBurst()
         {
-            if (unicorn) unicorn.SetBurst(CharacterCombatProfile.MaximumBurst);
+            if (extreme) extreme.ChargeForTest();
+            else if (unicorn) unicorn.SetBurst(CharacterCombatProfile.MaximumBurst);
             else if (rouge) rouge.SetBurst(CharacterCombatProfile.MaximumBurst);
         }
 
@@ -68,7 +69,7 @@ namespace GundamGame.CombatDemo
             if(extreme)
             {
                 Vector3 position=focus+Quaternion.Euler(pitchYaw.x,pitchYaw.y,0)*Vector3.back*distance;
-                extreme.SetCameraHome(position,Quaternion.LookRotation(focus-position));
+                extreme.SetCameraHome(position,Quaternion.LookRotation(focus-position),focus);
             }
             else if (unicorn)
             {

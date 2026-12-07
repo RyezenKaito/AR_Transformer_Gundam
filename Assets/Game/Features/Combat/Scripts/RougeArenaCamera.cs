@@ -31,9 +31,9 @@ namespace GundamGame.CombatDemo
         readonly System.Collections.Generic.List<RaycastResult> uiHits = new System.Collections.Generic.List<RaycastResult>();
 
         void Start(){Initialize();}
-        public void Initialize()
+        public void Initialize(bool force=false)
         {
-            if(initialized || arenaRoot==null)return;
+            if((initialized && !force) || arenaRoot==null)return;
             Vector3 offset=arenaRoot.InverseTransformPoint(transform.position)-pivot;
             distance=Mathf.Max(.01f,offset.magnitude);
             yaw=Mathf.Atan2(offset.x,offset.z)*Mathf.Rad2Deg;

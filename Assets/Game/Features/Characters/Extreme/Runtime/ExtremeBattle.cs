@@ -90,13 +90,8 @@ namespace GundamGame.CombatDemo
             Player.visual = model.transform;
             Player.height = 2;
             Player.lowerImportedArmsAtRest = false;
-            Player.maxHealth = profile.maxHealth;
-            Player.maxArmor = profile.maxArmor;
-            Player.attack = profile.attack;
-            Player.breakDamage = profile.breakDamage;
-            Player.defense = baselineDefense = profile.defense;
-            Player.speed = profile.speed;
-            Player.displayName = profile.displayName;
+            profile.ApplyStats(Player);
+            baselineDefense = Player.defense;
             Player.ResetFighter();
             foreach(var enemy in enemies) enemy.ResetFighter();
             target = enemies[0];
@@ -432,11 +427,13 @@ namespace GundamGame.CombatDemo
                 (Player.speed>actor.speed || UnityEngine.Random.value<.5f?0:1);
         }
 
-        public void SetCameraHome(Vector3 position,Quaternion rotation)
+        public void SetCameraHome(Vector3 position,Quaternion rotation,Vector3 focus)
         {
             cameraHome=position;
             cameraRotation=rotation;
             View.transform.SetPositionAndRotation(position,rotation);
+            orbit.pivot=orbit.arenaRoot.InverseTransformPoint(focus);
+            orbit.Initialize(true);
         }
 
     }

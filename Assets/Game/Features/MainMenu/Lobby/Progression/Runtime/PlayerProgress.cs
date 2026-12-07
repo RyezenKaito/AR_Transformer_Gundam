@@ -50,7 +50,7 @@ namespace GundamLobby
   public static int NextSlotPrice=>Rules.slotBasePrice+(InventorySlots-Rules.initialInventorySlots)*Rules.slotPriceIncrement;
   public static bool OwnsGundam(string id)=>Data.gundams.Contains(id);
   public static bool OwnsSkin(string id,int skin)=>skin==0||Data.skins.Contains(id+":"+skin);
-  public static int EquippedSkin(string id)=>id=="Unicorn"?Data.unicornSkin:Data.rougeSkin;
+  public static int EquippedSkin(string id)=>id=="Unicorn"?Data.unicornSkin:id=="StrikeRouge"?Data.rougeSkin:0;
   public static void Reload(){data=null;Version++;}
   public static string ExportJson()=>JsonUtility.ToJson(Data);
   public static bool ImportFromCloud(string saveDataJson)
@@ -77,7 +77,7 @@ namespace GundamLobby
   }
   public static bool BuyGundam(string id,out string message)
   {
-   if(id!="Unicorn"&&id!="StrikeRouge"){message="Gundam is unavailable.";return false;}
+   if(!GundamGame.CombatDemo.PlayerSelectionData.Supports(id)){message="Gundam is unavailable.";return false;}
    if(OwnsGundam(id)){message="Gundam already owned.";return false;}
    int price=Rules.GundamPrice(id);if(Credits<price){message="Not enough Credits.";return false;}
    Data.credits-=price;Data.gundams.Add(id);Data.purchases++;Log("Purchased "+id);Save();message="Gundam unlocked.";return true;

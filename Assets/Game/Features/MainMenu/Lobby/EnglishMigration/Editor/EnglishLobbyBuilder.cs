@@ -63,25 +63,7 @@ namespace GundamLobby.Editor
             var dash=UnityEngine.Object.FindFirstObjectByType<HomeLobbyDashboard>();
             font=dash.unitLabel.font;
             var striker=dash.striker;
-            string[] ids={"Unicorn","StrikeRouge"};
-            var roster=ScriptableObject.CreateInstance<StrikerCatalog>();
-            roster.units=ids.Select(id=>JsonUtility.FromJson<StrikerDefinition>(JsonUtility.ToJson(striker.catalog.units.First(u=>u.id==id)))).ToArray();
-            for(int i=0;i<2;i++)
-            {
-                var u=roster.units[i];u.role=i==0?"BALANCED ATTACKER":"RANGED ASSAULT";
-                u.prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Features/MainMenu/Presentation/Prefabs/"+ids[i]+"_AnimatedPreview.prefab");
-                if(!u.prefab)throw new InvalidOperationException("Missing imported preview "+ids[i]);
-                u.gradeBadge=i==0?"PERFECT GRADE [PG]":"REAL GRADE [RG]";u.hp=i==0?650:450;u.armor=i==0?190:145;u.attack=i==0?110:100;u.defense=i==0?80:68;u.speed=i==0?146:157;u.breakDamage=i==0?50:90;
-                u.burstCosts=new[]{0,1,2,5};u.skillNames=i==0?new[]{"Twin Vulcan","Psycho-Frame Awakening","Beam Magnum","Psycho-Frame Full Burst"}:new[]{"V-Fin Pulse","Anti-Ship","Ootori Missiles","Full Burst"};
-            }
-            var oldCards=striker.cards;
-            var selectedCards=ids.Select(id=>oldCards.First(c=>striker.catalog.units[c.index].id==id)).ToArray();
-            foreach(var card in oldCards)card.gameObject.SetActive(selectedCards.Contains(card));
-            for(int i=0;i<selectedCards.Length;i++){selectedCards[i].index=i;selectedCards[i].transform.SetAsLastSibling();selectedCards[i].Bind(roster.units[i],i==0,i==0);}
-            striker.cards=selectedCards;striker.defaultIndex=0;
-            var existing=AssetDatabase.LoadAssetAtPath<StrikerCatalog>(Root+"/PlayableRoster.asset");
-            if(existing){EditorUtility.CopySerialized(roster,existing);UnityEngine.Object.DestroyImmediate(roster);roster=existing;}else AssetDatabase.CreateAsset(roster,Root+"/PlayableRoster.asset");
-            striker.catalog=roster;
+            var roster=SwitchGundamRosterAuthoring.Apply(striker);
             // Preserve the existing hangar, camera, header and every other page.
             if(dash.lobby.placeholderModel)dash.lobby.placeholderModel.SetActive(false);
             var preview=(GameObject)PrefabUtility.InstantiatePrefab(roster.units[0].prefab,dash.lobby.modelPivot);
@@ -140,7 +122,7 @@ namespace GundamLobby.Editor
             }
             dash.Refresh();stats.Refresh();
             EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();
-            return "English UI applied; 5 Lab dropdowns; Unicorn + Strike Rouge animated previews; source core stats and radar. Translated objects: "+translated;
+            return "English UI applied; 5 Lab dropdowns; Unicorn + Strike Rouge + Extreme animated previews; source core stats and radar. Translated objects: "+translated;
         }
         public static string Polish()
         {

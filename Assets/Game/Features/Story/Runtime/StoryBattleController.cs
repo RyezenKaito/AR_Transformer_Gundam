@@ -101,11 +101,12 @@ namespace GundamGame.Story
                 }
 
                 var playerSlot = playerSlots[1];
-                package.player.transform.SetPositionAndRotation(playerSlot.position, playerSlot.rotation);
                 GundamLobby.PlayerProgress.PrepareSortie(PlayerSelectionData.EquippedId);
                 package.Configure(profile, opponents);
+                package.player.transform.SetPositionAndRotation(playerSlot.position, playerSlot.rotation);
                 package.ConfigureStory(cameraFocus, cameraPitchYaw, cameraDistance);
-                Instantiate(battleHudPrefab, root.transform).Bind(package,profile,stage,TogglePause);
+                // Extreme creates its own Mecha HUD after its runtime player/camera are configured.
+                if (!package.extreme) Instantiate(battleHudPrefab, root.transform).Bind(package,profile,stage,TogglePause);
                 var skin=package.player.gameObject.AddComponent<GundamLobby.GundamSkinBinding>();skin.unitId=GundamGame.CombatDemo.PlayerSelectionData.EquippedId;
                 ActivePackage = package;
                 foreach(var opponent in opponents)
