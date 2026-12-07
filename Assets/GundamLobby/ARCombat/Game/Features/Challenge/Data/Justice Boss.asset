@@ -1,0 +1,134 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 174061a68fd618142b00823a602b7d30, type: 3}
+  m_Name: Justice Boss
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Challenge.ChallengeBossDefinition
+  bossId: Justice
+  displayName: JUSTICE GUNDAM
+  planetName: JUPITER
+  planetId: 3
+  visualStyle: 3
+  maxHP: 2450
+  maxArmor: 450
+  attack: 152
+  defense: 135
+  speed: 155
+  breakDamage: 150
+  skills:
+  - name: Lupus Beam Rifle
+    burstCost: 0
+    hitMultipliers:
+    - 1
+    armorAttackScale: 1
+    armorBreakScale: 1
+    animation: {fileID: 7400000, guid: 02a21997f99ea044aaad395407b91186, type: 2}
+    hitTimes:
+    - 0.7
+    duration: 1.8
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    speedDebuff: 0
+    restoreArmorOnWarn: 0
+    attackScale: 1
+    dashStartTime: 0.15
+    defenseBuff: 0
+    burstOnArmorBreak: 0
+    dashImpactIndex: 0
+    color: {r: 0.25, g: 1, b: 0.62, a: 1}
+    dash: 0
+    melee: 0
+  - name: Fatum-00 Twin Assault
+    burstCost: 1
+    hitMultipliers:
+    - 0.65
+    - 0.75
+    armorAttackScale: 1.1
+    armorBreakScale: 1.3
+    animation: {fileID: 7400000, guid: 81addc6a4ea012f42931b18623f8e73c, type: 2}
+    hitTimes:
+    - 0.7
+    - 1.5
+    duration: 2.6
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    speedDebuff: 0
+    restoreArmorOnWarn: 0
+    attackScale: 1
+    dashStartTime: 0.85
+    defenseBuff: 0
+    burstOnArmorBreak: 0
+    dashImpactIndex: 1
+    color: {r: 0.25, g: 1, b: 0.62, a: 1}
+    dash: 1
+    melee: 1
+  - name: Lacerta Twin Saber
+    burstCost: 2
+    hitMultipliers:
+    - 1.3
+    armorAttackScale: 1.2
+    armorBreakScale: 1.4
+    animation: {fileID: 7400000, guid: 0e03c70760a6e4e48ac8d495db2b99ee, type: 2}
+    hitTimes:
+    - 1.1
+    duration: 2.2
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    speedDebuff: 0
+    restoreArmorOnWarn: 0
+    attackScale: 1
+    dashStartTime: 0.15
+    defenseBuff: 0
+    burstOnArmorBreak: 1
+    dashImpactIndex: 0
+    color: {r: 0.25, g: 1, b: 0.62, a: 1}
+    dash: 1
+    melee: 1
+  - name: METEOR JUSTICE SALVO
+    burstCost: 5
+    hitMultipliers:
+    - 0.6
+    - 0.8
+    - 1
+    armorAttackScale: 1.6
+    armorBreakScale: 1.8
+    animation: {fileID: 7400000, guid: caad10982fbb8094c82bb489eb56b071, type: 2}
+    hitTimes:
+    - 1.3
+    - 1.9
+    - 2.5
+    duration: 3.6
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    speedDebuff: 0
+    restoreArmorOnWarn: 0
+    attackScale: 1
+    dashStartTime: 0.15
+    defenseBuff: 0
+    burstOnArmorBreak: 0
+    dashImpactIndex: 0
+    color: {r: 0.25, g: 1, b: 0.62, a: 1}
+    dash: 0
+    melee: 1
+  policy: {fileID: 0}
+  waveDuration: 2.5
+  beatTargetTime: 2
+  perfectWindow: 0.06
+  greatWindow: 0.12
+  bpm: 120

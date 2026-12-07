@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e716b45e3e7a47319738be502463c3ee, type: 3}
+  m_Name: Kamiki Enemy
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.CombatDemo.EnemyProfile
+  role: 1
+  prefab: {fileID: 2706469349790848331, guid: 065b01cce081d6641a778affec18e5b3, type: 3}
+  portrait: {fileID: 21300000, guid: 5beed54d213f9994b9b990334cda2951, type: 3}
+  clip: {fileID: 0}
+  moves:
+  - label: Jigen Haoh Jab
+    hits: 1
+    damage: 166
+    cooldownTurns: 0
+    range: 10
+    telegraph: 0.8
+    recovery: 0.6
+    armorMultiplier: 1
+    timeline: {fileID: 7400000, guid: 38cddbf31e046bc4ba696a15fea1b1ce, type: 2}
+    sourceTime:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - label: Flame Kick Combo
+    hits: 2
+    damage: 237
+    cooldownTurns: 0
+    range: 10
+    telegraph: 0.8
+    recovery: 0.6
+    armorMultiplier: 1
+    timeline: {fileID: 7400000, guid: 281a4029fd1ff274da120dc76843cc86, type: 2}
+    sourceTime:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - label: Crimson Aura Ignition
+    hits: 1
+    damage: 213
+    cooldownTurns: 0
+    range: 10
+    telegraph: 1.3
+    recovery: 0.6
+    armorMultiplier: 1
+    timeline: {fileID: 7400000, guid: ec9af6f76a1151d4eb21785d42d1b904, type: 2}
+    sourceTime:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - label: HOUOU HAOH-KEN
+    hits: 1
+    damage: 395
+    cooldownTurns: 0
+    range: 10
+    telegraph: 1.8
+    recovery: 0.6
+    armorMultiplier: 1
+    timeline: {fileID: 7400000, guid: b19e51176617aa340a947d65c253b33a, type: 2}
+    sourceTime:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  hp: 2100
+  armor: 340
+  attack: 158
+  defense: 105
+  speed: 154
+  breakDamage: 145
+  moveSpeed: 5

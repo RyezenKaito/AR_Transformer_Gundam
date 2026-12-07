@@ -1,0 +1,105 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 174061a68fd618142b00823a602b7d30, type: 3}
+  m_Name: Blue Flame Boss
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Challenge.ChallengeBossDefinition
+  bossId: BlueFlame
+  displayName: BLUE FLAME
+  planetName: MERCURY
+  planetId: 0
+  maxHP: 1600
+  maxArmor: 280
+  attack: 130
+  defense: 95
+  speed: 156
+  breakDamage: 125
+  skills:
+  - name: Azure Beam Rifle
+    burstCost: 0
+    hitMultipliers:
+    - 1
+    armorAttackScale: 1
+    armorBreakScale: 1
+    animation: {fileID: 7400000, guid: 9f20d21f1eb990846b67dd2cf42ec166, type: 2}
+    hitTimes:
+    - 0.42
+    duration: 1.8
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    color: {r: 0, g: 1, b: 1, a: 1}
+    dash: 0
+    melee: 0
+  - name: Mercury Dash Slash
+    burstCost: 1
+    hitMultipliers:
+    - 0.7
+    - 0.7
+    armorAttackScale: 0.9
+    armorBreakScale: 1.3
+    animation: {fileID: 7400000, guid: 1a317627f908d0c4f8f37c6b99af1052, type: 2}
+    hitTimes:
+    - 0.8
+    - 1.3
+    duration: 2.6
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 6
+    color: {r: 0, g: 1, b: 1, a: 1}
+    dash: 1
+    melee: 1
+  - name: Cryo-Plasma Surge
+    burstCost: 2
+    hitMultipliers:
+    - 1.2
+    armorAttackScale: 1.2
+    armorBreakScale: 1.2
+    animation: {fileID: 7400000, guid: b1cd441aa7ce0b144bee2aabb6aebaa3, type: 2}
+    hitTimes:
+    - 0.95
+    duration: 2.5
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 1
+    speedBuff: 0
+    color: {r: 0, g: 1, b: 1, a: 1}
+    dash: 0
+    melee: 0
+  - name: BLUE NOVA OVERLOAD
+    burstCost: 5
+    hitMultipliers:
+    - 0.7
+    - 0.7
+    - 0.9
+    armorAttackScale: 1.5
+    armorBreakScale: 1.6
+    animation: {fileID: 7400000, guid: a04e71adc0e3b714985a33423e7437c4, type: 2}
+    hitTimes:
+    - 1.2
+    - 1.7
+    - 2.25
+    duration: 4
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    color: {r: 0, g: 1, b: 1, a: 1}
+    dash: 1
+    melee: 1
+  policy: {fileID: 0}
+  waveDuration: 2.5
+  beatTargetTime: 2
+  perfectWindow: 0.06
+  greatWindow: 0.12
+  bpm: 120

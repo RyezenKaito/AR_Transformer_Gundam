@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 174061a68fd618142b00823a602b7d30, type: 3}
+  m_Name: Kamiki Boss
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Challenge.ChallengeBossDefinition
+  bossId: Kamiki
+  displayName: KAMIKI BURNING
+  planetName: MARS
+  planetId: 2
+  visualStyle: 2
+  maxHP: 2100
+  maxArmor: 340
+  attack: 158
+  defense: 105
+  speed: 154
+  breakDamage: 145
+  skills:
+  - name: Jigen Haoh Jab
+    burstCost: 0
+    hitMultipliers:
+    - 1.05
+    armorAttackScale: 1
+    armorBreakScale: 1.2
+    animation: {fileID: 7400000, guid: 38cddbf31e046bc4ba696a15fea1b1ce, type: 2}
+    hitTimes:
+    - 0.8
+    duration: 1.9000001
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    speedDebuff: 0
+    restoreArmorOnWarn: 0
+    attackScale: 1
+    defenseBuff: 0
+    burstOnArmorBreak: 0
+    dashImpactIndex: 0
+    color: {r: 1, g: 0.25, b: 0.055, a: 1}
+    dash: 1
+    melee: 1
+  - name: Flame Kick Combo
+    burstCost: 1
+    hitMultipliers:
+    - 0.75
+    - 0.75
+    armorAttackScale: 0.9
+    armorBreakScale: 1.5
+    animation: {fileID: 7400000, guid: 281a4029fd1ff274da120dc76843cc86, type: 2}
+    hitTimes:
+    - 0.8
+    - 1.4
+    duration: 2.5
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    speedDebuff: 0
+    restoreArmorOnWarn: 0
+    attackScale: 1
+    defenseBuff: 0
+    burstOnArmorBreak: 0
+    dashImpactIndex: 0
+    color: {r: 1, g: 0.25, b: 0.055, a: 1}
+    dash: 1
+    melee: 1
+  - name: Crimson Aura Ignition
+    burstCost: 2
+    hitMultipliers:
+    - 1.35
+    armorAttackScale: 1.2
+    armorBreakScale: 1.6
+    animation: {fileID: 7400000, guid: ec9af6f76a1151d4eb21785d42d1b904, type: 2}
+    hitTimes:
+    - 1.3
+    duration: 2.4
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    speedDebuff: 0
+    restoreArmorOnWarn: 0
+    attackScale: 1.2
+    defenseBuff: 0
+    burstOnArmorBreak: 0
+    dashImpactIndex: 0
+    color: {r: 1, g: 0.25, b: 0.055, a: 1}
+    dash: 1
+    melee: 1
+  - name: HOUOU HAOH-KEN
+    burstCost: 5
+    hitMultipliers:
+    - 2.5
+    armorAttackScale: 1.7
+    armorBreakScale: 2
+    animation: {fileID: 7400000, guid: b19e51176617aa340a947d65c253b33a, type: 2}
+    hitTimes:
+    - 1.8
+    duration: 2.9
+    recovery: 0.6
+    restoreArmor: 0
+    drainBurst: 0
+    speedBuff: 0
+    speedDebuff: 0
+    restoreArmorOnWarn: 0
+    attackScale: 1
+    defenseBuff: 0
+    burstOnArmorBreak: 0
+    dashImpactIndex: 0
+    color: {r: 1, g: 0.25, b: 0.055, a: 1}
+    dash: 1
+    melee: 1
+  policy: {fileID: 0}
+  waveDuration: 2.5
+  beatTargetTime: 2
+  perfectWindow: 0.06
+  greatWindow: 0.12
+  bpm: 120

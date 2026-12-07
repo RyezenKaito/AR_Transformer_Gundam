@@ -1,0 +1,1033 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using GundamGame.CombatDemo;
+using ProjectEnvironments;
+using TMPro;
+using TurnBasedBattle;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using static GundamGame.Story.StoryHudUi;
+
+namespace GundamGame.Story
+{
+    public sealed class StoryChapterPlan
+    {
+        public readonly int chapterNumber;
+        public readonly string title;
+        public readonly string subtitle;
+        public readonly int firstStageIndex;
+        public readonly int stageCount;
+
+        public StoryChapterPlan(int chapterNumber, string title, string subtitle, int firstStageIndex, int stageCount)
+        {
+            this.chapterNumber = chapterNumber;
+            this.title = title;
+            this.subtitle = subtitle;
+            this.firstStageIndex = firstStageIndex;
+            this.stageCount = stageCount;
+        }
+    }
+
+    public sealed class StoryStagePlan
+    {
+        public readonly string stageId;
+        public readonly int mapIndex;
+        public readonly int levelInMap;
+        public readonly int globalLevel;
+        public readonly string levelTitle;
+        public readonly string environmentId;
+        public readonly string locationName;
+        public readonly string scenePath;
+        public readonly string briefing;
+        public readonly bool useMeleeEnemies;
+        public readonly bool mixedSquad;
+        public readonly int enemyCount;
+        public readonly bool isBoss;
+        public readonly bool isFinalDomainBoss;
+        public readonly float hpMult;
+        public readonly float atkMult;
+        public readonly int creditReward;
+        public readonly int fCoreReward;
+        public readonly Vector3 playerOrigin;
+        public readonly float cameraPitch;
+        public readonly float cameraYaw;
+        public readonly float cameraDistance;
+        public readonly float shoulderOffset;
+        public readonly bool freeOrbit;
+        public readonly float farClip;
+        public readonly int urpRendererIndex;
+
+        public StoryStagePlan(
+            string stageId,
+            int mapIndex,
+            int levelInMap,
+            int globalLevel,
+            string levelTitle,
+            string environmentId,
+            string locationName,
+            string scenePath,
+            string briefing,
+            bool useMeleeEnemies,
+            bool mixedSquad,
+            int enemyCount,
+            bool isBoss,
+            float hpMult,
+            float atkMult,
+            int creditReward,
+            int fCoreReward,
+            Vector3 playerOrigin,
+            float cameraPitch,
+            float cameraYaw,
+            float cameraDistance,
+            float shoulderOffset,
+            bool freeOrbit,
+            float farClip,
+            int urpRendererIndex,
+            bool isFinalDomainBoss = false)
+        {
+            this.stageId = stageId;
+            this.mapIndex = mapIndex;
+            this.levelInMap = levelInMap;
+            this.globalLevel = globalLevel;
+            this.levelTitle = levelTitle;
+            this.environmentId = environmentId;
+            this.locationName = locationName;
+            this.scenePath = scenePath;
+            this.briefing = briefing;
+            this.useMeleeEnemies = useMeleeEnemies;
+            this.mixedSquad = mixedSquad;
+            this.enemyCount = enemyCount;
+            this.isBoss = isBoss;
+            this.isFinalDomainBoss = isFinalDomainBoss;
+            this.hpMult = hpMult;
+            this.atkMult = atkMult;
+            this.creditReward = creditReward;
+            this.fCoreReward = fCoreReward;
+            this.playerOrigin = playerOrigin;
+            this.cameraPitch = cameraPitch;
+            this.cameraYaw = cameraYaw;
+            this.cameraDistance = cameraDistance;
+            this.shoulderOffset = shoulderOffset;
+            this.freeOrbit = freeOrbit;
+            this.farClip = farClip;
+            this.urpRendererIndex = urpRendererIndex;
+        }
+    }
+
+    public static class StoryCampaignCatalog
+    {
+        public const int MapsCount = 6;
+        public const int LevelsPerMap = 5;
+        public const int ChallengeChapterIndex = 6;
+        public const int MaxDrawerStages = 6;
+
+        public static readonly StoryChapterPlan[] Chapters =
+        {
+            new StoryChapterPlan(1, "CITY STREET", "Đại lộ Gundam 18m · LV 1–5 (5 Levels)", 0, LevelsPerMap),
+            new StoryChapterPlan(2, "WAREHOUSE · 09", "Nhà kho Sci-Fi 18m · LV 6–10 (5 Levels)", 5, LevelsPerMap),
+            new StoryChapterPlan(3, "DESERT OUTPOST", "Tiền đồn Red Canyon · LV 11–15 (5 Levels)", 10, LevelsPerMap),
+            new StoryChapterPlan(4, "SUNKEN HARBOR", "Cảng chìm đáy biển 42m · LV 16–20 (5 Levels)", 15, LevelsPerMap),
+            new StoryChapterPlan(5, "VOLCANIC CALDERA", "Đảo đá & hồ dung nham · LV 21–25 (5 Levels)", 20, LevelsPerMap),
+            new StoryChapterPlan(6, "ORBITAL FRONTIER", "Không trọng lực ngoài vũ trụ · LV 26–30 (5 Levels)", 25, LevelsPerMap),
+            new StoryChapterPlan(7, "CHALLENGE MODE", "6 Maps Easy→Hard + Map 6 Giant Final Boss (Factory Audition Domain)", 30, MapsCount),
+        };
+
+        sealed class MapTemplate
+        {
+            public string envId, name, scenePath, desc;
+            public bool meleeBase;
+            public int baseCredits, baseCores;
+            public Vector3 origin;
+            public float pitch, yaw, dist, shoulder, farClip;
+            public bool freeOrbit;
+            public int rendererIndex;
+        }
+
+        static readonly MapTemplate[] MapTemplates =
+        {
+            new MapTemplate {
+                envId = "street-city", name = "City Street · Gundam",
+                scenePath = "Assets/Environments/StreetCity/Scenes/StreetCity_Battle.unity",
+                desc = "18m urban boulevard between skyscrapers.",
+                meleeBase = false, baseCredits = 900, baseCores = 2,
+                origin = Vector3.zero, pitch = 14f, yaw = 74f, dist = 8.2f, shoulder = 0.75f,
+                freeOrbit = false, farClip = 600f, rendererIndex = -1
+            },
+            new MapTemplate {
+                envId = "warehouse-sector09", name = "Warehouse · Sector 09",
+                scenePath = "Assets/Environments/Warehouse/Scenes/Warehouse_Battle.unity",
+                desc = "18m Sci-Fi industrial warehouse beneath steel catwalks.",
+                meleeBase = true, baseCredits = 1200, baseCores = 2,
+                origin = new Vector3(-4.5f, 0f, 0f), pitch = 15f, yaw = 72f, dist = 8.0f, shoulder = 0.75f,
+                freeOrbit = false, farClip = 250f, rendererIndex = -1
+            },
+            new MapTemplate {
+                envId = "desert-outpost", name = "Desert Outpost · Red Canyon",
+                scenePath = "Assets/Environments/Desert/Scenes/Desert_Battle.unity",
+                desc = "Wind-swept Red Canyon outpost and sandstone cliffs.",
+                meleeBase = false, baseCredits = 1500, baseCores = 3,
+                origin = Vector3.zero, pitch = 11f, yaw = 74f, dist = 8.6f, shoulder = 0.75f,
+                freeOrbit = false, farClip = 650f, rendererIndex = -1
+            },
+            new MapTemplate {
+                envId = "sunken-harbor", name = "Sunken Harbor · Thalassa",
+                scenePath = "Assets/Environments/SunkenHarbor/Scenes/SunkenHarbor_Battle.unity",
+                desc = "42m deep sunken port amidst submerged cranes.",
+                meleeBase = true, baseCredits = 1900, baseCores = 4,
+                origin = Vector3.zero, pitch = 11f, yaw = 74f, dist = 8.6f, shoulder = 0.75f,
+                freeOrbit = false, farClip = 1500f, rendererIndex = 1
+            },
+            new MapTemplate {
+                envId = "volcanic-caldera", name = "Volcanic Caldera · Emberfall",
+                scenePath = "Assets/Environments/Volcano/Scenes/Volcano_Battle.unity",
+                desc = "Basalt island encircled by flowing lava and ash clouds.",
+                meleeBase = false, baseCredits = 2300, baseCores = 5,
+                origin = Vector3.zero, pitch = 9f, yaw = 74f, dist = 8.6f, shoulder = 0.75f,
+                freeOrbit = false, farClip = 800f, rendererIndex = -1
+            },
+            new MapTemplate {
+                envId = "orbital-frontier", name = "Orbital Frontier · Earthward",
+                scenePath = "Assets/Environments/OrbitalFrontier/Scenes/OrbitalFrontier_Battle.unity",
+                desc = "Zero-gravity orbital zone above rotating Earth & warships.",
+                meleeBase = true, baseCredits = 2800, baseCores = 6,
+                origin = Vector3.zero, pitch = 16f, yaw = 68f, dist = 9.4f, shoulder = 0.75f,
+                freeOrbit = true, farClip = 10000f, rendererIndex = 0
+            },
+        };
+
+        static readonly string[] LevelTitles =
+        {
+            "RECON SKIRMISH",
+            "VANGUARD PATROL",
+            "TACTICAL ASSAULT",
+            "ELITE INTERCEPT",
+            "SECTOR BOSS"
+        };
+
+        static readonly float[] LevelHpMults = { 0.85f, 0.96f, 1.08f, 1.20f, 1.38f };
+        static readonly float[] LevelAtkMults = { 0.85f, 0.95f, 1.05f, 1.15f, 1.30f };
+
+        public static readonly StoryStagePlan[] Stages = BuildAllPlans();
+
+        static StoryStagePlan[] BuildAllPlans()
+        {
+            // 30 regular stages (6 Maps x 5 Levels) + 6 Challenge Gauntlet stages (CH-1..CH-6 Final Boss)
+            var list = new StoryStagePlan[MapsCount * LevelsPerMap + MapsCount];
+            int idx = 0;
+            for (int m = 0; m < MapsCount; m++)
+            {
+                var tpl = MapTemplates[m];
+                float mapTierScale = 1f + m * 0.06f;
+                for (int lv = 0; lv < LevelsPerMap; lv++)
+                {
+                    int globalLv = m * LevelsPerMap + lv + 1;
+                    bool isBoss = lv == LevelsPerMap - 1;
+                    bool isMap6FinalBoss = m == MapsCount - 1 && isBoss;
+                    int enemies = isMap6FinalBoss ? 1 : ComputeEnemyCount(m, lv);
+                    bool mixed = lv >= 2 && !isMap6FinalBoss;
+                    bool melee = lv % 2 == 1 ? !tpl.meleeBase : tpl.meleeBase;
+                    float hpM = LevelHpMults[lv] * mapTierScale;
+                    float atkM = LevelAtkMults[lv] * (1f + m * 0.04f);
+                    int credits = Mathf.RoundToInt(tpl.baseCredits * (1f + lv * 0.22f) + (isBoss ? 500 : 0));
+                    int cores = tpl.baseCores + (lv >= 2 ? 1 : 0) + (isBoss ? 2 : 0);
+                    string roleNote = isMap6FinalBoss
+                        ? $"1× FULL ARMOR UNICORN Final Boss · Deep AI LV {globalLv}."
+                        : isBoss
+                            ? $"Boss Commander + {enemies - 1} escort units · Deep AI LV {globalLv}."
+                            : $"{enemies}× RX-78-2 {(mixed ? "Mixed" : (melee ? "Melee" : "Ranged"))} squad · Deep AI LV {globalLv}.";
+                    list[idx++] = new StoryStagePlan(
+                        $"{m + 1}-{lv + 1}",
+                        m,
+                        lv + 1,
+                        globalLv,
+                        isBoss ? (m == MapsCount - 1 ? "FINAL BOSS" : LevelTitles[lv]) : LevelTitles[lv],
+                        tpl.envId,
+                        tpl.name,
+                        tpl.scenePath,
+                        $"{tpl.desc} {roleNote}",
+                        melee,
+                        mixed,
+                        enemies,
+                        isBoss,
+                        hpM,
+                        atkM,
+                        credits,
+                        cores,
+                        tpl.origin,
+                        tpl.pitch,
+                        tpl.yaw,
+                        tpl.dist,
+                        tpl.shoulder,
+                        tpl.freeOrbit,
+                        tpl.farClip,
+                        tpl.rendererIndex);
+                }
+            }
+
+            // CHALLENGE MODE (6 Maps Easy -> Extreme + Map 6 SINGLE GIANT FINAL BOSS with Factory Audition Domain!)
+            string[] chTiers = { "EASY · CITY", "NORMAL · WAREHOUSE", "HARD · DESERT", "VERY HARD · HARBOR", "EXTREME · VOLCANO", "FINAL BOSS · ORBITAL" };
+            int[] chEnemies = { 1, 2, 2, 3, 3, 1 };
+            float[] chHp = { 0.95f, 1.12f, 1.28f, 1.44f, 1.62f, 4.60f };
+            float[] chAtk = { 0.90f, 1.05f, 1.18f, 1.32f, 1.46f, 1.62f };
+            int[] chAiLv = { 5, 10, 15, 20, 25, 30 };
+
+            for (int m = 0; m < MapsCount; m++)
+            {
+                var tpl = MapTemplates[m];
+                bool isFinalBoss = m == MapsCount - 1;
+                string brief = isFinalBoss
+                    ? "1× GIANT FINAL BOSS (FULL ARMOR UNICORN // OVERLORD · Deep AI LV.30). At 50% HP on its turn, it drags you into the Factory Domain for a 15s Audition Rhythm Duel (>3 mistakes: -50% Player HP; Win: -50% Boss HP)!"
+                    : $"{tpl.desc} Challenge Tier {m + 1}/6 · {chEnemies[m]}× Deep AI LV.{chAiLv[m]} bots (HP ×{chHp[m]:0.00}, ATK ×{chAtk[m]:0.00}).";
+
+                list[idx++] = new StoryStagePlan(
+                    $"CH-{m + 1}",
+                    m,
+                    m + 1,
+                    chAiLv[m],
+                    chTiers[m],
+                    tpl.envId,
+                    tpl.name,
+                    tpl.scenePath,
+                    brief,
+                    m % 2 == 1,
+                    m >= 2 && !isFinalBoss,
+                    chEnemies[m],
+                    isFinalBoss,
+                    chHp[m],
+                    chAtk[m],
+                    Mathf.RoundToInt(tpl.baseCredits * (isFinalBoss ? 2.5f : 1.5f)),
+                    tpl.baseCores + (isFinalBoss ? 6 : 2),
+                    tpl.origin,
+                    tpl.pitch,
+                    tpl.yaw,
+                    isFinalBoss ? tpl.dist + 1.0f : tpl.dist,
+                    tpl.shoulder,
+                    tpl.freeOrbit,
+                    tpl.farClip,
+                    tpl.rendererIndex,
+                    isFinalDomainBoss: isFinalBoss);
+            }
+
+            return list;
+        }
+
+        static int ComputeEnemyCount(int mapIndex, int levelInMapZeroBased)
+        {
+            if (levelInMapZeroBased == 4) return 3;
+            if (mapIndex == 0) return levelInMapZeroBased < 2 ? 1 : 2;
+            if (mapIndex == 1) return levelInMapZeroBased == 0 ? 1 : (levelInMapZeroBased < 3 ? 2 : 3);
+            if (mapIndex <= 3) return levelInMapZeroBased < 2 ? 2 : 3;
+            return levelInMapZeroBased == 0 ? 2 : 3;
+        }
+
+        public static StoryStage[] BuildRuntimeStages(
+            EnemyProfile rangedEnemy,
+            EnemyProfile meleeEnemy,
+            Sprite fallbackOne,
+            Sprite fallbackTwo,
+            List<Sprite> createdSprites)
+        {
+            var catalog = Resources.Load<EnvironmentCatalog>("EnvironmentCatalog");
+            var bossConfig = Resources.Load<GundamGame.BossDomain.BossDomainConfig>("BossDomainConfig");
+            var customBossProfile = bossConfig && bossConfig.bossEnemyProfile && bossConfig.bossEnemyProfile.prefab
+                ? bossConfig.bossEnemyProfile
+                : null;
+            var mapThumbCache = new Dictionary<string, Sprite>();
+            var stages = new StoryStage[Stages.Length];
+            for (int i = 0; i < Stages.Length; i++)
+            {
+                var plan = Stages[i];
+                var stage = ScriptableObject.CreateInstance<StoryStage>();
+                stage.hideFlags = HideFlags.HideAndDontSave;
+                stage.name = "RuntimeStoryStage_" + plan.stageId;
+                stage.stageId = plan.stageId;
+                stage.locationName = $"{plan.locationName} · {plan.levelTitle}";
+                stage.scenePath = plan.scenePath;
+                stage.briefing = plan.briefing;
+                stage.creditReward = plan.creditReward;
+                stage.fCoreReward = plan.fCoreReward;
+
+                bool useCustomBoss = customBossProfile && (plan.isFinalDomainBoss || (plan.mapIndex == MapsCount - 1 && plan.isBoss));
+                if (useCustomBoss)
+                {
+                    stage.opponents = new[] { customBossProfile };
+                }
+                else
+                {
+                    var primaryEnemy = plan.useMeleeEnemies ? (meleeEnemy ? meleeEnemy : rangedEnemy) : (rangedEnemy ? rangedEnemy : meleeEnemy);
+                    var altEnemy = plan.useMeleeEnemies ? (rangedEnemy ? rangedEnemy : meleeEnemy) : (meleeEnemy ? meleeEnemy : rangedEnemy);
+                    stage.opponents = new EnemyProfile[Mathf.Clamp(plan.enemyCount, 1, StoryStage.FormationSize)];
+                    for (int e = 0; e < stage.opponents.Length; e++)
+                        stage.opponents[e] = (plan.mixedSquad && e % 2 == 1) ? altEnemy : primaryEnemy;
+                }
+
+                if (!mapThumbCache.TryGetValue(plan.environmentId, out var thumb))
+                {
+                    var envDef = catalog ? catalog.Find(plan.environmentId) : null;
+                    if (envDef && envDef.thumbnail)
+                    {
+                        var tex = envDef.thumbnail;
+                        thumb = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                        createdSprites?.Add(thumb);
+                    }
+                    mapThumbCache[plan.environmentId] = thumb;
+                }
+                stage.thumbnail = thumb ? thumb : (plan.mapIndex % 2 == 0 ? fallbackOne : fallbackTwo);
+                stages[i] = stage;
+            }
+
+            for (int i = 0; i < stages.Length - 1; i++)
+                stages[i].nextStage = stages[i + 1];
+
+            return stages;
+        }
+    }
+
+    public sealed class StoryArenaAssetKeeper : MonoBehaviour
+    {
+        public EnemyProfile rangedEnemy;
+        public EnemyProfile meleeEnemy;
+        public TMP_FontAsset bodyFont;
+        public TMP_FontAsset displayFont;
+    }
+
+    public static class StoryArenaSession
+    {
+        static StoryArenaAssetKeeper keeper;
+
+        public static StoryStagePlan CurrentPlan { get; private set; }
+        public static int CurrentStageIndex { get; private set; } = -1;
+        public static bool Active => CurrentPlan != null;
+        public static int ActiveRendererIndex => CurrentPlan != null ? CurrentPlan.urpRendererIndex : -1;
+        public static StoryArenaAssetKeeper Assets => keeper;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatic()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            CurrentPlan = null;
+            CurrentStageIndex = -1;
+            keeper = null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Bootstrap()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        public static void PrepareAssets(EnemyProfile ranged, EnemyProfile melee, TMP_FontAsset body, TMP_FontAsset display)
+        {
+            if (!keeper)
+            {
+                var holder = new GameObject("Story Arena Asset Keeper");
+                UnityEngine.Object.DontDestroyOnLoad(holder);
+                keeper = holder.AddComponent<StoryArenaAssetKeeper>();
+            }
+            if (ranged) keeper.rangedEnemy = ranged;
+            if (melee) keeper.meleeEnemy = melee;
+            if (body) keeper.bodyFont = body;
+            if (display) keeper.displayFont = display;
+        }
+
+        public static bool Launch(int stageIndex)
+        {
+            if (stageIndex < 0 || stageIndex >= StoryCampaignCatalog.Stages.Length) return false;
+            var plan = StoryCampaignCatalog.Stages[stageIndex];
+            if (!Application.CanStreamedLevelBeLoaded(plan.scenePath)) return false;
+
+            GundamCampaign.CampaignSession.Set(null);
+            CurrentStageIndex = stageIndex;
+            CurrentPlan = plan;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(plan.scenePath, LoadSceneMode.Single);
+            return true;
+        }
+
+        public static void Clear()
+        {
+            CurrentPlan = null;
+            CurrentStageIndex = -1;
+        }
+
+        static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (!Active) return;
+            if (scene.path != CurrentPlan.scenePath)
+            {
+                Clear();
+                return;
+            }
+            var hostGo = new GameObject("Story Arena Host");
+            var host = hostGo.AddComponent<StoryArenaHost>();
+            host.TakeoverSceneImmediate(CurrentPlan, CurrentStageIndex);
+        }
+    }
+
+    public sealed class StoryArenaHost : MonoBehaviour
+    {
+        static readonly string[] DisabledBattleContentChildren =
+        {
+            "BattleArena",
+            "MegaKitHangar",
+            "SphereCityArena",
+            "BattlePresentationEffects",
+            "EarthPrison_VFX",
+            "EnemyFormationAnchor"
+        };
+
+        StoryStagePlan plan;
+        int stageIndex;
+        StoryStage runtimeStage;
+        CharacterBattlePackage activePackage;
+        GundamGame.BossDomain.BossDomainController bossDomain;
+        readonly List<EnemyProfile> runtimeEnemyProfiles = new();
+        readonly List<ScriptableObject> runtimeBossConfigs = new();
+        readonly string rewardRunId = Guid.NewGuid().ToString("N");
+
+        bool copiedPostProcessing = true;
+        CameraOverrideOption copiedColorOption = CameraOverrideOption.UsePipelineSettings;
+        CameraOverrideOption copiedDepthOption = CameraOverrideOption.UsePipelineSettings;
+        float copiedFarClip = 600f;
+
+        GameObject overlayRoot;
+        TMP_Text resultTitle, resultDetail, primaryLabel;
+        Button primaryButton, lobbyButton, retryButton, resumeButton;
+        int primaryNextIndex = -1;
+        bool resultShown, changingScene, paused;
+
+        public void TakeoverSceneImmediate(StoryStagePlan stagePlan, int index)
+        {
+            plan = stagePlan;
+            stageIndex = index;
+
+            // 1. Copy camera URP settings & disable old TurnBasedBattle camera/listener before Start().
+            foreach (var orbit in FindObjectsByType<BattleOrbitCamera>(FindObjectsInactive.Include))
+            {
+                var cam = orbit.GetComponent<Camera>();
+                if (cam)
+                {
+                    copiedFarClip = Mathf.Max(copiedFarClip, cam.farClipPlane);
+                    if (cam.TryGetComponent<UniversalAdditionalCameraData>(out var urp))
+                    {
+                        copiedPostProcessing = urp.renderPostProcessing;
+                        copiedColorOption = urp.requiresColorOption;
+                        copiedDepthOption = urp.requiresDepthOption;
+                    }
+                }
+                orbit.gameObject.SetActive(false);
+            }
+
+            // 2. Disable old TurnBasedBattle manager, HUD, and actors without touching environment geometry.
+            foreach (var manager in FindObjectsByType<TurnBattleManager>(FindObjectsInactive.Include))
+                manager.gameObject.SetActive(false);
+
+            foreach (var oldHud in FindObjectsByType<BattleHUD>(FindObjectsInactive.Include))
+                oldHud.gameObject.SetActive(false);
+
+            foreach (var actor in FindObjectsByType<BattleActor>(FindObjectsInactive.Include))
+                actor.gameObject.SetActive(false);
+
+            // 3. Disable only non-environment BattleContent children (preserves Warehouse_Sector09!).
+            var battleContent = GameObject.Find("BattleContent");
+            if (battleContent)
+            {
+                var t = battleContent.transform;
+                for (int i = 0; i < DisabledBattleContentChildren.Length; i++)
+                {
+                    var child = t.Find(DisabledBattleContentChildren[i]);
+                    if (child) child.gameObject.SetActive(false);
+                }
+            }
+
+            var oldCanvas = GameObject.Find("Turn Battle HUD");
+            if (oldCanvas) oldCanvas.SetActive(false);
+
+            BuildOverlayUi();
+            StartCoroutine(InitializeBattle());
+        }
+
+        IEnumerator InitializeBattle()
+        {
+            var assets = StoryArenaSession.Assets;
+            var enemyAsset = plan.useMeleeEnemies
+                ? (assets && assets.meleeEnemy ? assets.meleeEnemy : assets ? assets.rangedEnemy : null)
+                : (assets && assets.rangedEnemy ? assets.rangedEnemy : assets ? assets.meleeEnemy : null);
+
+            if (!enemyAsset || !enemyAsset.prefab)
+            {
+                ShowResult("Unable to start battle", "Enemy profile data is missing. Please launch from Home Lobby.");
+                yield break;
+            }
+
+            bool isTraining = GundamLobby.SortieSession.Practice;
+            bool isPvp = GundamLobby.SortieSession.IsPvP;
+            bool isBossArena = plan.isFinalDomainBoss && !isTraining && !isPvp;
+            bool isMap6FinalBoss = !isTraining && !isPvp && (plan.isFinalDomainBoss || (plan.mapIndex == StoryCampaignCatalog.MapsCount - 1 && plan.isBoss));
+            var bossConfig = isMap6FinalBoss ? Resources.Load<GundamGame.BossDomain.BossDomainConfig>("BossDomainConfig") : null;
+            var customBossProfile = bossConfig && bossConfig.bossEnemyProfile && bossConfig.bossEnemyProfile.prefab
+                ? bossConfig.bossEnemyProfile
+                : null;
+
+            int enemyCount = isPvp ? StoryStage.FormationSize : (isTraining ? 2 : (customBossProfile ? 1 : Mathf.Clamp(plan.enemyCount, 1, StoryStage.FormationSize)));
+            var altEnemyAsset = plan.useMeleeEnemies
+                ? (assets.rangedEnemy ? assets.rangedEnemy : enemyAsset)
+                : (assets.meleeEnemy ? assets.meleeEnemy : enemyAsset);
+
+            runtimeStage = ScriptableObject.CreateInstance<StoryStage>();
+            runtimeStage.hideFlags = HideFlags.HideAndDontSave;
+            runtimeStage.stageId = isPvp ? "PVP" : (isTraining ? "TRN" : plan.stageId);
+            runtimeStage.locationName = isPvp
+                ? $"PVP ARENA · {plan.locationName}"
+                : (isTraining
+                    ? $"TRAINING · {plan.locationName}"
+                    : $"{plan.locationName} · LV {plan.levelInMap}");
+            runtimeStage.scenePath = plan.scenePath;
+            runtimeStage.briefing = plan.briefing;
+            runtimeStage.creditReward = plan.creditReward;
+            runtimeStage.fCoreReward = plan.fCoreReward;
+            runtimeStage.opponents = new EnemyProfile[enemyCount];
+            if (customBossProfile)
+            {
+                runtimeStage.opponents[0] = customBossProfile;
+            }
+            else
+            {
+                for (int e = 0; e < enemyCount; e++)
+                    runtimeStage.opponents[e] = (plan.mixedSquad && e % 2 == 1) ? altEnemyAsset : enemyAsset;
+            }
+
+            ShowResult("Loading", runtimeStage.locationName, showLobby: false);
+
+            var request = GameSessionManager.LoadEquippedGundamAsync();
+            yield return request;
+            if (request.asset is not CharacterCombatProfile profile || !profile.combatPrefab)
+            {
+                ShowResult("Unable to start battle", "Equipped Gundam combat package was not found.");
+                yield break;
+            }
+
+            var root = new GameObject("Story Battle Roster");
+            root.SetActive(false);
+            root.transform.SetParent(transform, false);
+
+            try
+            {
+                var packageObject = Instantiate(profile.combatPrefab, root.transform);
+                var package = packageObject.GetComponent<CharacterBattlePackage>();
+                if (!package)
+                    throw new InvalidOperationException("Missing Gundam battle package.");
+
+                Vector3 origin = plan.playerOrigin;
+                Vector3[] enemyOffsets = enemyCount switch
+                {
+                    1 => new[] { new Vector3(plan.isFinalDomainBoss ? 6.8f : 6.0f, 0f, 0f) },
+                    2 => new[] { new Vector3(6.3f, 0f, 1.55f), new Vector3(6.3f, 0f, -1.55f) },
+                    _ => new[] { new Vector3(6.6f, 0f, 2.05f), new Vector3(5.8f, 0f, 0f), new Vector3(6.6f, 0f, -2.05f) }
+                };
+
+                var opponents = new DemoFighter[enemyCount];
+                for (int i = 0; i < opponents.Length; i++)
+                {
+                    Vector3 enemyPos = origin + enemyOffsets[i];
+                    Vector3 toPlayer = origin - enemyPos;
+                    toPlayer.y = 0f;
+                    Quaternion enemyRot = toPlayer.sqrMagnitude > 0.001f
+                        ? Quaternion.LookRotation(toPlayer.normalized, Vector3.up)
+                        : Quaternion.Euler(0f, -90f, 0f);
+
+                    var def = runtimeStage.opponents[i];
+                    var enemyObj = Instantiate(def.prefab, enemyPos, enemyRot, root.transform);
+                    opponents[i] = enemyObj.GetComponent<DemoFighter>();
+                    if (!opponents[i])
+                        throw new InvalidOperationException("Enemy prefab has no DemoFighter.");
+
+                    bool isBossUnit = !isTraining && !isPvp && plan.isBoss && i == 0;
+                    bool hasSkyBoss = enemyObj.TryGetComponent<GundamGame.Story.Boss.SkyDefenderBoss>(out var skyBoss);
+                    bool hasChallengeBoss = enemyObj.TryGetComponent<GundamGame.Challenge.ChallengeBossController>(out var challengeBoss);
+
+                    if (hasSkyBoss && skyBoss.settings)
+                    {
+                        var runtimeSettings = Instantiate(skyBoss.settings);
+                        runtimeSettings.hideFlags = HideFlags.HideAndDontSave;
+                        float modeHp = GundamLobby.SortieSession.EnemyHpScale;
+                        float modeAtk = GundamLobby.SortieSession.EnemyAtkScale;
+                        float modeArmor = GundamLobby.SortieSession.EnemyArmorScale;
+                        runtimeSettings.maxHP = Mathf.Max(1, Mathf.RoundToInt(runtimeSettings.maxHP * modeHp));
+                        runtimeSettings.maxShield = Mathf.Max(0, Mathf.RoundToInt(runtimeSettings.maxShield * modeArmor));
+                        runtimeSettings.incomingDamageScale *= modeAtk;
+                        skyBoss.settings = runtimeSettings;
+                        runtimeBossConfigs.Add(runtimeSettings);
+
+                        opponents[i].maxHealth = runtimeSettings.maxHP;
+                        opponents[i].maxArmor = runtimeSettings.maxShield;
+                        opponents[i].attack = runtimeSettings.attack;
+                        opponents[i].defense = runtimeSettings.defense;
+                        opponents[i].speed = runtimeSettings.speed;
+                        opponents[i].displayName = isBossArena && bossConfig && !string.IsNullOrEmpty(bossConfig.bossDisplayName)
+                            ? bossConfig.bossDisplayName
+                            : "SKY DEFENDER";
+                    }
+                    else if (hasChallengeBoss && challengeBoss.definition)
+                    {
+                        var runtimeDef = Instantiate(challengeBoss.definition);
+                        runtimeDef.hideFlags = HideFlags.HideAndDontSave;
+                        runtimeDef.maxHP = Mathf.Max(1, Mathf.RoundToInt(runtimeDef.maxHP * GundamLobby.SortieSession.EnemyHpScale));
+                        runtimeDef.maxArmor = Mathf.Max(0, Mathf.RoundToInt(runtimeDef.maxArmor * GundamLobby.SortieSession.EnemyArmorScale));
+                        runtimeDef.attack = Mathf.Max(1, Mathf.RoundToInt(runtimeDef.attack * GundamLobby.SortieSession.EnemyAtkScale));
+                        challengeBoss.definition = runtimeDef;
+                        runtimeBossConfigs.Add(runtimeDef);
+
+                        opponents[i].maxHealth = runtimeDef.maxHP;
+                        opponents[i].maxArmor = runtimeDef.maxArmor;
+                        opponents[i].attack = runtimeDef.attack;
+                        opponents[i].defense = runtimeDef.defense;
+                        opponents[i].speed = runtimeDef.speed;
+                        opponents[i].breakDamage = runtimeDef.breakDamage;
+                        opponents[i].displayName = isBossArena && bossConfig && !string.IsNullOrEmpty(bossConfig.bossDisplayName)
+                            ? bossConfig.bossDisplayName
+                            : runtimeDef.displayName;
+                    }
+                    else
+                    {
+                        float hpScale = GundamLobby.SortieSession.EnemyHpScale * ((isTraining || isPvp) ? 1.0f : plan.hpMult) * (isBossUnit && !isBossArena ? 1.25f : 1f);
+                        float atkScale = GundamLobby.SortieSession.EnemyAtkScale * (isTraining ? 0.65f : (isPvp ? 1.0f : plan.atkMult)) * (isBossUnit && !isBossArena ? 1.15f : 1f);
+                        float armorScale = GundamLobby.SortieSession.EnemyArmorScale * (isBossUnit ? 1.25f : 1f);
+                        if (!Mathf.Approximately(atkScale, 1f) &&
+                            enemyObj.TryGetComponent<EnemyBrain>(out var brain))
+                        {
+                            var adjusted = Instantiate(brain.profile);
+                            adjusted.moves = (EnemyProfile.Move[])brain.profile.moves.Clone();
+                            for (int m = 0; m < adjusted.moves.Length; m++)
+                                adjusted.moves[m].damage = Mathf.Max(1, Mathf.RoundToInt(adjusted.moves[m].damage * atkScale));
+                            runtimeEnemyProfiles.Add(adjusted);
+                            brain.profile = adjusted;
+                        }
+
+                        opponents[i].maxHealth = Mathf.Max(1, Mathf.RoundToInt(opponents[i].maxHealth * hpScale));
+                        opponents[i].attack = Mathf.Max(1, Mathf.RoundToInt(opponents[i].attack * atkScale));
+                        opponents[i].maxArmor = isBossArena ? Mathf.Max(420, Mathf.RoundToInt(opponents[i].maxArmor * armorScale)) : Mathf.Max(0, Mathf.RoundToInt(opponents[i].maxArmor * armorScale));
+                        if (isBossArena)
+                        {
+                            opponents[i].speed = Mathf.Max(opponents[i].speed, 165);
+                            opponents[i].displayName = "RX-78-X OVERLORD";
+                        }
+                        else
+                        {
+                            string prefix = isBossUnit ? "[BOSS] " : (GundamLobby.SortieSession.IsChallenge ? "[ELITE] " : "");
+                            opponents[i].displayName = $"{prefix}{opponents[i].displayName} {i + 1:00}";
+                        }
+                    }
+                }
+
+                package.player.transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, 90f, 0f));
+                GundamLobby.PlayerProgress.PrepareSortie(PlayerSelectionData.EquippedId);
+                package.Configure(profile, opponents);
+
+                for (int i = 0; i < opponents.Length; i++)
+                {
+                    if (!opponents[i]) continue;
+                    if (opponents[i].TryGetComponent<GundamGame.Story.Boss.SkyDefenderBoss>(out var sb))
+                        sb.Bind(package);
+                    if (opponents[i].TryGetComponent<GundamGame.Challenge.ChallengeBossController>(out var cb))
+                        cb.Bind(package);
+                }
+
+                Quaternion camOrient = Quaternion.Euler(plan.cameraPitch, plan.cameraYaw, 0f);
+                Vector3 focus = origin + new Vector3(1.4f, plan.isFinalDomainBoss ? 1.55f : 1.15f, 0f) + camOrient * Vector3.right * plan.shoulderOffset;
+                float farClip = Mathf.Max(plan.farClip, copiedFarClip);
+                package.ConfigureStory(focus, new Vector2(plan.cameraPitch, plan.cameraYaw), plan.cameraDistance, plan.freeOrbit, farClip, 48f);
+
+                ConfigureCameraRendering(package.battleCamera);
+
+                var hudGo = new GameObject("Story Tactical Battle HUD");
+                hudGo.transform.SetParent(root.transform, false);
+                var hud = hudGo.AddComponent<StoryBattleHud>();
+                if (assets) hud.SetFonts(assets.bodyFont, assets.displayFont);
+                hud.Bind(package, profile, runtimeStage, TogglePause);
+
+                var skin = package.player.gameObject.AddComponent<GundamLobby.GundamSkinBinding>();
+                skin.unitId = PlayerSelectionData.EquippedId;
+
+                var aiBridge = gameObject.AddComponent<TurnBasedBattle.AI.StoryBotAiBridge>();
+                aiBridge.Bind(package, opponents, plan.mapIndex, isTraining ? 15 : plan.globalLevel, runtimeStage.stageId);
+
+                activePackage = package;
+                root.SetActive(true);
+                GundamLobby.PlayerProgress.CommitSortie(PlayerSelectionData.EquippedId);
+                overlayRoot.SetActive(false);
+
+                if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode))
+                {
+                    var sync = root.AddComponent<GundamLobby.OnlineBattleSync>();
+                    sync.Bind(GundamLobby.SortieSession.OnlineRoomCode, package, assets ? assets.bodyFont : null);
+                }
+
+                if (isBossArena && opponents.Length > 0)
+                {
+                    bossDomain = gameObject.AddComponent<GundamGame.BossDomain.BossDomainController>();
+                    var battleHudCanvas = hudGo.GetComponentInChildren<Canvas>(true);
+                    bossDomain.Bind(package, opponents[0], battleHudCanvas, assets ? assets.displayFont : null);
+                }
+                else if (isMap6FinalBoss && customBossProfile && opponents.Length > 0)
+                {
+                    float scale = bossConfig ? bossConfig.customBossScale : 1.22f;
+                    GundamGame.BossDomain.BossVisualDecorator.Apply(opponents[0].gameObject, scale, recolorMaterials: false);
+                }
+
+                if (isTraining)
+                {
+                    BuildTrainingToolbar(root.transform);
+                    StartCoroutine(ApplyTrainingOpening(package));
+                }
+            }
+            catch (Exception exception)
+            {
+                GundamLobby.PlayerProgress.ClearBattlePreparation();
+                Destroy(root);
+                Debug.LogException(exception, this);
+                ShowResult("Unable to start battle", "Unable to load the battle formation.");
+            }
+        }
+
+        void ConfigureCameraRendering(Camera cam)
+        {
+            if (!cam) return;
+            cam.tag = "MainCamera";
+            cam.useOcclusionCulling = false;
+            var urp = cam.GetComponent<UniversalAdditionalCameraData>();
+            if (!urp) urp = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            urp.renderPostProcessing = copiedPostProcessing || plan.isFinalDomainBoss;
+            urp.requiresColorOption = copiedColorOption;
+            urp.requiresDepthOption = copiedDepthOption;
+            if (plan.urpRendererIndex >= 0)
+                urp.SetRenderer(plan.urpRendererIndex);
+        }
+
+        void Update()
+        {
+            if (bossDomain && bossDomain.IsDomainRunning) return;
+            var kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && !changingScene && !resultShown && activePackage && !activePackage.Cinematic)
+                TogglePause();
+        }
+
+        void LateUpdate()
+        {
+            if (paused || resultShown || !activePackage || (bossDomain && bossDomain.IsDomainRunning)) return;
+            if (activePackage.Victory)
+            {
+                if ((GundamLobby.SortieSession.IsCampaign || GundamLobby.SortieSession.IsChallenge) && runtimeStage) runtimeStage.MarkCleared();
+                int credits = GundamLobby.SortieSession.Reward(plan.creditReward);
+                int cores = GundamLobby.SortieSession.Reward(plan.fCoreReward);
+                bool rewarded = !GundamLobby.SortieSession.Practice &&
+                    GundamLobby.PlayerProgress.AwardVictory(credits, cores, rewardRunId);
+                if (rewarded)
+                    GundamLobby.CloudSyncClient.ReportVictory(plan.stageId, credits, cores, rewardRunId);
+                resultShown = true;
+                int total = activePackage.Opponents.Length;
+                int normalLimit = StoryCampaignCatalog.MapsCount * StoryCampaignCatalog.LevelsPerMap;
+                bool inChallenge = stageIndex >= normalLimit;
+                int nextIdx = !GundamLobby.SortieSession.Practice && (inChallenge ? stageIndex + 1 < StoryCampaignCatalog.Stages.Length : stageIndex + 1 < normalLimit)
+                    ? stageIndex + 1 : -1;
+                string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
+                ShowResult(
+                    "VICTORY",
+                    stageHeader + $"\nTargets defeated   {total} / {total}" +
+                    (rewarded ? "\nREWARDS  +" + credits.ToString("N0") + " CREDITS  /  +" + cores + " F-CORE" : "\nFREE TRAINING · NO REWARDS"),
+                    nextIdx >= 0 ? (inChallenge ? "NEXT CHALLENGE" : "NEXT LEVEL") : null,
+                    nextIdx,
+                    showRetry: true);
+            }
+            else if (activePackage.Defeat)
+            {
+                resultShown = true;
+                int defeated = activePackage.Opponents.Count(enemy => !enemy.IsAlive);
+                int total = activePackage.Opponents.Length;
+                string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
+                ShowResult("DEFEAT", stageHeader + $"\nTargets defeated   {defeated} / {total}", showRetry: true);
+            }
+        }
+
+        IEnumerator ApplyTrainingOpening(CharacterBattlePackage package)
+        {
+            yield return null;
+            if (package) package.FillBurst();
+        }
+
+        void BuildTrainingToolbar(Transform parent)
+        {
+            var assets = StoryArenaSession.Assets;
+            var font = assets && assets.bodyFont ? assets.bodyFont : Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
+            if (!font) return;
+
+            var canvasGo = new GameObject("Training Toolbar Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.transform.SetParent(parent, false);
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 160;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = .5f;
+
+            const float totalW = 730f;
+            float startX = (1920f - totalW) * .5f;
+            var bar = GundamLobby.ProgressionUi.Shape("Training Bar", canvasGo.transform, startX, 12f, totalW, 42f,
+                new Color(.02f, .06f, .10f, .92f), new Color(.125f, .785f, .965f, .75f));
+            bar.cut = 8f;
+
+            var tag = GundamLobby.ProgressionUi.Text("Mode Tag", "TRAINING", bar.transform, font, 14f, 0f, 118f, 42f, 17f, GundamLobby.ProgressionUi.Cyan);
+            tag.alignment = TextAlignmentOptions.MidlineLeft;
+            tag.enableAutoSizing = false;
+
+            float x = 136f;
+            AddToolbarButton(bar.transform, font, "+5 BURST", x, 130f, () => { if (activePackage) activePackage.FillBurst(); });
+            x += 138f;
+            AddToolbarButton(bar.transform, font, "HEAL FULL", x, 134f, () => { if (activePackage) activePackage.HealPlayerFull(); });
+            x += 142f;
+            AddToolbarButton(bar.transform, font, "RESET ENEMIES", x, 152f, () => { if (activePackage) activePackage.ResetOpponents(); });
+            x += 160f;
+            AddToolbarButton(bar.transform, font, "NEXT MAP", x, 136f, () =>
+            {
+                int nextMap = (plan.mapIndex + 1) % StoryCampaignCatalog.MapsCount;
+                OpenStage(nextMap * StoryCampaignCatalog.LevelsPerMap);
+            });
+        }
+
+        static void AddToolbarButton(Transform parent, TMP_FontAsset font, string label, float x, float w, Action onClick)
+        {
+            var btn = GundamLobby.ProgressionUi.Button("Tool " + label, label, parent, font, x, 5f, w, 32f, () => onClick(), false);
+            var txt = btn.GetComponentInChildren<TMP_Text>();
+            if (txt) { txt.enableAutoSizing = false; txt.fontSize = 15f; }
+        }
+
+        public void TogglePause()
+        {
+            if (changingScene || resultShown || !activePackage || activePackage.Cinematic ||
+                activePackage.Victory || activePackage.Defeat) return;
+            paused = !paused;
+            activePackage.SetPaused(paused);
+            if (paused) ShowResult("PAUSED", plan.stageId + "  /  " + plan.locationName, showRetry: true, showResume: true);
+            else overlayRoot.SetActive(false);
+        }
+
+        void BuildOverlayUi()
+        {
+            var assets = StoryArenaSession.Assets;
+            var bodyFont = assets ? assets.bodyFont : null;
+            var displayFont = assets ? assets.displayFont : null;
+
+            var canvasGo = new GameObject("Story Arena Overlay", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.transform.SetParent(transform, false);
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 180;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.55f;
+
+            overlayRoot = Area(canvasGo.transform, "Result Panel", 0, 0, 1, 1).gameObject;
+            var shade = Image(overlayRoot.transform, "Backdrop", 0, 0, 1, 1, new Color(.008f, .018f, .035f, .78f));
+            shade.raycastTarget = true;
+
+            var card = Plate(overlayRoot.transform, "Dialog Plate", .24f, .25f, .76f, .75f, Cyan, 24);
+            card.raycastTarget = true;
+            Image(card.transform, "Top Accent", .04f, .982f, .32f, .992f, Cyan);
+
+            resultTitle = Text(card.transform, "Title", "", displayFont, .08f, .68f, .92f, .90f, 56, White, TextAlignmentOptions.Center, true);
+            resultDetail = Text(card.transform, "Detail", "", bodyFont, .08f, .38f, .92f, .66f, 26, Muted, TextAlignmentOptions.Center);
+            resultDetail.textWrappingMode = TextWrappingModes.Normal;
+
+            resumeButton = CreateDialogButton(card.transform, "RESUME", displayFont, Cyan, TogglePause, out _);
+            retryButton = CreateDialogButton(card.transform, "RETRY", displayFont, Line, () => OpenStage(stageIndex), out _);
+            primaryButton = CreateDialogButton(card.transform, "NEXT STAGE", displayFont, Cyan, () => OpenStage(primaryNextIndex), out primaryLabel);
+            lobbyButton = CreateDialogButton(card.transform, "LOBBY", displayFont, Line, ReturnToLobby, out _);
+
+            overlayRoot.SetActive(false);
+        }
+
+        static Button CreateDialogButton(Transform parent, string label, TMP_FontAsset font, Color edge, Action onClick, out TMP_Text text)
+        {
+            var plate = Plate(parent, label + " Button", .08f, .15f, .30f, .31f, edge, 12);
+            var btn = StoryHudUi.Button(plate, onClick);
+            text = Text(plate.transform, "Label", label, font, .06f, .10f, .94f, .90f, 24, White, TextAlignmentOptions.Center, true);
+            return btn;
+        }
+
+        void ShowResult(string title, string detail, string primary = null, int nextStageIdx = -1,
+            bool showLobby = true, bool showRetry = false, bool showResume = false)
+        {
+            primaryNextIndex = nextStageIdx;
+            resultTitle.text = title;
+            resultDetail.text = detail;
+            primaryButton.gameObject.SetActive(primary != null && nextStageIdx >= 0);
+            primaryLabel.text = primary ?? string.Empty;
+            lobbyButton.gameObject.SetActive(showLobby);
+            retryButton.gameObject.SetActive(showRetry);
+            resumeButton.gameObject.SetActive(showResume);
+            overlayRoot.SetActive(true);
+
+            var visible = new[] { resumeButton, retryButton, primaryButton, lobbyButton }
+                .Where(b => b && b.gameObject.activeSelf).ToArray();
+            float step = 0.84f / Mathf.Max(1, visible.Length);
+            for (int i = 0; i < visible.Length; i++)
+            {
+                var rect = (RectTransform)visible[i].transform;
+                rect.anchorMin = new Vector2(0.08f + step * i + 0.012f, 0.14f);
+                rect.anchorMax = new Vector2(0.08f + step * (i + 1) - 0.012f, 0.30f);
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+            }
+            if (visible.Length > 0 && EventSystem.current)
+                EventSystem.current.SetSelectedGameObject(visible[0].gameObject);
+        }
+
+        void OpenStage(int targetIndex)
+        {
+            if (changingScene || targetIndex < 0 || targetIndex >= StoryCampaignCatalog.Stages.Length) return;
+            changingScene = true;
+            SetButtonsInteractable(false);
+            resultTitle.text = "LOADING";
+            resultDetail.text = StoryCampaignCatalog.Stages[targetIndex].locationName;
+            StoryArenaSession.Launch(targetIndex);
+        }
+
+        void ReturnToLobby()
+        {
+            if (changingScene) return;
+            changingScene = true;
+            SetButtonsInteractable(false);
+            resultTitle.text = "LOADING";
+            resultDetail.text = "HOME LOBBY";
+            StoryArenaSession.Clear();
+            Time.timeScale = 1f;
+            SceneManager.LoadSceneAsync(StoryStage.LobbyScenePath);
+        }
+
+        void SetButtonsInteractable(bool interactable)
+        {
+            if (primaryButton) primaryButton.interactable = interactable;
+            if (lobbyButton) lobbyButton.interactable = interactable;
+            if (retryButton) retryButton.interactable = interactable;
+            if (resumeButton) resumeButton.interactable = interactable;
+        }
+
+        void OnDestroy()
+        {
+            GundamLobby.PlayerProgress.ClearBattlePreparation();
+            GundamLobby.SortieSession.OnlineRoomCode = "";
+            GundamLobby.SortieSession.OnlineSquadCount = 1;
+            foreach (var p in runtimeEnemyProfiles) if (p) Destroy(p);
+            foreach (var cfg in runtimeBossConfigs) if (cfg) Destroy(cfg);
+            if (runtimeStage) Destroy(runtimeStage);
+        }
+    }
+}
