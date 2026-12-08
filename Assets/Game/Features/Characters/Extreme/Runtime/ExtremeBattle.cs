@@ -152,6 +152,7 @@ namespace GundamGame.CombatDemo
         public bool ExecuteSelected() => Cast(SelectedSkill);
 
         public void ChargeForTest() => Burst=5;
+        public int DrainBurst(int amount) { int drained = Mathf.Min(Burst, Mathf.Max(0, amount)); Burst -= drained; return drained; }
 
         public void SetEnemiesFrozen(bool value)
         {

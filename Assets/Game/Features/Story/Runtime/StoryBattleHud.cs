@@ -153,6 +153,7 @@ namespace GundamGame.Story
             if(GundamLobby.OnlineBattleSync.IsPvpTurnLocked)return;
             if(selectedSkill<0 || !battle.Cast(selectedSkill))return;
             selectedSkill=-1;
+            GundamLobby.OnlineBattleSync.NotifyLocalActionStarted();
         }
 
         void OnDestroy()

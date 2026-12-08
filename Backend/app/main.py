@@ -361,7 +361,7 @@ class OnlineRoomStore:
             },
             "activeTurnPlayerId": first_turn_pid,
             "turnNumber": 1,
-            "feed": [f"TURN 01: {first_turn_name}'S TURN" if room["mode"] == "PVP ARENA" else f"ONLINE {room['mode']} MATCH STARTED ({len(room['members'])} PILOTS)"],
+            "feed": [f"TURN 01: {first_turn_name}'S TURN" if len(room["members"]) > 1 else f"ONLINE {room['mode']} MATCH STARTED (1 PILOT)"],
             "winner": "",
             "seq": 1,
         }
@@ -511,16 +511,22 @@ class OnlineRoomStore:
             if req.maxArmor >= 0:
                 p["maxArmor"] = float(req.maxArmor)
             p["alive"] = int(p["hp"]) > 0
-        if room["mode"] == "PVP ARENA" and not b.get("winner"):
+        if not b.get("winner"):
             cur_turn = b.get("activeTurnPlayerId", "")
             if not cur_turn or cur_turn == req.playerId:
-                others = [p for p in b["players"].values() if p["playerId"] != req.playerId and p.get("alive", True)]
-                if others:
-                    nxt = others[0]
+                ordered_ids = [m["playerId"] for m in room["members"] if m["playerId"] in b["players"]]
+                alive_order = [b["players"][pid] for pid in ordered_ids if b["players"][pid].get("alive", True)]
+                if len(alive_order) >= 2:
+                    ids = [p["playerId"] for p in alive_order]
+                    nxt = alive_order[(ids.index(req.playerId) + 1) % len(alive_order)] if req.playerId in ids else alive_order[0]
                     b["activeTurnPlayerId"] = nxt["playerId"]
                     b["turnNumber"] = int(b.get("turnNumber", 1)) + 1
                     b["feed"].insert(0, f"TURN {b['turnNumber']:02d}: {nxt['commanderName']}'S TURN")
                     del b["feed"][10:]
+                elif len(alive_order) == 1:
+                    nxt = alive_order[0]
+                    b["activeTurnPlayerId"] = nxt["playerId"]
+                    b["turnNumber"] = int(b.get("turnNumber", 1)) + 1
         b["seq"] += 1
         return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
 

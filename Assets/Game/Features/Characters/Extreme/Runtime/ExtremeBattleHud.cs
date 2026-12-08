@@ -139,10 +139,10 @@ namespace GundamGame.CombatDemo
             refreshAt=Time.unscaledTime+.05f;
             view.SetSafeAreaPreview(null);
             var p=battle.Player;
-            bool pvp=GundamLobby.SortieSession.IsPvP;
+            bool hideTimeline=GundamLobby.SortieSession.IsPvP || GundamLobby.SortieSession.IsChallenge;
             bool pvpLocked=GundamLobby.OnlineBattleSync.IsPvpTurnLocked;
             bool own=battle.Ready && !battle.Paused && !pvpLocked;
-            view.phaseText.gameObject.SetActive(!pvp);
+            view.phaseText.gameObject.SetActive(!hideTimeline);
             view.phaseText.text=battle.Paused?"PAUSED":!p.IsAlive?"DEFEAT":!battle.Acting?"VICTORY":
                 battle.IsCasting?"EXA SYSTEM / EXECUTING":own?"YOUR TURN":"ENEMY ACTION";
             view.phaseText.color=own?Cyan:Amber;
@@ -179,7 +179,7 @@ namespace GundamGame.CombatDemo
                 view.targetButtons[i].GetComponent<MechaPlateGraphic>().TintEdge(enemy==target?Rose:Border);
             }
             RefreshSkills(own);
-            if(pvp)
+            if(hideTimeline)
             {
                 if(view.turnFrames.Length>0 && view.turnFrames[0] && view.turnFrames[0].transform.parent)
                     view.turnFrames[0].transform.parent.gameObject.SetActive(false);

@@ -79,9 +79,39 @@ namespace GundamLobby
         }
 
         public static bool IsPvpTurnLocked { get; private set; }
+        public static bool PvpReactionActive { get; private set; }
+        public static bool PvpCanDefend { get; private set; }
+        public static float PvpReactionDuration => 1.15f;
+        public static float PvpReactionRemaining { get; private set; }
+        public static float PvpDodgeWindow => 0.36f;
+        public static float PvpParryWindow => 0.36f;
+        public static string PvpIncomingMove { get; private set; } = "";
+        public static DemoFighter PvpIncomingAttacker { get; private set; }
+        public static event Action<BattleReactionResult> PvpReactionResolved;
+
+        static OnlineBattleSync activeInstance;
+
+        public static void TriggerPvpDefend(bool parry)
+        {
+            if (activeInstance) activeInstance.HandlePvpDefend(parry);
+        }
+
+        public static void NotifyLocalActionStarted()
+        {
+            if (!activeInstance || !activeInstance.isTurnSynced || activeInstance.localActionInProgress) return;
+            activeInstance.localActionInProgress = true;
+            activeInstance.sawActionBusy = !activeInstance.package || !activeInstance.package.PlayerReady;
+            activeInstance.awaitingTurnFlip = true;
+            activeInstance.awaitingTurnFlipSince = Time.unscaledTime;
+            IsPvpTurnLocked = true;
+            if (!activeInstance.isPvp && activeInstance.package)
+                activeInstance.package.SetEnemiesFrozenForTest(false);
+            activeInstance.UpdateTurnBanner(null);
+        }
 
         string roomCode;
         bool isPvp;
+        bool isTurnSynced;
         CharacterBattlePackage package;
         DemoFighter playerFighter;
         DemoFighter[] opponents;
@@ -97,8 +127,22 @@ namespace GundamLobby
         int currentTurnNumber = 1;
         bool wasPlayerReady;
         bool localActionInProgress;
+        bool sawActionBusy;
         bool awaitingTurnFlip;
+        bool endTurnInFlight;
         float awaitingTurnFlipSince;
+
+        // Real-time PvP Dodge / Parry reaction state (same Campaign Tactical Reaction HUD!)
+        bool pvpReactionRunning;
+        bool pvpDefenseConsumed;
+        float pvpDefenseMultiplier = 1f;
+        BattleReactionResult pvpDefenseOutcome = BattleReactionResult.Hit;
+        int pvpPendingRawDmg;
+        float pvpPendingRawArmor;
+        bool pvpPendingArmorBroken;
+        string pvpPendingActorName = "";
+        string pvpPendingSkillName = "";
+        float pvpPostDefendGraceUntil;
 
         // Live Online Squad / PvP HUD + Turn banner + real-time clash banner
         LobbyShape turnBannerShape;
@@ -112,6 +156,7 @@ namespace GundamLobby
 
         public void Bind(string code, CharacterBattlePackage battlePackage, TMP_FontAsset font, Dictionary<string, DemoFighter> allies = null)
         {
+            activeInstance = this;
             roomCode = (code ?? "").Trim().ToUpperInvariant();
             package = battlePackage;
             if (allies != null) allyActors = allies;
@@ -123,21 +168,25 @@ namespace GundamLobby
             }
 
             isPvp = SortieSession.IsPvP;
+            var launched = OnlineSquadPanel.LastLaunchedRoom;
+            int memberCount = launched != null && launched.members != null ? launched.members.Length : SortieSession.OnlineSquadCount;
+            isTurnSynced = isPvp || memberCount > 1;
             playerFighter = package.player;
             opponents = package.Opponents ?? Array.Empty<DemoFighter>();
             prevOpponentArmor = new float[opponents.Length];
 
             BindPvpRivalTarget();
 
-            if (isPvp)
+            if (isTurnSynced)
             {
-                var launched = OnlineSquadPanel.LastLaunchedRoom;
                 string myId = CloudSyncClient.PlayerId;
                 activeTurnPlayerId = launched != null && launched.members != null && launched.members.Length > 0
                     ? launched.members[0].playerId
                     : myId;
                 currentTurnNumber = 1;
                 IsPvpTurnLocked = !string.IsNullOrEmpty(activeTurnPlayerId) && activeTurnPlayerId != myId;
+                if (!isPvp && package)
+                    package.SetEnemiesFrozenForTest(true);
             }
             else
             {
@@ -163,7 +212,13 @@ namespace GundamLobby
 
         void OnDestroy()
         {
+            if (activeInstance == this) activeInstance = null;
             IsPvpTurnLocked = false;
+            PvpReactionActive = false;
+            PvpCanDefend = false;
+            PvpReactionRemaining = 0f;
+            PvpIncomingMove = "";
+            PvpIncomingAttacker = null;
             CloudSyncClient.RoomEventReceived -= OnWsEvent;
         }
 
@@ -214,29 +269,44 @@ namespace GundamLobby
                 clashBannerGroup.alpha = Mathf.MoveTowards(clashBannerGroup.alpha, goal, Time.unscaledDeltaTime * 6f);
             }
 
-            if (isPvp && package)
+            if (isTurnSynced && package)
             {
                 bool readyNow = package.PlayerReady;
                 if (!localActionInProgress && wasPlayerReady && !readyNow && !IsPvpTurnLocked)
                 {
                     // Local player just started casting a skill (attack or buff): lock extra actions until turn passes
                     localActionInProgress = true;
+                    sawActionBusy = true;
                     awaitingTurnFlip = true;
                     awaitingTurnFlipSince = Time.unscaledTime;
                     IsPvpTurnLocked = true;
+                    if (!isPvp) package.SetEnemiesFrozenForTest(false);
                     UpdateTurnBanner(null);
                 }
-                else if (localActionInProgress && readyNow)
+                else if (localActionInProgress)
                 {
-                    // Local skill animation just completed: pass the PvP turn to the rival on the server
-                    localActionInProgress = false;
-                    StartCoroutine(SendEndTurnRoutine());
+                    bool playerDown = playerFighter && !playerFighter.IsAlive;
+                    if (!readyNow && !playerDown) sawActionBusy = true;
+                    else if (playerDown || sawActionBusy || Time.unscaledTime - awaitingTurnFlipSince > 0.4f)
+                    {
+                        // Local turn cycle (skill + Boss counter-turn in Challenge) completed: pass turn to next pilot!
+                        localActionInProgress = false;
+                        sawActionBusy = false;
+                        awaitingTurnFlipSince = Time.unscaledTime;
+                        if (!isPvp) package.SetEnemiesFrozenForTest(true);
+                        UpdateTurnBanner(null);
+                        if (!endTurnInFlight) StartCoroutine(SendEndTurnRoutine());
+                    }
                 }
-                if (awaitingTurnFlip && !localActionInProgress && Time.unscaledTime - awaitingTurnFlipSince > 4.5f)
+                if (awaitingTurnFlip && !localActionInProgress && !endTurnInFlight && Time.unscaledTime - awaitingTurnFlipSince >= 2.2f)
                 {
-                    // Safety retry if turn-flip response was missed
+                    // Guaranteed retry: if /battle/end-turn timed out or failed, re-send until server flips turn!
                     awaitingTurnFlipSince = Time.unscaledTime;
-                    StartCoroutine(PollBattleRoutine());
+                    string myId = CloudSyncClient.PlayerId;
+                    if (string.IsNullOrEmpty(activeTurnPlayerId) || activeTurnPlayerId == myId)
+                        StartCoroutine(SendEndTurnRoutine());
+                    else
+                        StartCoroutine(PollBattleRoutine());
                 }
                 wasPlayerReady = readyNow;
             }
@@ -244,7 +314,7 @@ namespace GundamLobby
             if (!initialized || string.IsNullOrEmpty(roomCode)) return;
             if (Time.unscaledTime >= nextPollAt)
             {
-                nextPollAt = Time.unscaledTime + (isPvp ? 1.0f : 2.5f);
+                nextPollAt = Time.unscaledTime + (isTurnSynced ? 1.0f : 2.5f);
                 StartCoroutine(PollBattleRoutine());
             }
         }
@@ -268,7 +338,7 @@ namespace GundamLobby
             string myId = CloudSyncClient.PlayerId;
             bool isRemoteAction = hit != null && !string.IsNullOrEmpty(hit.actorId) && hit.actorId != myId;
 
-            if (isPvp && state.players != null)
+            if (isTurnSynced && state.players != null)
             {
                 if (!string.IsNullOrEmpty(state.activeTurnPlayerId))
                     activeTurnPlayerId = state.activeTurnPlayerId;
@@ -287,12 +357,15 @@ namespace GundamLobby
                         awaitingTurnFlip = false;
                         IsPvpTurnLocked = true;
                     }
-                    else if (!localActionInProgress && !awaitingTurnFlip)
+                    else if (!localActionInProgress && !awaitingTurnFlip && !pvpReactionRunning)
                     {
                         IsPvpTurnLocked = false;
                     }
                 }
+            }
 
+            if (isPvp && state.players != null)
+            {
                 // Ensure rival target mapping is filled even if room metadata arrived late
                 if (string.IsNullOrEmpty(pvpTargetPlayerIds[0]))
                 {
@@ -323,8 +396,7 @@ namespace GundamLobby
                     }
                 }
 
-                // Real-time incoming attack & authoritative HP/Armor sync onto OUR Gundam!
-                // Runs on BOTH instant WebSocket hits AND periodic REST polling fallback so HP always deducts reliably.
+                // Real-time incoming attack with Campaign-style Parry / Dodge Reaction Window!
                 if (playerFighter)
                 {
                     foreach (var p in state.players)
@@ -332,20 +404,24 @@ namespace GundamLobby
                         if (p.playerId != myId) continue;
                         bool directHit = isRemoteAction && hit.targetPlayerId == myId;
                         int hpDrop = Mathf.Max(0, playerFighter.Health - p.hp);
-                        bool armorChanged = Mathf.Abs(playerFighter.Armor - p.armor) > 0.5f;
-                        int visDmg = directHit ? Mathf.Max(hit.damage, hpDrop) : hpDrop;
-                        bool visBroken = directHit && hit.armorBroken;
+                        float armorDrop = Mathf.Max(0f, playerFighter.Armor - p.armor);
+                        bool inGrace = Time.unscaledTime < pvpPostDefendGraceUntil;
 
-                        if (directHit || hpDrop > 0)
+                        if (directHit)
                         {
                             DemoFighter rivalActor = opponents.Length > 0 ? opponents[0] : null;
-                            string attackerLabel = directHit ? hit.actorName : (rivalActor ? rivalActor.displayName : "RIVAL");
-                            string skillLabel = directHit ? hit.skillName : "BEAM STRIKE";
-                            StartCoroutine(PlayRemoteAttackVisual(rivalActor, playerFighter, attackerLabel, skillLabel, Mathf.Max(1, visDmg), true));
+                            QueuePvpIncomingHit(rivalActor, hit.actorName, hit.skillName, Mathf.Max(0, hit.damage), Mathf.Max(0f, hit.armorDamage), hit.armorBroken);
                         }
-
-                        if (playerFighter.Health != p.hp || armorChanged || visDmg > 0)
-                            playerFighter.ApplyRemoteSync(p.hp, p.armor, visDmg, visBroken);
+                        else if (hpDrop > 0 && !pvpReactionRunning && !inGrace)
+                        {
+                            DemoFighter rivalActor = opponents.Length > 0 ? opponents[0] : null;
+                            string rivalName = rivalActor ? rivalActor.displayName.Replace("[PVP] ", "") : "RIVAL";
+                            QueuePvpIncomingHit(rivalActor, rivalName, "BEAM STRIKE", hpDrop, armorDrop, p.armor <= 0.01f && playerFighter.Armor > 0.01f);
+                        }
+                        else if (!pvpReactionRunning && !inGrace && (playerFighter.Health != p.hp || Mathf.Abs(playerFighter.Armor - p.armor) > 0.5f))
+                        {
+                            playerFighter.ApplyRemoteSync(p.hp, p.armor, 0, false);
+                        }
                         break;
                     }
                 }
@@ -389,6 +465,123 @@ namespace GundamLobby
             RefreshHud(state);
         }
 
+        void QueuePvpIncomingHit(DemoFighter rivalActor, string actorName, string skillName, int rawDmg, float rawArmor, bool armorBroken)
+        {
+            pvpPendingRawDmg += Mathf.Max(0, rawDmg);
+            pvpPendingRawArmor += Mathf.Max(0f, rawArmor);
+            pvpPendingArmorBroken |= armorBroken;
+            if (!string.IsNullOrEmpty(actorName)) pvpPendingActorName = actorName;
+            if (!string.IsNullOrEmpty(skillName)) pvpPendingSkillName = skillName;
+
+            if (!pvpReactionRunning)
+                StartCoroutine(PvpReactionWindowRoutine(rivalActor));
+        }
+
+        void HandlePvpDefend(bool parry)
+        {
+            if (!pvpReactionRunning || pvpDefenseConsumed || !playerFighter) return;
+            pvpDefenseConsumed = true;
+            PvpCanDefend = false;
+
+            float window = parry ? PvpParryWindow : PvpDodgeWindow;
+            bool inWindow = PvpReactionRemaining <= window + 0.04f;
+            if (!inWindow)
+            {
+                pvpDefenseMultiplier = 1f;
+                pvpDefenseOutcome = BattleReactionResult.Hit;
+                return;
+            }
+
+            DemoFighter rival = PvpIncomingAttacker;
+            int rivalAtk = rival ? rival.CombatAttack : 100;
+            int rivalSpd = rival ? rival.speed : 144;
+
+            if (parry)
+            {
+                bool fullBlock = RougeBattleDemo.ParryMultiplier(playerFighter.defense, rivalAtk) <= 0.01f;
+                pvpDefenseMultiplier = fullBlock ? 0f : 0.5f;
+                pvpDefenseOutcome = fullBlock ? BattleReactionResult.FullBlock : BattleReactionResult.HalfBlock;
+            }
+            else
+            {
+                bool evaded = playerFighter.speed > rivalSpd || UnityEngine.Random.value < 0.5f;
+                pvpDefenseMultiplier = evaded ? 0f : 1f;
+                pvpDefenseOutcome = evaded ? BattleReactionResult.Dodge : BattleReactionResult.Hit;
+            }
+        }
+
+        IEnumerator PvpReactionWindowRoutine(DemoFighter rivalActor)
+        {
+            pvpReactionRunning = true;
+            pvpDefenseConsumed = false;
+            pvpDefenseMultiplier = 1f;
+            pvpDefenseOutcome = BattleReactionResult.Hit;
+            IsPvpTurnLocked = true;
+
+            PvpIncomingAttacker = rivalActor;
+            PvpIncomingMove = string.IsNullOrEmpty(pvpPendingSkillName) ? "BEAM STRIKE" : pvpPendingSkillName;
+            PvpReactionRemaining = PvpReactionDuration;
+            PvpReactionActive = true;
+            PvpCanDefend = true;
+
+            if (rivalActor && rivalActor.IsAlive)
+            {
+                rivalActor.IsRemoteAttacking = true;
+                rivalActor.Pose(Vector3.zero, new Vector3(-5f, 0f, 0f), -35f, -8f);
+            }
+
+            while (PvpReactionRemaining > 0f)
+            {
+                PvpReactionRemaining = Mathf.Max(0f, PvpReactionRemaining - Time.unscaledDeltaTime);
+                yield return null;
+            }
+
+            PvpReactionActive = false;
+            PvpCanDefend = false;
+
+            int finalDmg = Mathf.RoundToInt(pvpPendingRawDmg * pvpDefenseMultiplier);
+            float finalArmor = pvpPendingRawArmor * pvpDefenseMultiplier;
+            bool wasArmored = playerFighter && playerFighter.Armor > 0.01f;
+            float newArmor = playerFighter ? Mathf.Max(0f, playerFighter.Armor - finalArmor) : 0f;
+            bool broken = wasArmored && newArmor <= 0.01f && pvpDefenseMultiplier > 0.01f;
+            int newHp = playerFighter ? Mathf.Max(0, playerFighter.Health - finalDmg) : 0;
+
+            string reactionTag = pvpDefenseOutcome switch
+            {
+                BattleReactionResult.Dodge => "DODGED!",
+                BattleReactionResult.FullBlock => "PARRY BLOCK!",
+                BattleReactionResult.HalfBlock => "50% PARRIED",
+                _ => ""
+            };
+            string bannerSkill = string.IsNullOrEmpty(reactionTag)
+                ? pvpPendingSkillName
+                : $"{pvpPendingSkillName} · {reactionTag}";
+
+            if (playerFighter)
+                playerFighter.ApplyRemoteSync(newHp, newArmor, finalDmg, broken);
+
+            PvpReactionResolved?.Invoke(pvpDefenseOutcome);
+            StartCoroutine(PlayRemoteAttackVisual(rivalActor, playerFighter, pvpPendingActorName, bannerSkill, finalDmg, true));
+
+            bool mitigated = pvpDefenseMultiplier < 0.99f;
+            pvpPendingRawDmg = 0;
+            pvpPendingRawArmor = 0f;
+            pvpPendingArmorBroken = false;
+            pvpReactionRunning = false;
+
+            if (mitigated && playerFighter)
+            {
+                pvpPostDefendGraceUntil = Time.unscaledTime + 2.2f;
+                StartCoroutine(SendSelfSyncRoutine());
+            }
+
+            // Re-evaluate turn lock immediately after reaction resolves so our skills pop up if it's now our turn!
+            string myId = CloudSyncClient.PlayerId;
+            if (!localActionInProgress && !awaitingTurnFlip && activeTurnPlayerId == myId && playerFighter && playerFighter.IsAlive)
+                IsPvpTurnLocked = false;
+            UpdateTurnBanner(null);
+        }
+
         IEnumerator PlayRemoteAttackVisual(DemoFighter attacker, DemoFighter target, string actorName, string skillName, int damage, bool hostile)
         {
             ShowClashBanner($"{(string.IsNullOrEmpty(actorName) ? "PILOT" : actorName.ToUpperInvariant())}  ·  {(string.IsNullOrEmpty(skillName) ? "BEAM STRIKE" : skillName.ToUpperInvariant())}   (-{damage} HP)", hostile);
@@ -396,6 +589,7 @@ namespace GundamLobby
             if (!attacker || !target) yield break;
 
             // 1. Lunge the remote player's 3D Gundam forward & aim weapon arm
+            attacker.IsRemoteAttacking = true;
             Vector3 dir = (target.transform.position - attacker.transform.position);
             dir.y = 0f;
             if (dir.sqrMagnitude > 0.01f) dir.Normalize();
@@ -445,7 +639,11 @@ namespace GundamLobby
                 yield return null;
             }
 
-            if (attacker && attacker.IsAlive) attacker.RestorePose();
+            if (attacker)
+            {
+                if (attacker.IsAlive) attacker.RestorePose();
+                attacker.IsRemoteAttacking = false;
+            }
             Destroy(beamGo);
             Destroy(flash);
             Destroy(beamMat);
@@ -538,7 +736,8 @@ namespace GundamLobby
 
         IEnumerator SendEndTurnRoutine()
         {
-            if (!playerFighter) yield break;
+            if (!playerFighter || endTurnInFlight) yield break;
+            endTurnInFlight = true;
             string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle/end-turn";
             string payload = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\",\"commanderName\":\"{EscapeJson(PlayerProgress.CommanderName)}\"," +
                              $"\"skillName\":\"TURN COMPLETE\",\"hp\":{Mathf.Max(0, playerFighter.Health)}," +
@@ -553,7 +752,12 @@ namespace GundamLobby
                     if (env != null && env.battle != null)
                         ApplyServerBattleState(env.battle, null);
                 }
+                else if (hudFeed)
+                {
+                    hudFeed.text = $"PASSING TURN RETRY ({req.responseCode})...";
+                }
             }
+            endTurnInFlight = false;
         }
 
         IEnumerator PollBattleRoutine()
@@ -561,7 +765,7 @@ namespace GundamLobby
             string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle";
             using (var req = UnityWebRequest.Get(url))
             {
-                req.timeout = 5;
+                req.timeout = 10;
                 yield return req.SendWebRequest();
                 if (req.result == UnityWebRequest.Result.Success)
                 {
@@ -591,29 +795,40 @@ namespace GundamLobby
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = .5f;
 
-            // Top-center PvP Turn Ownership Banner (always clear whose turn it is!)
-            if (isPvp)
+            // Turn Ownership Banner: top-center in PvP 1v1; compact top-left in Challenge Co-op (never blocks Boss HP or Boss 3D!)
+            if (isTurnSynced)
             {
-                turnBannerShape = ProgressionUi.Shape("PvP Turn Banner", canvasGo.transform, 640, 18, 640, 48,
+                float turnX = isPvp ? 640f : 28f;
+                float turnY = isPvp ? 18f : 24f;
+                float turnW = isPvp ? 640f : 410f;
+                float turnH = isPvp ? 48f : 44f;
+                turnBannerShape = ProgressionUi.Shape("Online Turn Banner", canvasGo.transform, turnX, turnY, turnW, turnH,
                     new Color(.018f, .052f, .084f, .94f), ProgressionUi.Cyan);
                 turnBannerShape.geometry = LobbyShape.Geometry.Panel;
-                turnBannerShape.cut = 12f;
+                turnBannerShape.cut = 10f;
                 turnBannerShape.thickness = 1.6f;
-                turnBannerText = ProgressionUi.Text("Turn Text", "SYNCING TURN...", turnBannerShape.transform, font, 16, 0, 608, 48, 22, ProgressionUi.Cyan);
+                turnBannerText = ProgressionUi.Text("Turn Text", "SYNCING TURN...", turnBannerShape.transform, font, 14, 0, turnW - 28f, turnH, isPvp ? 22 : 17, ProgressionUi.Cyan);
                 turnBannerText.alignment = TextAlignmentOptions.Center;
-                turnBannerText.enableAutoSizing = false;
+                turnBannerText.enableAutoSizing = true;
+                turnBannerText.fontSizeMin = 12;
+                turnBannerText.fontSizeMax = isPvp ? 22 : 17;
             }
 
-            // Top-center real-time attack callout banner (below Turn Banner in PvP)
-            float clashY = isPvp ? 74f : 22f;
-            var banner = ProgressionUi.Shape("RealTime Clash Banner", canvasGo.transform, 640, clashY, 640, 42,
+            // Real-time attack callout banner: below Turn Banner (top-center in PvP, compact top-left in Challenge)
+            float clashX = isPvp ? 640f : (SortieSession.IsChallenge ? 28f : 640f);
+            float clashY = isPvp ? 74f : (SortieSession.IsChallenge ? (isTurnSynced ? 76f : 24f) : 22f);
+            float clashW = isPvp ? 640f : (SortieSession.IsChallenge ? 410f : 640f);
+            float clashH = isPvp ? 42f : (SortieSession.IsChallenge ? 38f : 42f);
+            var banner = ProgressionUi.Shape("RealTime Clash Banner", canvasGo.transform, clashX, clashY, clashW, clashH,
                 new Color(.018f, .052f, .084f, .92f), ProgressionUi.Cyan);
             banner.geometry = LobbyShape.Geometry.Panel;
             banner.cut = 10f;
             banner.thickness = 1.2f;
-            clashBannerText = ProgressionUi.Text("Clash Text", "", banner.transform, font, 16, 0, 608, 42, 19, Color.white);
+            clashBannerText = ProgressionUi.Text("Clash Text", "", banner.transform, font, 14, 0, clashW - 28f, clashH, isPvp ? 19 : 15, Color.white);
             clashBannerText.alignment = TextAlignmentOptions.Center;
-            clashBannerText.enableAutoSizing = false;
+            clashBannerText.enableAutoSizing = true;
+            clashBannerText.fontSizeMin = 11;
+            clashBannerText.fontSizeMax = isPvp ? 19 : 16;
             clashBannerGroup = banner.gameObject.AddComponent<CanvasGroup>();
             clashBannerGroup.alpha = 0f;
             clashBannerGroup.blocksRaycasts = false;
@@ -697,12 +912,14 @@ namespace GundamLobby
 
         void UpdateTurnBanner(BattleStateDto state)
         {
-            if (!isPvp || !turnBannerText || !turnBannerShape) return;
+            if (!isTurnSynced || !turnBannerText || !turnBannerShape) return;
             string myId = CloudSyncClient.PlayerId;
             if (state != null && !string.IsNullOrEmpty(state.winner))
             {
-                bool iWon = state.winner == "PVP:" + myId;
-                turnBannerText.text = iWon ? "PVP VICTORY  ·  TARGET NEUTRALIZED" : "PVP DEFEAT  ·  UNIT DOWN";
+                bool iWon = isPvp ? state.winner == "PVP:" + myId : state.winner == "SQUAD_VICTORY";
+                turnBannerText.text = isPvp
+                    ? (iWon ? "PVP VICTORY  ·  TARGET NEUTRALIZED" : "PVP DEFEAT  ·  UNIT DOWN")
+                    : (iWon ? "SQUAD VICTORY  ·  BOSS NEUTRALIZED" : "MISSION FAILED");
                 Color c = iWon ? new Color(.35f, .95f, .66f) : new Color(1f, .42f, .42f);
                 turnBannerText.color = c;
                 turnBannerShape.border = c;
@@ -710,9 +927,11 @@ namespace GundamLobby
                 return;
             }
 
-            if (localActionInProgress)
+            if (localActionInProgress || awaitingTurnFlip)
             {
-                turnBannerText.text = $"EXECUTING ACTION  ·  TURN {currentTurnNumber:00}";
+                turnBannerText.text = localActionInProgress
+                    ? $"EXECUTING ACTION  ·  TURN {currentTurnNumber:00}"
+                    : $"PASSING TURN  ·  SYNCING...";
                 turnBannerText.color = ProgressionUi.Cyan;
                 turnBannerShape.border = ProgressionUi.Cyan;
                 turnBannerShape.SetVerticesDirty();
@@ -728,18 +947,23 @@ namespace GundamLobby
             }
             else
             {
-                string rivalName = "OPPONENT";
+                string otherName = isPvp ? "OPPONENT" : "ALLY";
                 if (state != null && state.players != null)
                 {
                     foreach (var p in state.players)
-                        if (p.playerId == activeTurnPlayerId) { rivalName = p.commanderName.ToUpperInvariant(); break; }
+                        if (p.playerId == activeTurnPlayerId) { otherName = p.commanderName.ToUpperInvariant(); break; }
                 }
-                else if (opponents != null && opponents.Length > 0 && opponents[0])
+                else if (isPvp && opponents != null && opponents.Length > 0 && opponents[0])
                 {
-                    rivalName = opponents[0].displayName.Replace("[PVP] ", "").ToUpperInvariant();
+                    otherName = opponents[0].displayName.Replace("[PVP] ", "").ToUpperInvariant();
+                }
+                else if (!isPvp && OnlineSquadPanel.LastLaunchedRoom?.members != null)
+                {
+                    foreach (var m in OnlineSquadPanel.LastLaunchedRoom.members)
+                        if (m != null && m.playerId == activeTurnPlayerId) { otherName = m.commanderName.ToUpperInvariant(); break; }
                 }
                 Color amber = new Color(1f, .76f, .32f);
-                turnBannerText.text = $"OPPONENT'S TURN  ·  WAITING FOR {rivalName}";
+                turnBannerText.text = $"{(isPvp ? "OPPONENT'S TURN" : "ALLY'S TURN")}  ·  WAITING FOR {otherName}";
                 turnBannerText.color = amber;
                 turnBannerShape.border = amber;
             }
@@ -752,7 +976,7 @@ namespace GundamLobby
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
-            req.timeout = 6;
+            req.timeout = 12;
             return req;
         }
 

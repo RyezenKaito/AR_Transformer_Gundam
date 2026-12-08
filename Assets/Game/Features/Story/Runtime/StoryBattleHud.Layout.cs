@@ -39,7 +39,7 @@ namespace GundamGame.Story
                 arrow.gameObject.SetActive(i==0);
                 timeline[i]=new TimelineCard(plate,number,portrait,name,arrow);
             }
-            if(GundamLobby.SortieSession.IsPvP)
+            if(GundamLobby.SortieSession.IsPvP || GundamLobby.SortieSession.IsChallenge)
                 panel.gameObject.SetActive(false);
         }
 

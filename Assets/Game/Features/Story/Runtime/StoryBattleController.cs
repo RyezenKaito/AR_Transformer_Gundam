@@ -244,6 +244,35 @@ namespace GundamGame.Story
             fighter.displayName = displayLabel;
             fighter.ResetFighter();
             GundamLobby.GundamSkinBinding.EnsureUrpMaterials(fighter.gameObject);
+
+            // Attach authentic idle hover animation so remote Gundams float & breathe smoothly like local Gundams!
+            var idleMotion = fighter.gameObject.AddComponent<MechaIdleMotion>();
+            idleMotion.fighter = fighter;
+            idleMotion.visualTarget = fighter.visual ? fighter.visual : fighter.transform;
+            if (pkg && pkg.unicorn && pkg.unicorn.clips != null)
+            {
+                idleMotion.idleClip = System.Array.Find(pkg.unicorn.clips, c => c && (c.name == "Idle" || c.name == "Unicorn_Idle"));
+                idleMotion.sampleTarget = idleMotion.visualTarget.gameObject;
+                idleMotion.hoverAmplitude = 0.08f;
+                idleMotion.swayDegrees = 1.4f;
+            }
+            else if (pkg && pkg.rouge && pkg.rouge.presentation && pkg.rouge.presentation.animationRig && pkg.rouge.presentation.animationRig.idle)
+            {
+                idleMotion.idleClip = pkg.rouge.presentation.animationRig.idle;
+                idleMotion.sampleTarget = fighter.gameObject;
+                idleMotion.usePlayableAnimator = true;
+                idleMotion.hoverAmplitude = 0.08f;
+                idleMotion.swayDegrees = 1.4f;
+            }
+            else
+            {
+                // Extreme already plays LobbyPreviewAnimation on its model; add gentle hover float on top!
+                var previewAnim = fighter.GetComponentInChildren<GundamLobby.LobbyPreviewAnimation>(true);
+                if (previewAnim) previewAnim.enabled = true;
+                idleMotion.hoverAmplitude = 0.11f;
+                idleMotion.swayDegrees = 1.8f;
+            }
+
             return fighter;
         }
 
