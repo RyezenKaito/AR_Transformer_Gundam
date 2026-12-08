@@ -79,7 +79,7 @@ namespace GundamLobby
         string currentStageId = "1-1";
         Action launchCallback;
         bool busy;
-        float noticeUntil;
+        float noticeUntil, nextRoomPollAt;
 
         static readonly Color Cyan = new Color(.125f, .785f, .965f, 1f);
         static readonly Color BrightCyan = new Color(.44f, .90f, 1f, 1f);
@@ -331,6 +331,11 @@ namespace GundamLobby
         void Update()
         {
             if (!root || !root.activeSelf) return;
+            if (!busy && !string.IsNullOrEmpty(activeRoomCode) && Time.unscaledTime >= nextRoomPollAt)
+            {
+                nextRoomPollAt = Time.unscaledTime + 2.5f;
+                StartCoroutine(FetchRoomRoutine(activeRoomCode));
+            }
             if (noticeLabel && noticeUntil > 0 && Time.unscaledTime > noticeUntil)
             {
                 noticeLabel.text = "";

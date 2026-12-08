@@ -32,13 +32,18 @@ namespace GundamLobby
    get
    {
     if(data!=null)return data;
-    string json=PlayerPrefs.GetString(SaveKey,"");
-    try{if(json.Length>0)data=JsonUtility.FromJson<SaveData>(json);}catch(ArgumentException){data=null;}
+    bool secondary=CloudSyncClient.IsSecondaryInstance;
+    if(!secondary)
+    {
+     string json=PlayerPrefs.GetString(SaveKey,"");
+     try{if(json.Length>0)data=JsonUtility.FromJson<SaveData>(json);}catch(ArgumentException){data=null;}
+    }
     if(data==null)
     {
-     data=new SaveData{credits=Rules.startingCredits,crystals=Rules.startingCrystals,inventorySlots=Rules.initialInventorySlots};
+     string cname=secondary?("Pilot_"+CloudSyncClient.PlayerId.Replace("pilot_","")):"";
+     data=new SaveData{credits=Rules.startingCredits,crystals=Rules.startingCrystals,inventorySlots=Rules.initialInventorySlots,commanderName=cname};
      data.gundams.Add("Unicorn");
-     if(PlayerPrefs.GetString(StrikerSelectionController.PreferenceKey,"")=="StrikeRouge")data.gundams.Add("StrikeRouge");
+     if(!secondary&&PlayerPrefs.GetString(StrikerSelectionController.PreferenceKey,"")=="StrikeRouge")data.gundams.Add("StrikeRouge");
     }
     Normalize(data);return data;
    }
@@ -61,16 +66,22 @@ namespace GundamLobby
    if(parsed==null)return false;
    Normalize(parsed);
    data=parsed;
-   PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(data));
-   PlayerPrefs.Save();
+   if(!CloudSyncClient.IsSecondaryInstance)
+   {
+    PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(data));
+    PlayerPrefs.Save();
+   }
    Version++;
    return true;
   }
   static void Save()
   {
    string json=JsonUtility.ToJson(Data);
-   PlayerPrefs.SetString(SaveKey,json);
-   PlayerPrefs.Save();
+   if(!CloudSyncClient.IsSecondaryInstance)
+   {
+    PlayerPrefs.SetString(SaveKey,json);
+    PlayerPrefs.Save();
+   }
    Version++;
    string summary=Data.history!=null&&Data.history.Count>0?Data.history[0]:"Synced profile from Unity";
    Saved?.Invoke(json,summary);
