@@ -20,13 +20,13 @@ namespace GundamLobby
         public CanvasScaler scaler;
         [Header("Commander profile and sample currency")]
         public Sprite playerAvatar;
-        public int commanderLevel=20;
-        [Range(0,1)] public float commanderProgress=.64f;
+        public int commanderLevel=1;
+        [Range(0,1)] public float commanderProgress=0f;
         public string[] resourceAmounts={"17,020","925"};
         [Header("Editable event artwork")]
         public Image eventArt;
         public Sprite eventSprite;
-        public string eventTitle = "SIGNAL FROM ORBIT";
+        public string eventTitle = "TÍN HIỆU TỪ QUỸ ĐẠO";
         public TMP_Text eventTitleLabel;
         StrikerDefinition displayed;
         int width, height, progressVersion=-1;
@@ -43,15 +43,27 @@ namespace GundamLobby
         void Start() { Refresh(); Fit(); }
         public void Refresh()
         {
+            commanderLevel = PlayerProgress.CommanderLevel;
+            commanderProgress = PlayerProgress.CommanderProgress;
             displayed = ActiveUnit;
             resourceAmounts=new[]{PlayerProgress.Credits.ToString("N0"),PlayerProgress.Crystals.ToString("N0")};progressVersion=PlayerProgress.Version;
             var playerData=lobby.GetComponent<LobbyScreenData>();
             if (playerLabel) playerLabel.text = PlayerProgress.CommanderName;
-            if (eventTitleLabel) eventTitleLabel.text = eventTitle;
+            if (eventTitleLabel)
+            {
+                var vf = AuthSession.FindVietnameseFont(eventTitleLabel.font);
+                if (vf && eventTitleLabel.font != vf) eventTitleLabel.font = vf;
+                eventTitleLabel.text = VietnameseLocalizer.Translate(eventTitle);
+            }
             if (eventArt) { eventArt.sprite = eventSprite; eventArt.enabled = eventSprite; }
             if (displayed == null) return;
             unitLabel.text = displayed.displayName;
-            roleLabel.text = displayed.role + "  /  LV. " + PlayerProgress.UnitLevel(displayed.id);
+            if (roleLabel)
+            {
+                var vf = AuthSession.FindVietnameseFont(roleLabel.font);
+                if (vf && roleLabel.font != vf) roleLabel.font = vf;
+                roleLabel.text = VietnameseLocalizer.Translate(displayed.role) + "  /  CẤP " + PlayerProgress.UnitLevel(displayed.id);
+            }
             serialLabel.text = displayed.code;
             string[] values = System.Array.ConvertAll(EnglishLobbyStats.Numbers(displayed),n=>n.ToString("N0"));
             for (int i = 0; i < statLabels.Length && i < values.Length; i++) statLabels[i].text = values[i];
@@ -82,10 +94,10 @@ namespace GundamLobby
         public void OpenWeaponry() { if(design&&design.IsOpen)design.Close(); if(shopPanel&&shopPanel.IsOpen)shopPanel.Close();if(battlePanel&&battlePanel.IsOpen)battlePanel.Close();weaponry.Open(); }
         public void OpenInventory() { if(design&&design.IsOpen)design.Close(); if(shopPanel&&shopPanel.IsOpen)shopPanel.Close();if(battlePanel&&battlePanel.IsOpen)battlePanel.Close();if(weaponry.IsOpen)weaponry.Close();if(striker.IsOpen)striker.Close();inventory.Open(); }
         public void OpenStrikers() { if(design&&design.IsOpen)design.Close(); if(shopPanel&&shopPanel.IsOpen)shopPanel.Close();if(battlePanel&&battlePanel.IsOpen){battlePanel.OpenStrikers();return;}striker.Open(); }
-        public void OpenDesign(){if(design)design.Open();else lobby.ShowFeedback("STRIKE DESIGN");}
+        public void OpenDesign(){if(design)design.Open();else lobby.ShowFeedback("THIẾT KẾ GUNDAM");}
         public void Play() { Battle(); }
-        public void Battle() { if(battlePanel)battlePanel.Open();else lobby.ShowFeedback("BATTLE"); }
-        public void Shop() { if(shopPanel)shopPanel.Open();else lobby.ShowFeedback("SHOP"); }
+        public void Battle() { if(battlePanel)battlePanel.Open();else lobby.ShowFeedback("CHIẾN ĐẤU"); }
+        public void Shop() { if(shopPanel)shopPanel.Open();else lobby.ShowFeedback("CỬA HÀNG"); }
         public void Profile() { LobbyServices.For(this).Open("COMMANDER PROFILE"); }
         public void Event() { Battle(); }
         public void Settings() { LobbyServices.For(this).Open("SETTINGS"); }

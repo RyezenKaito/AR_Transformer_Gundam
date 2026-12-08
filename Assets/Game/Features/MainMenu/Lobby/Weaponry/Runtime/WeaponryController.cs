@@ -61,7 +61,13 @@ namespace GundamLobby
             var unit = dashboard.ActiveUnit;
             unitLabel.text = unit != null ? unit.displayName : lobby.gundamName;
             serialLabel.text = unit != null ? unit.code : "MOBILE SUIT";
-            roleLabel.text = (unit != null ? unit.role : lobby.role) + "  /  LV. " + lobby.level;
+            if (roleLabel)
+            {
+                var vf = AuthSession.FindVietnameseFont(roleLabel.font);
+                if (vf && roleLabel.font != vf) roleLabel.font = vf;
+                int unitLv = unit != null ? PlayerProgress.UnitLevel(unit.id) : lobby.level;
+                roleLabel.text = VietnameseLocalizer.Translate(unit != null ? unit.role : lobby.role) + "  /  CẤP " + unitLv;
+            }
             toast.alpha = 0; demoBeam.alpha = 0; demoUntil = toastUntil = 0;
             Fit(); FramePreview(); SelectSkill(0);
             var skin=previewModel.AddComponent<GundamSkinBinding>();skin.dashboard=dashboard;
@@ -124,14 +130,14 @@ namespace GundamLobby
             if (index < 0 || index >= catalog.skills.Length) return;
             if(Loadout){Loadout.SetMode(true);return;}
             SelectedSkill = index; var skill = catalog.skills[index];
-            categoryLabel.text = skill.category + "  /  LV. 01";
-            titleLabel.text = skill.title; descriptionLabel.text = skill.description; badgeLabel.text = skill.badge;
+            categoryLabel.text = VietnameseLocalizer.Translate(skill.category) + "  /  CẤP 01";
+            titleLabel.text = VietnameseLocalizer.Translate(skill.title); descriptionLabel.text = VietnameseLocalizer.Translate(skill.description); badgeLabel.text = VietnameseLocalizer.Translate(skill.badge);
             var unit = dashboard.ActiveUnit;
             if (unit != null && unit.damageType == "MELEE" && index == 0)
-            { titleLabel.text = "BASIC ATTACK"; descriptionLabel.text = "Strike one enemy with a melee weapon for 100% ATK damage. Restores 1 team skill point."; }
+            { titleLabel.text = "TẤN CÔNG CƠ BẢN"; descriptionLabel.text = "Đánh cận chiến 1 kẻ địch gây 100% sát thương ATK. Hồi 1 điểm kỹ năng đội."; }
             for (int i = 0; i < statNameLabels.Length; i++)
             {
-                statNameLabels[i].text = i < skill.statNames.Length ? skill.statNames[i] : "";
+                statNameLabels[i].text = i < skill.statNames.Length ? VietnameseLocalizer.Translate(skill.statNames[i]) : "";
                 statValueLabels[i].text = i < skill.statValues.Length ? skill.statValues[i] : "";
             }
             detailGlyph.kind = demoGlyph.kind = skill.glyph;
@@ -140,13 +146,13 @@ namespace GundamLobby
             var profile=unit!=null?GundamGame.CombatDemo.PlayerSelectionData.Load(unit.id):null;
             if(profile&&index<4&&index<profile.skills.Length)
             {
-             var real=profile.skills[index];titleLabel.text=real.displayName;categoryLabel.text=new[]{"BASIC ATTACK","SKILL I","SKILL II","FULL BURST"}[index]+" / "+real.burstCost+" BURST";
-             descriptionLabel.text="Combat profile: "+real.displayName+".\nDamage scaling: "+(real.damageMultiplier*100).ToString("0")+"% ATK. Armor multiplier: "+real.armorMultiplier.ToString("0.0")+"x.\nBurst cost: "+real.burstCost+". Test the complete animation and timing in Training.";
-             if(statNameLabels.Length>0){statNameLabels[0].text="CURRENT ATK";statValueLabels[0].text=EnglishLobbyStats.Numbers(unit)[1].ToString();}
+             var real=profile.skills[index];titleLabel.text=real.displayName;categoryLabel.text=new[]{"TẤN CÔNG CƠ BẢN","KỸ NĂNG I","KỸ NĂNG II","TOÀN LỰC BURST"}[index]+" / "+real.burstCost+" BURST";
+             descriptionLabel.text="Hồ sơ chiến đấu: "+real.displayName+".\nHệ số sát thương: "+(real.damageMultiplier*100).ToString("0")+"% ATK. Phá giáp: "+real.armorMultiplier.ToString("0.0")+"x.\nTiêu hao Burst: "+real.burstCost+". Có thể thử nghiệm trong Tập Luyện.";
+             if(statNameLabels.Length>0){statNameLabels[0].text="ATK HIỆN TẠI";statValueLabels[0].text=EnglishLobbyStats.Numbers(unit)[1].ToString();}
              for(int i=1;i<statNameLabels.Length;i++){statNameLabels[i].text="";statValueLabels[i].text="";}
             }
-            else if(unit!=null&&index==4){var module=GameItems.Find(PlayerProgress.Module(unit.id));titleLabel.text=module!=null?module.name:"NO MODULE EQUIPPED";descriptionLabel.text=module!=null?module.description:"Open Inventory and equip an Assault Circuit, Aegis Plating or Vector Thruster. Select a body part to install compatible equipment.";categoryLabel.text="EQUIPMENT / REUSABLE";}
-            for(int i=0;i<cards.Length;i++){if(i<4&&profile&&i<profile.skills.Length){cards[i].titleLabel.text=profile.skills[i].displayName;cards[i].categoryLabel.text=new[]{"BASIC","SKILL I","SKILL II","FULL BURST"}[i];}else if(i==4){cards[i].titleLabel.text="EQUIPMENT";cards[i].categoryLabel.text="MODULE";}}
+            else if(unit!=null&&index==4){var module=GameItems.Find(PlayerProgress.Module(unit.id));titleLabel.text=module!=null?module.name:"CHƯA GẮN MÔ-ĐUN";descriptionLabel.text=module!=null?module.description:"Mở Kho Đồ để trang bị Mạch Tấn Công, Giáp Phòng Hộ hoặc Động Cơ Đẩy. Chọn bộ phận 3D để lắp ráp.";categoryLabel.text="TRANG BỊ / TÁI SỬ DỤNG";}
+            for(int i=0;i<cards.Length;i++){if(i<4&&profile&&i<profile.skills.Length){cards[i].titleLabel.text=profile.skills[i].displayName;cards[i].categoryLabel.text=new[]{"CƠ BẢN","KỸ NĂNG I","KỸ NĂNG II","TOÀN LỰC"}[i];}else if(i==4){cards[i].titleLabel.text="TRANG BỊ";cards[i].categoryLabel.text="MÔ-ĐUN";}}
             SetTab(activeTab, index < 4); SetTab(passiveTab, index >= 4);
         }
         void SetTab(LobbyShape tab, bool selected)
@@ -175,6 +181,7 @@ namespace GundamLobby
             previewCamera.transform.SetPositionAndRotation(savedPosition,savedRotation); previewCamera.fieldOfView = savedFov;
             lobby.modelPivot.gameObject.SetActive(pivotWasActive); lobby.enabled = lobbyWasEnabled;
             homeCanvas.SetActive(true);
+            WeaponryLoadout.NotifyClosed();
         }
         public void OpenInventory() { Close(); inventory.Open(); }
         public void OpenStrikers() { Close(); striker.Open(); }

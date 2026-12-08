@@ -47,7 +47,7 @@ namespace GundamGame.Story
                 .07f,.05f,.94f,.95f,24,White,TextAlignmentOptions.Center,true);
             var button=Plate(safeRoot,"PAUSE",.897f,.919f,.978f,.973f,Cyan,12);
             Button(button,()=>pause?.Invoke());
-            Text(button.transform,"Pause Text","PAUSE",displayFont,.06f,.05f,.94f,.95f,25,Cyan,TextAlignmentOptions.Center,true);
+            Text(button.transform,"Pause Text","TẠM DỪNG",displayFont,.06f,.05f,.94f,.95f,25,Cyan,TextAlignmentOptions.Center,true);
         }
 
         void BuildTelemetry(CharacterCombatProfile profile)
@@ -74,7 +74,7 @@ namespace GundamGame.Story
             healthFill=Meter(panel.transform,"Player HP",.298f,.548f,.958f,.589f,Green);
             armorText=Text(panel.transform,"Player Armor amount","",displayFont,.460f,.353f,.956f,.482f,25,Cyan,
                 TextAlignmentOptions.MidlineRight,true);
-            Text(panel.transform,"Armor Label","ARMOR",displayFont,.298f,.353f,.454f,.482f,22,Cyan,bold:true);
+            Text(panel.transform,"Armor Label","GIÁP",displayFont,.298f,.353f,.454f,.482f,22,Cyan,bold:true);
             armorFill=Meter(panel.transform,"Player Armor",.298f,.310f,.958f,.350f,Cyan);
 
             burstFrame=Plate(panel.transform,"Burst Frame",.037f,.055f,.961f,.235f,Line,11);
@@ -86,7 +86,7 @@ namespace GundamGame.Story
             }
             burstText=Text(burstFrame.transform,"Burst amount","",displayFont,.718f,.075f,.968f,.925f,25,Amber,
                 TextAlignmentOptions.MidlineRight,true);
-            burstReadyText=Text(panel.transform,"Full Burst Ready","FULL BURST READY",displayFont,
+            burstReadyText=Text(panel.transform,"Full Burst Ready","TOÀN LỰC BURST SẴN SÀNG",displayFont,
                 .361f,.240f,.954f,.305f,18,Amber,TextAlignmentOptions.MidlineRight,true);
         }
 
@@ -123,7 +123,7 @@ namespace GundamGame.Story
             var full=Mark(iconFrame,"Full Burst Skill",0,0,1,1,StoryHudGraphic.Mark.Hexagon,Ink,Line,3);
             Button(full,()=>SelectSkill(3,true));
             var fullPicture=Art(full.transform,"Full Burst Icon",.15f,.19f,.85f,.83f,GetSkillIcon(3));
-            var fullTitle=Text(full.transform,"Full Burst Title","FULL BURST",displayFont,.095f,.120f,.905f,.336f,23,Amber,
+            var fullTitle=Text(full.transform,"Full Burst Title","TOÀN LỰC BURST",displayFont,.095f,.120f,.905f,.336f,23,Amber,
                 TextAlignmentOptions.Center,true);
             Text(full.transform,"Full Burst Cost",battle.Cost(3).ToString(),displayFont,.39f,.737f,.62f,.952f,30,Amber,
                 TextAlignmentOptions.Center,true);
@@ -144,7 +144,7 @@ namespace GundamGame.Story
             var actor=battle.Actor;
             bool own=actor==battle.Player;
             Color accent=own?Cyan:RedOrange;
-            turnLabel.text=actor ? own ? battle.PlayerTurn ? "YOUR TURN" : "PLAYER ACTION" : "ENEMY ACTION" : "DEPLOYING";
+            turnLabel.text=actor ? own ? battle.PlayerTurn ? "LƯỢT CỦA BẠN" : "ĐANG RA ĐÒN" : "LƯỢT CỦA ĐỊCH" : "ĐANG TRIỂN KHAI";
             turnLabel.color=actor?accent:Muted;
             for(int i=0;i<timeline.Length;i++)
             {
@@ -174,7 +174,7 @@ namespace GundamGame.Story
         {
             var player=battle.Player;
             healthText.text=$"{player.Health} / {player.maxHealth}";
-            armorText.text=player.ArmorBroken?$"ARMOR BROKEN  ·  0 / {player.maxArmor}":
+            armorText.text=player.ArmorBroken?$"VỠ GIÁP  ·  0 / {player.maxArmor}":
                 $"{Mathf.CeilToInt(player.Armor)} / {player.maxArmor}";
             armorText.color=player.ArmorBroken?Red:Cyan;
             Fill(healthFill,player.Health/(float)Mathf.Max(1,player.maxHealth));
@@ -219,36 +219,36 @@ namespace GundamGame.Story
                 }
             }
             bool full=battle.Burst>=battle.Cost(3);
-            fullLabel.text=full?"FULL BURST READY":$"{battle.Cost(3)-battle.Burst} BURST NEEDED";
+            fullLabel.text=full?"SẴN SÀNG TUYỆT CHIÊU":$"CẦN THÊM {battle.Cost(3)-battle.Burst} BURST";
             fullLabel.color=full?Amber:Muted;
             if(selectedSkill<0)
             {
-                previewText.text=battle.Target?$"TARGET LOCK // {battle.Target.displayName.ToUpperInvariant()}":"SELECT A TARGET";
-                inputHint.text="SELECT SKILL  /  1–4";
+                previewText.text=battle.Target?$"KHÓA MỤC TIÊU // {battle.Target.displayName.ToUpperInvariant()}":"CHỌN MỤC TIÊU";
+                inputHint.text="CHỌN KỸ NĂNG  /  PHÍM 1–4";
                 return;
             }
             int cost=battle.Cost(selectedSkill);
-            string direction=$"BURST {battle.Burst} → {battle.BurstAfterTurn(selectedSkill)}";
+            string direction=$"BURST {battle.Burst} -> {battle.BurstAfterTurn(selectedSkill)}";
             if(cost>battle.Burst)
             {
-                previewText.text=$"{battle.SkillName(selectedSkill).ToUpperInvariant()}   /   NEED {cost-battle.Burst} BURST";
-                inputHint.text="NOT ENOUGH BURST";
+                previewText.text=$"{battle.SkillName(selectedSkill).ToUpperInvariant()}   /   THIẾU {cost-battle.Burst} BURST";
+                inputHint.text="CHƯA ĐỦ ĐIỂM BURST";
                 return;
             }
             string forecast=DamageReadout(selectedSkill);
             previewText.text=$"{forecast}   |   {direction}";
-            inputHint.text=$"{battle.SkillName(selectedSkill).ToUpperInvariant()}  ·  TAP AGAIN / SPACE";
+            inputHint.text=$"{battle.SkillName(selectedSkill).ToUpperInvariant()}  ·  NHẤN LẠI / SPACE";
         }
 
         string DamageReadout(int slot)
         {
-            if(battle.IsBuff(slot))return "SELF BUFF  ·  ATK + DEF";
+            if(battle.IsBuff(slot))return "TỰ CƯỜNG HÓA  ·  TẤN CÔNG + PHÒNG THỦ";
             if(battle.IsArea(slot))
             {
                 int total=0;
                 foreach(var enemy in battle.Opponents)
                     if(enemy.IsAlive)total+=battle.EstimateHealthDamage(slot,enemy);
-                return $"EST {total} HP TOTAL  ·  AOE";
+                return $"ƯỚC TÍNH {total} HP TỔNG  ·  DIỆN RỘNG";
             }
             string estimate=$"EST {battle.EstimateHealthDamage(slot,battle.Target)} HP";
             if(slot==3&&battle.Target&&battle.Target.ChallengeBoss&&battle.Target.Health<battle.Target.maxHealth*.5f)estimate="AUDITION EXECUTION READY";
@@ -259,7 +259,7 @@ namespace GundamGame.Story
                 int splash=0;
                 foreach(var enemy in battle.Opponents)
                     if(enemy.IsAlive && enemy!=battle.Target)splash+=battle.EstimateHealthDamage(slot,enemy,true);
-                estimate+=$" + {splash} SPLASH";
+                estimate+=$" + {splash} LAN";
             }
             return estimate;
         }

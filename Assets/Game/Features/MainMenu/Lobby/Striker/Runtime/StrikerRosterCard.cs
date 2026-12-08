@@ -15,9 +15,16 @@ namespace GundamLobby
         void Awake() => GetComponent<Button>().onClick.AddListener(() => owner.Select(index));
         public void Bind(StrikerDefinition unit, bool selected, bool equipped)
         {
+            var vf = AuthSession.FindVietnameseFont(roleLabel ? roleLabel.font : null);
+            if (vf)
+            {
+                if (titleLabel && titleLabel.font != vf) titleLabel.font = vf;
+                if (roleLabel && roleLabel.font != vf) roleLabel.font = vf;
+                if (activeLabel && activeLabel.font != vf) activeLabel.font = vf;
+            }
             titleLabel.text = unit.displayName;
-            roleLabel.text = unit.role;
-            activeLabel.text = "IN USE";
+            roleLabel.text = VietnameseLocalizer.Translate(unit.role);
+            activeLabel.text = "ĐANG DÙNG";
             portrait.sprite = unit.CardPortrait;portrait.preserveAspect=true;
             portrait.enabled = unit.CardPortrait;
             selectedBorder.SetActive(selected);

@@ -11,7 +11,7 @@ namespace GundamLobby
         public int index;
         public TMP_Text label;
         public LobbyHover hover;
-        void Awake(){GetComponent<Button>().onClick.AddListener(()=>owner.SelectMode(index));}
+        void Awake(){GetComponent<Button>().onClick.AddListener(()=>owner.SelectLocation(index));}
         public void SetSelected(bool selected)
         {
             hover.normal=selected?new Color(.02f,.35f,.46f,.94f):new Color(.02f,.11f,.16f,.9f);hover.surface.color=hover.normal;

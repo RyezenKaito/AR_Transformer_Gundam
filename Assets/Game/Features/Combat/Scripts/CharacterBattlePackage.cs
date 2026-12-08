@@ -40,6 +40,19 @@ namespace GundamGame.CombatDemo
             else rouge.SetGameplayEnabled(!paused);
         }
 
+        public void SetEnemyTurnInterceptor(Func<DemoFighter,bool> interceptor)
+        {
+            if(extreme)extreme.BeforeEnemyTurnIntercept=interceptor;
+            else if(unicorn)unicorn.BeforeEnemyTurnIntercept=interceptor;
+            else if(rouge)rouge.BeforeEnemyTurnIntercept=interceptor;
+        }
+        public void ResumeAfterExternalDomain()
+        {
+            if(extreme)extreme.ResumeAfterExternalDomain();
+            else if(unicorn)unicorn.ResumeAfterExternalDomain();
+            else if(rouge)rouge.ResumeAfterExternalDomain();
+        }
+
         public void FillBurst()
         {
             if (extreme) extreme.ChargeForTest();

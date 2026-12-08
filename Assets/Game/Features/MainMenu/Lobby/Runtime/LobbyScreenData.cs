@@ -104,7 +104,7 @@ namespace GundamLobby
             if (!force && now.Second == lastSecond) return;
             lastSecond = now.Second;
             string time = liveClock ? now.ToString("HH:mm:ss") : "11:15:27";
-            systemLabel.text = "ID " + accountId + "      " + buildVersion + "      System Time " + time;
+            systemLabel.text = "ID " + accountId + "      " + buildVersion + "      Giờ hệ thống " + time;
         }
 
         void Update() { if (liveClock) UpdateSystem(false); }

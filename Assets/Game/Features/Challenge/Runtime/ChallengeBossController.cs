@@ -9,6 +9,7 @@ namespace GundamGame.Challenge
     public sealed partial class ChallengeBossController:MonoBehaviour
     {
         public ChallengeBossDefinition definition;
+        public Func<DemoFighter,int,int> DecisionOverride;
         public DemoFighter fighter;
         public EnemyProfile profile;
         public Transform model,rightArm,leftArm,torso,rightLeg,leftLeg,rifleMuzzle,bladeBase,bladeTip;
@@ -80,7 +81,8 @@ namespace GundamGame.Challenge
         {
             Target=target;ClearDefenseGuard();
             if(speedBuff){speedBuff=false;fighter.speed=definition.speed;}
-            BeginSkill(ai.Choose(this));
+            int overridden=DecisionOverride!=null?DecisionOverride(target,Burst):-1;
+            BeginSkill(overridden>=0&&overridden<4&&DeepBossAIController.Affordable(overridden,Burst)?overridden:ai.Choose(this));
         }
         public void BeginSkill(int index,bool spend=true)
         {

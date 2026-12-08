@@ -9,6 +9,7 @@ namespace GundamGame.Story.Boss
     public sealed class SkyDefenderBoss : MonoBehaviour
     {
         public SkyDefenderSettings settings;
+        public Func<DemoFighter,int[],bool,int> DecisionOverride;
         public DemoFighter fighter;
         public EnemyProfile profile;
         public Transform model,rightArm,leftArm,torso;
@@ -105,7 +106,7 @@ namespace GundamGame.Story.Boss
             // Turn-based equivalents of the plan's continuous movement telemetry.
             stateVector[11]=0;stateVector[12]=stateVector[9];stateVector[13]=1;
             stateVector[14]=defended/Mathf.Max(1,completed);stateVector[15]=attacks/Mathf.Max(1,observedTime);
-            stateVector[16]=package&&(package.unicorn?package.unicorn.Burst:package.rouge.Burst)>=5?1:0;
+            stateVector[16]=package&&(package.extreme?package.extreme.Burst:package.unicorn?package.unicorn.Burst:package.rouge.Burst)>=5?1:0;
             stateVector[17]=fighter.Health/(float)settings.maxHP;stateVector[18]=fighter.Armor/settings.maxShield;stateVector[19]=Overdrive?1:0;
             SkillIndex=0;float best=float.NegativeInfinity;
             for(int i=0;i<5;i++)
@@ -118,6 +119,8 @@ namespace GundamGame.Story.Boss
                 if(score>best){best=score;SkillIndex=i;}
             }
             if(Time.unscaledTime<StunnedUntil)SkillIndex=0;
+            int overridden=DecisionOverride!=null?DecisionOverride(target,cooldown,Overdrive):-1;
+            if(overridden>=0&&overridden<5&&cooldown[overridden]==0&&(overridden!=4||Overdrive)&&Time.unscaledTime>=StunnedUntil)SkillIndex=overridden;
             BeginSkill(SkillIndex);
             if(staggerNextAction)
             {

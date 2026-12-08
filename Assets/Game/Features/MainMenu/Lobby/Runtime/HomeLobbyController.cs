@@ -83,8 +83,19 @@ namespace GundamLobby
         {
             if (playerLabel) playerLabel.text = playerName;
             if (nameLabel) nameLabel.text = gundamName;
-            if (roleLabel) roleLabel.text = role + "   /   Lv. " + level;
-            if (presentationClassLabel) presentationClassLabel.text = role + "  /  Lv. " + level;
+            string viRole = VietnameseLocalizer.Translate(role);
+            if (roleLabel)
+            {
+                var vf = AuthSession.FindVietnameseFont(roleLabel.font);
+                if (vf && roleLabel.font != vf) roleLabel.font = vf;
+                roleLabel.text = viRole + "   /   CẤP " + level;
+            }
+            if (presentationClassLabel)
+            {
+                var vf = AuthSession.FindVietnameseFont(presentationClassLabel.font);
+                if (vf && presentationClassLabel.font != vf) presentationClassLabel.font = vf;
+                presentationClassLabel.text = viRole + "  /  CẤP " + level;
+            }
             for (int i = 0; statLabels != null && i < statLabels.Length; i++) if (statLabels[i] && i < statValues.Length) statLabels[i].text = statValues[i];
             if (avatarImage) { avatarImage.sprite = avatarSprite; avatarImage.enabled = avatarSprite; }
             if (bannerImage) { bannerImage.sprite = bannerSprite; bannerImage.enabled = bannerSprite; }
@@ -94,7 +105,7 @@ namespace GundamLobby
         public void ShowComingSoon()
         {
             feedbackCount++;
-            if (toastLabel) toastLabel.text = "Command received.";
+            if (toastLabel) toastLabel.text = "Đã nhận lệnh.";
             toastUntil = Time.unscaledTime + 2.6f;
         }
         public void ShowFeedback(string title)

@@ -8,8 +8,8 @@ namespace GundamLobby
  public static class GundamEquipment
  {
   public static readonly EquipmentSlot[] Slots=(EquipmentSlot[])Enum.GetValues(typeof(EquipmentSlot));
-  public static string Name(EquipmentSlot s)=>s switch{EquipmentSlot.Core=>"TORSO / REACTOR",EquipmentSlot.LeftArm=>"LEFT ARM",EquipmentSlot.RightArm=>"RIGHT ARM",EquipmentSlot.LeftLeg=>"LEFT LEG",EquipmentSlot.RightLeg=>"RIGHT LEG",_=>s.ToString().ToUpperInvariant()};
-  public static string Short(EquipmentSlot s)=>s switch{EquipmentSlot.Core=>"TORSO",EquipmentSlot.LeftArm=>"L. ARM",EquipmentSlot.RightArm=>"R. ARM",EquipmentSlot.LeftLeg=>"L. LEG",EquipmentSlot.RightLeg=>"R. LEG",_=>Name(s)};
+  public static string Name(EquipmentSlot s)=>s switch{EquipmentSlot.Head=>"ĐẦU",EquipmentSlot.Core=>"THÂN / LÕI",EquipmentSlot.LeftArm=>"TAY TRÁI",EquipmentSlot.RightArm=>"TAY PHẢI",EquipmentSlot.LeftLeg=>"CHÂN TRÁI",EquipmentSlot.RightLeg=>"CHÂN PHẢI",_=>"BA-LÔ"};
+  public static string Short(EquipmentSlot s)=>s switch{EquipmentSlot.Head=>"ĐẦU",EquipmentSlot.Core=>"THÂN",EquipmentSlot.LeftArm=>"TAY TRÁI",EquipmentSlot.RightArm=>"TAY PHẢI",EquipmentSlot.LeftLeg=>"CHÂN TRÁI",EquipmentSlot.RightLeg=>"CHÂN PHẢI",_=>"BA-LÔ"};
   public static bool Fits(string id,EquipmentSlot s)=>id switch{
    "precision_module"=>s==EquipmentSlot.Head||s==EquipmentSlot.RightArm,
    "balanced_module"=>s==EquipmentSlot.Head||s==EquipmentSlot.Core||s==EquipmentSlot.Backpack,
@@ -47,19 +47,19 @@ namespace GundamLobby
   public static int MountedCopies(string unitId,string itemId,EquipmentSlot except)=>Parts(unitId).Count(p=>p.slot!=except&&p.itemId==itemId);
   public static bool CanEquipPart(string unitId,EquipmentSlot slot,string id,out string message)
   {
-   if(!GundamEquipment.Slots.Contains(slot)||!OwnsGundam(unitId)){message="Own this Gundam first.";return false;}
-   if(string.IsNullOrEmpty(id)){message="Return to stock configuration.";return true;}
-   if(!GundamEquipment.Fits(id,slot)){message="This module is incompatible with "+GundamEquipment.Name(slot)+".";return false;}
-   if(Count(id)<=MountedCopies(unitId,id,slot)){message="No spare copy. Remove it from another part or buy another copy.";return false;}
-   message="Ready to install.";return true;
+   if(!GundamEquipment.Slots.Contains(slot)||!OwnsGundam(unitId)){message="Hãy sở hữu Gundam này trước.";return false;}
+   if(string.IsNullOrEmpty(id)){message="Trả về cấu hình mặc định.";return true;}
+   if(!GundamEquipment.Fits(id,slot)){message="Mô-đun này không lắp được vào "+GundamEquipment.Name(slot)+".";return false;}
+   if(Count(id)<=MountedCopies(unitId,id,slot)){message="Không còn bản dự phòng. Hãy tháo ở vị trí khác hoặc mua thêm.";return false;}
+   message="Sẵn sàng lắp ráp (miễn phí).";return true;
   }
   public static bool EquipPart(string unitId,EquipmentSlot slot,string id,out string message)
   {
    id??="";if(!CanEquipPart(unitId,slot,id,out message))return false;
-   if(PartModule(unitId,slot)==id){message="This configuration is already installed.";return true;}
+   if(PartModule(unitId,slot)==id){message="Trang bị này đã được gắn sẵn.";return true;}
    var parts=Parts(unitId);parts.RemoveAll(p=>p.slot==slot);if(id!="")parts.Add(new PartEquipment(slot,id));
-   Data.uses++;Log(unitId+" / "+GundamEquipment.Name(slot)+": "+(id==""?"STOCK":GameItems.Find(id).name));Save();
-   message=GundamEquipment.Name(slot)+(id==""?" restored to stock. Module returned to storage.":" equipped. Stats updated for combat.");return true;
+   Data.uses++;Log(unitId+" / "+GundamEquipment.Name(slot)+": "+(id==""?"MẶC ĐỊNH":GameItems.Find(id).name));Save();
+   message=GundamEquipment.Name(slot)+(id==""?" đã gỡ về mặc định. Mô-đun đã trả lại kho đồ.":" đã gán thành công! Chỉ số chiến đấu đã được cập nhật.");return true;
   }
   static int LoadoutStat(string id,int value,string stat,EquipmentSlot? replace=null,string candidate="",int extraPoints=0)
   {

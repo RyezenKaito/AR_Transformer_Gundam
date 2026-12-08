@@ -10,7 +10,11 @@ namespace GundamLobby
   {
    public int credits,crystals,fCores,inventorySlots,unicornSkin,rougeSkin;
    public int schema,purchases,uses,upgrades,victories;
-   public string commanderName;
+   public int commanderLevel=1,commanderXp;
+   public string commanderName,activeGundam="Unicorn";
+   public int tutorialStatus;
+   public List<string> tutorialFlags=new List<string>();
+   public List<string> clearedStages=new List<string>();
    public List<ItemStack> items=new List<ItemStack>(); public List<UnitUpgrade> units=new List<UnitUpgrade>();
    public List<string> claims=new List<string>(),history=new List<string>();
    public List<string> gundams=new List<string>(),skins=new List<string>(),rewardClaims=new List<string>();
@@ -21,13 +25,24 @@ namespace GundamLobby
   public static EconomyRules Rules {get {if(!rules)rules=Resources.Load<EconomyRules>("GundamEconomyRules");if(!rules)rules=ScriptableObject.CreateInstance<EconomyRules>();return rules;}}
   static void Normalize(SaveData s)
   {
-   s.gundams??=new List<string>();s.skins??=new List<string>();s.rewardClaims??=new List<string>();
+   s.gundams??=new List<string>();s.skins??=new List<string>();s.rewardClaims??=new List<string>();s.tutorialFlags??=new List<string>();s.clearedStages??=new List<string>();
    s.credits=Mathf.Max(0,s.credits);s.crystals=Mathf.Max(0,s.crystals);s.fCores=Mathf.Max(0,s.fCores);
+   s.commanderLevel=Mathf.Max(1,s.commanderLevel);s.commanderXp=Mathf.Max(0,s.commanderXp);
    s.inventorySlots=Mathf.Clamp(s.inventorySlots,Rules.initialInventorySlots,Rules.maximumInventorySlots);
    if(!s.gundams.Contains("Unicorn"))s.gundams.Add("Unicorn");
+   if(!s.gundams.Contains("Extreme"))s.gundams.Add("Extreme");
+   if(string.IsNullOrWhiteSpace(s.activeGundam)||!s.gundams.Contains(s.activeGundam))s.activeGundam="Unicorn";
    InitializeItems(s);
   }
-  static SaveData Data
+  static string ActiveSaveKey
+  {
+   get
+   {
+    string sid=CloudSyncClient.CurrentSessionId;
+    return string.IsNullOrEmpty(sid)?SaveKey:(SaveKey+"."+sid);
+   }
+  }
+   static SaveData Data
   {
    get
    {
@@ -35,7 +50,9 @@ namespace GundamLobby
     bool secondary=CloudSyncClient.IsSecondaryInstance;
     if(!secondary)
     {
-     string json=PlayerPrefs.GetString(SaveKey,"");
+     string key=ActiveSaveKey;
+     string json=PlayerPrefs.GetString(key,"");
+     if(string.IsNullOrEmpty(json)&&key!=SaveKey&&!CloudSyncClient.HasExplicitAccount)json=PlayerPrefs.GetString(SaveKey,"");
      try{if(json.Length>0)data=JsonUtility.FromJson<SaveData>(json);}catch(ArgumentException){data=null;}
     }
     if(data==null)
@@ -43,10 +60,109 @@ namespace GundamLobby
      string cname=secondary?("Pilot_"+CloudSyncClient.PlayerId.Replace("pilot_","")):"";
      data=new SaveData{credits=Rules.startingCredits,crystals=Rules.startingCrystals,inventorySlots=Rules.initialInventorySlots,commanderName=cname};
      data.gundams.Add("Unicorn");
-     if(!secondary&&PlayerPrefs.GetString(StrikerSelectionController.PreferenceKey,"")=="StrikeRouge")data.gundams.Add("StrikeRouge");
+     if(!secondary&&!CloudSyncClient.HasExplicitAccount&&PlayerPrefs.GetString(StrikerSelectionController.PreferenceKey,"")=="StrikeRouge")data.gundams.Add("StrikeRouge");
     }
     Normalize(data);return data;
    }
+  }
+  public static int CommanderLevel=>Mathf.Max(1,Data.commanderLevel);
+  public static int CommanderXp=>Mathf.Max(0,Data.commanderXp);
+  public static int CommanderXpForNextLevel=>100*CommanderLevel;
+  public static float CommanderProgress=>Mathf.Clamp01(CommanderXp/(float)Mathf.Max(1,CommanderXpForNextLevel));
+  public static string ActiveGundam=>string.IsNullOrWhiteSpace(Data.activeGundam)?"Unicorn":Data.activeGundam;
+  public static void SetActiveGundam(string id)
+  {
+   if(string.IsNullOrWhiteSpace(id)||!OwnsGundam(id))return;
+   Data.activeGundam=id;
+   if(GundamGame.CombatDemo.PlayerSelectionData.Supports(id))GundamGame.CombatDemo.PlayerSelectionData.Equip(id);
+   Save();
+  }
+  public static bool IsStageCleared(string stageId)=>!string.IsNullOrEmpty(stageId)&&Data.clearedStages!=null&&Data.clearedStages.Contains(stageId);
+  public static void MarkStageCleared(string stageId)
+  {
+   if(string.IsNullOrEmpty(stageId))return;
+   Data.clearedStages??=new List<string>();
+   if(!Data.clearedStages.Contains(stageId)){Data.clearedStages.Add(stageId);Save();}
+  }
+  static void AddCommanderXpInternal(int amount)
+  {
+   if(amount<=0)return;
+   Data.commanderLevel=Mathf.Max(1,Data.commanderLevel);
+   Data.commanderXp=Mathf.Max(0,Data.commanderXp)+amount;
+   while(Data.commanderXp>=100*Data.commanderLevel)
+   {
+    Data.commanderXp-=100*Data.commanderLevel;
+    Data.commanderLevel++;
+   }
+  }
+  public static int TutorialStatus=>Data.tutorialStatus;
+  public static bool HasTutorialFlag(string flag)=>!string.IsNullOrEmpty(flag)&&Data.tutorialFlags!=null&&Data.tutorialFlags.Contains(flag);
+  public static string[] TutorialFlags=>Data.tutorialFlags!=null?Data.tutorialFlags.ToArray():Array.Empty<string>();
+  public static void SetTutorialStatus(int status)
+  {
+   Data.tutorialStatus=Mathf.Clamp(status,0,3);
+   Save();
+  }
+  public static void MarkTutorialFlag(string flag)
+  {
+   if(string.IsNullOrEmpty(flag))return;
+   if(Data.tutorialFlags==null)Data.tutorialFlags=new List<string>();
+   if(!Data.tutorialFlags.Contains(flag)){Data.tutorialFlags.Add(flag);Save();}
+  }
+  public static void ResetTutorialForReplay()
+  {
+   Data.tutorialStatus=1;
+   Data.tutorialFlags=new List<string>();
+   Save();
+  }
+  public static void GrantTutorialBonus(int credits,int crystals,string itemId,int itemCount,string summary)
+  {
+   if(credits>0)Data.credits+=credits;
+   if(crystals>0)Data.crystals+=crystals;
+   if(!string.IsNullOrEmpty(itemId)&&itemCount>0)Add(itemId,itemCount);
+   if(credits>=1000)AddCommanderXpInternal(50);
+   Log(string.IsNullOrEmpty(summary)?"Tutorial bonus received":summary);
+   Save();
+  }
+  public static void SwitchAccount(string playerId,string commanderName,string cloudSaveJson,bool isNewAccount)
+  {
+   data=null;
+   if(!string.IsNullOrWhiteSpace(cloudSaveJson)&&!isNewAccount)
+   {
+    try{data=JsonUtility.FromJson<SaveData>(cloudSaveJson);}catch(ArgumentException){data=null;}
+   }
+   if(data==null&&!isNewAccount&&!CloudSyncClient.IsSecondaryInstance)
+   {
+    string local=PlayerPrefs.GetString(SaveKey+"."+playerId,"");
+    try{if(local.Length>0)data=JsonUtility.FromJson<SaveData>(local);}catch(ArgumentException){data=null;}
+   }
+   if(data==null)
+   {
+    data=new SaveData
+    {
+     credits=isNewAccount?1500:Rules.startingCredits,
+     crystals=isNewAccount?100:Rules.startingCrystals,
+     fCores=0,
+     inventorySlots=Rules.initialInventorySlots,
+     commanderLevel=1,
+     commanderXp=0,
+     commanderName=commanderName??"",
+     activeGundam="Unicorn",
+     tutorialStatus=isNewAccount?0:3
+    };
+    data.gundams.Add("Unicorn");
+    data.gundams.Add("Extreme");
+   }
+   if(!string.IsNullOrWhiteSpace(commanderName)&&(isNewAccount||string.IsNullOrWhiteSpace(data.commanderName)))data.commanderName=commanderName.Trim();
+   Normalize(data);
+   if(!CloudSyncClient.IsSecondaryInstance)
+   {
+    PlayerPrefs.SetString(SaveKey+"."+playerId,JsonUtility.ToJson(data));
+    PlayerPrefs.Save();
+   }
+   if(GundamGame.CombatDemo.PlayerSelectionData.Supports(data.activeGundam))
+    GundamGame.CombatDemo.PlayerSelectionData.Equip(data.activeGundam);
+   Version++;
   }
   public static int Credits=>Data.credits;
   public static int Crystals=>Data.crystals;
@@ -68,7 +184,7 @@ namespace GundamLobby
    data=parsed;
    if(!CloudSyncClient.IsSecondaryInstance)
    {
-    PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(data));
+    PlayerPrefs.SetString(ActiveSaveKey,JsonUtility.ToJson(data));
     PlayerPrefs.Save();
    }
    Version++;
@@ -79,7 +195,7 @@ namespace GundamLobby
    string json=JsonUtility.ToJson(Data);
    if(!CloudSyncClient.IsSecondaryInstance)
    {
-    PlayerPrefs.SetString(SaveKey,json);
+    PlayerPrefs.SetString(ActiveSaveKey,json);
     PlayerPrefs.Save();
    }
    Version++;
@@ -88,17 +204,17 @@ namespace GundamLobby
   }
   public static bool BuyGundam(string id,out string message)
   {
-   if(!GundamGame.CombatDemo.PlayerSelectionData.Supports(id)){message="Gundam is unavailable.";return false;}
-   if(OwnsGundam(id)){message="Gundam already owned.";return false;}
-   int price=Rules.GundamPrice(id);if(Credits<price){message="Not enough Credits.";return false;}
-   Data.credits-=price;Data.gundams.Add(id);Data.purchases++;Log("Purchased "+id);Save();message="Gundam unlocked.";return true;
+   if(!GundamGame.CombatDemo.PlayerSelectionData.Supports(id)){message="Gundam không khả dụng.";return false;}
+   if(OwnsGundam(id)){message="Bạn đã sở hữu Gundam này.";return false;}
+   int price=Rules.GundamPrice(id);if(Credits<price){message="Không đủ Credits.";return false;}
+   Data.credits-=price;Data.gundams.Add(id);Data.purchases++;Log("Đã mua "+id);Save();message="Đã mở khóa Gundam!";return true;
   }
   public static bool BuySkin(string id,int skin,out string message)
   {
-   if(skin<0||skin>2||!OwnsGundam(id)){message="Own this Gundam before unlocking its skin.";return false;}
-   if(OwnsSkin(id,skin)){message="Skin already owned.";return false;}
-   int price=Rules.SkinPrice(skin);if(Crystals<price){message="Not enough Crystals.";return false;}
-   Data.crystals-=price;Data.skins.Add(id+":"+skin);Data.purchases++;Log("Unlocked skin for "+id);Save();message="Skin unlocked.";return true;
+   if(skin<0||skin>2||!OwnsGundam(id)){message="Hãy sở hữu Gundam này trước khi mở ngoại hình.";return false;}
+   if(OwnsSkin(id,skin)){message="Bạn đã sở hữu ngoại hình này.";return false;}
+   int price=Rules.SkinPrice(skin);if(Crystals<price){message="Không đủ Crystals.";return false;}
+   Data.crystals-=price;Data.skins.Add(id+":"+skin);Data.purchases++;Log("Đã mở ngoại hình cho "+id);Save();message="Đã mở khóa ngoại hình!";return true;
   }
   public static bool EquipSkin(string id,int skin)
   {
@@ -108,14 +224,14 @@ namespace GundamLobby
   }
   public static bool ExpandInventory(out string message)
   {
-   if(InventorySlots>=Rules.maximumInventorySlots){message="All inventory slots are unlocked.";return false;}
-   int price=NextSlotPrice;if(Credits<price){message="Not enough Credits to unlock a slot.";return false;}
-   Data.credits-=price;Data.inventorySlots++;Save();message="Inventory slot "+InventorySlots+" unlocked.";return true;
+   if(InventorySlots>=Rules.maximumInventorySlots){message="Toàn bộ ô kho đồ đã được mở khóa.";return false;}
+   int price=NextSlotPrice;if(Credits<price){message="Không đủ Credits để mở thêm ô kho.";return false;}
+   Data.credits-=price;Data.inventorySlots++;Save();message="Đã mở khóa ô kho số "+InventorySlots+".";return true;
   }
   public static bool AwardVictory(int credits,int cores,string claim)
   {
    if(string.IsNullOrEmpty(claim)||Data.rewardClaims.Contains(claim))return false;
-   Data.credits+=Mathf.Clamp(credits,0,1000000);Data.fCores+=Mathf.Clamp(cores,0,10000);Data.rewardClaims.Add(claim);Data.victories++;Log("Victory: +"+credits+" Credits, +"+cores+" F-Core");
+   Data.credits+=Mathf.Clamp(credits,0,1000000);Data.fCores+=Mathf.Clamp(cores,0,10000);Data.rewardClaims.Add(claim);Data.victories++;AddCommanderXpInternal(100);Log("Chiến thắng: +"+credits+" Credits, +"+cores+" F-Core");
    if(Data.rewardClaims.Count>100)Data.rewardClaims.RemoveAt(0);Save();return true;
   }
  }

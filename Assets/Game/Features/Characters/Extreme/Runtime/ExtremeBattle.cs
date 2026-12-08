@@ -194,12 +194,15 @@ namespace GundamGame.CombatDemo
             if(orbit)orbit.enabled=true;
         }
 
+        public System.Func<DemoFighter,bool> BeforeEnemyTurnIntercept;
+        public void ResumeAfterExternalDomain()=>Advance();
         void Advance()
         {
             casting = false;
             if(!Player.IsAlive || Enemies.All(e=>!e.IsAlive)) {actor=null;return;}
             if(!target.IsAlive) target=Enemies.First(e=>e.IsAlive);
             do { actor=turns.TakeNext(); } while(EnemiesFrozen && actor && actor!=Player);
+            if(actor&&actor!=Player&&BeforeEnemyTurnIntercept!=null&&BeforeEnemyTurnIntercept(actor))return;
             Notice=actor==Player?"SELECT TARGET AND SKILL":actor.displayName+" / PREPARING ATTACK";
             elapsed=0; reacted=false; reaction=1;
             if(actor!=Player)
@@ -416,15 +419,18 @@ namespace GundamGame.CombatDemo
         }
 
         public bool ReactionWindowOpen => !casting && actor && actor!=Player && !reacted && elapsed>=.76f;
+        public event System.Action<BattleReactionResult> ReactionResolved;
 
         public void Defend(bool parry)
         {
             if(Paused || reacted || actor==Player || !actor)return;
             reacted=true;
             Notice=elapsed<.76f?"TOO EARLY":parry?"PARRY":"DODGE";
-            if(elapsed<.76f)return;
+            if(elapsed<.76f){ReactionResolved?.Invoke(BattleReactionResult.Hit);return;}
             reaction=parry?(Player.defense*1.25f>actor.attack?0:.5f):
                 (Player.speed>actor.speed || UnityEngine.Random.value<.5f?0:1);
+            ReactionResolved?.Invoke(!parry?(reaction==0?BattleReactionResult.Dodge:BattleReactionResult.Hit):
+                reaction==0?BattleReactionResult.FullBlock:BattleReactionResult.HalfBlock);
         }
 
         public void SetCameraHome(Vector3 position,Quaternion rotation,Vector3 focus)

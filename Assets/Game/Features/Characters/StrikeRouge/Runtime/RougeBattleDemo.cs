@@ -442,6 +442,13 @@ namespace GundamGame.CombatDemo
             }
             victim.ReceiveCombatHit(amount,armorDamage,guard);
         }
+        public Func<DemoFighter,bool> BeforeEnemyTurnIntercept;
+        public void ResumeAfterExternalDomain()
+        {
+            if(!player||!player.IsAlive){Phase=BattlePhase.Defeat;return;}
+            if(AllEnemiesDead()){Phase=BattlePhase.Victory;return;}
+            EnsureValidTarget();Run(AdvanceTurns());
+        }
         IEnumerator AdvanceTurns()
         {
             while(player.IsAlive && !AllEnemiesDead())
@@ -449,6 +456,7 @@ namespace GundamGame.CombatDemo
                 CurrentActor=turnOrder.TakeNext();
                 if(CurrentActor==null)yield break;
                 if(enemiesFrozenForTest && CurrentActor!=player)continue;
+                if(CurrentActor!=player&&BeforeEnemyTurnIntercept!=null&&BeforeEnemyTurnIntercept(CurrentActor))yield break;
                 if(CurrentActor==player)
                 {Phase=BattlePhase.PlayerTurn;LastMessage="YOUR TURN / tap any enemy, choose a skill, then EXECUTE";yield break;}
                 yield return EnemyAttack(CurrentActor);

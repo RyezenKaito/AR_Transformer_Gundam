@@ -1,0 +1,54 @@
+{
+  "duplicate_guids": {},
+  "unresolved": {
+    "da692e001514ec24dbc4cca1949ff7e8": [
+      "Assets/Game/Features/World\\Flora-Form\\Resources\\Materials\\Juniper_Bush_01_Trunk.mat",
+      "Assets/Game/Features/World\\Flora-Form\\Resources\\Materials\\Juniper_Bush_01.mat"
+    ],
+    "c0dd2e8728528cc44a792cb5f26cd607": [
+      "Assets/Game/Features/World\\Flora-Form\\Resources\\Materials\\Juniper_Bush_01_Trunk.mat"
+    ],
+    "1f537d854e0bae44585d590770eb7418": [
+      "Assets/Game/Features/World\\Flora-Form\\Resources\\Materials\\Juniper_Bush_01_Trunk.mat"
+    ],
+    "8ff64253f62dd1346a5038293d44fa39": [
+      "Assets/Game/Features/World\\Flora-Form\\Resources\\Materials\\Juniper_Bush_01.mat"
+    ],
+    "aa486462e6be1764e89c788ba30e61f7": [
+      "Assets/Game/Features/World\\Flora-Form\\Resources\\Materials\\Juniper_Bush_01.mat"
+    ],
+    "36b2627314c0ff7458bdec9c1d15e485": [
+      "Assets/Game/Features/World\\TheTalesFactory\\Photoscanned MoutainsRocks PBR\\Materials\\MountainsRocks01.mat"
+    ]
+  },
+  "package_references": {
+    "d7fd9488000d3734a9e00ee676215985": "Library/PackageCache\\com.unity.render-pipelines.core@a4c9a9793789\\Runtime\\Volume\\VolumeProfile.cs.meta",
+    "172515602e62fb746b5d573b38a5fe58": "Library/PackageCache\\com.unity.render-pipelines.core@a4c9a9793789\\Runtime\\Volume\\Volume.cs.meta",
+    "650dd9526735d5b46b79224bc6e94025": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Shaders\\Unlit.shader.meta",
+    "0406db5a14f94604a8c57ccfbc9f3b46": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Shaders\\Particles\\ParticlesUnlit.shader.meta",
+    "933532a4fcc9baf4fa0491de14d08ed7": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Shaders\\Lit.shader.meta",
+    "474bcb49853aa07438625e644c072ee6": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Runtime\\UniversalAdditionalLightData.cs.meta",
+    "a79441f348de89743a2939f4d699eac1": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Runtime\\UniversalAdditionalCameraData.cs.meta",
+    "01614664b831546d2ae94a42149d80ac": "Library/PackageCache\\com.unity.inputsystem@7a4e1a2a8194\\InputSystem\\Runtime\\Plugins\\UI\\InputSystemUIInputModule.cs.meta",
+    "97c23e3b12dc18c42a140437e53d3951": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Runtime\\Overrides\\Tonemapping.cs.meta",
+    "66f335fb1ffd8684294ad653bf1c7564": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Runtime\\Overrides\\ColorAdjustments.cs.meta",
+    "0b2db86121404754db890f4c8dfe81b2": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Runtime\\Overrides\\Bloom.cs.meta",
+    "31321ba15b8f8eb4c954353edc038b1d": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Runtime\\Materials\\Lit.mat.meta",
+    "fc1515ab76e54f068e2f2207940fab32": "Library/PackageCache\\com.unity.inputsystem@7a4e1a2a8194\\InputSystem\\Runtime\\Actions\\InputActionReference.cs.meta",
+    "39fa3d8997a24136984ca6e2c99902bc": "Library/PackageCache\\com.unity.inputsystem@7a4e1a2a8194\\InputSystem\\Runtime\\Actions\\InputActionAsset.cs.meta",
+    "d0353a89b1f911e48b9e16bdc9f2e058": "Library/PackageCache\\com.unity.render-pipelines.universal@73b4c4ff130e\\Editor\\AssetVersion.cs.meta",
+    "5f7201a12d95ffc409449d95f23cf332": "Library/PackageCache\\com.unity.ugui@1c4864518158\\Runtime\\UGUI\\UI\\Core\\Text.cs.meta",
+    "0cd44c1031e13a943bb63640046fad76": "Library/PackageCache\\com.unity.ugui@1c4864518158\\Runtime\\UGUI\\UI\\Core\\Layout\\CanvasScaler.cs.meta",
+    "fe87c0e1cc204ed48ad3b37840f39efc": "Library/PackageCache\\com.unity.ugui@1c4864518158\\Runtime\\UGUI\\UI\\Core\\Image.cs.meta",
+    "dc42784cf147c0c48a680349fa168899": "Library/PackageCache\\com.unity.ugui@1c4864518158\\Runtime\\UGUI\\UI\\Core\\GraphicRaycaster.cs.meta",
+    "4e29b1a8efbd4b44bb3f3716e73f07ff": "Library/PackageCache\\com.unity.ugui@1c4864518158\\Runtime\\UGUI\\UI\\Core\\Button.cs.meta",
+    "76c392e42b5098c458856cdf6ecaaaa1": "Library/PackageCache\\com.unity.ugui@1c4864518158\\Runtime\\UGUI\\EventSystem\\EventSystem.cs.meta"
+  },
+  "resolution": "Removed orphan HDRP editor subassets and cleared absent HDRP/displacement properties in three imported materials; URP albedo/normal textures retained.",
+  "fixed_materials": [
+    "Assets\\Game\\Features\\World\\Flora-Form\\Resources\\Materials\\Juniper_Bush_01.mat",
+    "Assets\\Game\\Features\\World\\Flora-Form\\Resources\\Materials\\Juniper_Bush_01_Trunk.mat",
+    "Assets\\Game\\Features\\World\\TheTalesFactory\\Photoscanned MoutainsRocks PBR\\Materials\\MountainsRocks01.mat"
+  ],
+  "remaining_unresolved": []
+}

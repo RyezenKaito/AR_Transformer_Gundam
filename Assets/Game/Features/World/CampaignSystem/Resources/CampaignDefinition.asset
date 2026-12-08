@@ -1,0 +1,794 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3cf8df8015052f45a737bba4dd3dd97, type: 3}
+  m_Name: CampaignDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::GundamCampaign.CampaignDefinition
+  regions:
+  - id: city
+    title: "TH\xC0NH PH\u1ED0"
+    subtitle: "\u0110\u1EA1i l\u1ED9 v\xE0 khu \u0111\xF4 th\u1ECB \u0111\u1ED5 n\xE1t"
+    environmentId: street-city
+    color: {r: 0.68, g: 0.91, b: 0.85, a: 1}
+    center: {x: -25, y: 3, z: -21}
+    orbit: 0
+    difficulty: 1
+    artwork: {fileID: 2800000, guid: 32cf8480d8429b240b683e0d25115e6e, type: 3}
+    worldUV: {x: 0.18, y: 0.68}
+    routeUV:
+    - {x: 0.14, y: 0.75}
+    - {x: 0.11, y: 0.7}
+    - {x: 0.13, y: 0.65}
+    - {x: 0.22, y: 0.6}
+    - {x: 0.26, y: 0.53}
+    - {x: 0.3, y: 0.56}
+    - {x: 0.34, y: 0.6}
+    - {x: 0.47, y: 0.6}
+    - {x: 0.55, y: 0.57}
+    - {x: 0.56, y: 0.53}
+    - {x: 0.6, y: 0.49}
+    - {x: 0.69, y: 0.45}
+    - {x: 0.73, y: 0.41}
+    - {x: 0.73, y: 0.38}
+    - {x: 0.75, y: 0.34}
+    - {x: 0.81, y: 0.31}
+    - {x: 0.85, y: 0.27}
+  - id: warehouse
+    title: SECTOR 09
+    subtitle: "Nh\xE0 kho, container v\xE0 c\u1EA3ng ph\xF3ng"
+    environmentId: warehouse-sector09
+    color: {r: 0.91, g: 0.72, b: 0.39, a: 1}
+    center: {x: 7, y: 3, z: -23}
+    orbit: 0
+    difficulty: 1.04
+    artwork: {fileID: 2800000, guid: c4b5d8aec61bb404ca102a1248faf4b5, type: 3}
+    worldUV: {x: 0.72, y: 0.76}
+    routeUV:
+    - {x: 0.12, y: 0.75}
+    - {x: 0.18, y: 0.74}
+    - {x: 0.22, y: 0.7}
+    - {x: 0.23, y: 0.67}
+    - {x: 0.2, y: 0.64}
+    - {x: 0.16, y: 0.62}
+    - {x: 0.18, y: 0.59}
+    - {x: 0.25, y: 0.59}
+    - {x: 0.34, y: 0.64}
+    - {x: 0.4, y: 0.59}
+    - {x: 0.41, y: 0.55}
+    - {x: 0.43, y: 0.53}
+    - {x: 0.49, y: 0.49}
+    - {x: 0.59, y: 0.5}
+    - {x: 0.62, y: 0.46}
+    - {x: 0.62, y: 0.41}
+    - {x: 0.68, y: 0.42}
+    - {x: 0.78, y: 0.43}
+    - {x: 0.82, y: 0.39}
+    - {x: 0.8, y: 0.35}
+    - {x: 0.82, y: 0.3}
+    - {x: 0.87, y: 0.29}
+  - id: desert
+    title: "SA M\u1EA0C"
+    subtitle: "Ti\u1EC1n \u0111\u1ED3n gi\u1EEFa h\u1EBBm n\xFAi \u0111\u1ECF"
+    environmentId: desert-outpost
+    color: {r: 0.94, g: 0.67, b: 0.38, a: 1}
+    center: {x: 32, y: 3, z: 2}
+    orbit: 0
+    difficulty: 1.08
+    artwork: {fileID: 2800000, guid: cb8557885ab042b4dad3ecfbd1c54925, type: 3}
+    worldUV: {x: 0.8, y: 0.51}
+    routeUV:
+    - {x: 0.2, y: 0.76}
+    - {x: 0.25, y: 0.73}
+    - {x: 0.26, y: 0.68}
+    - {x: 0.24, y: 0.66}
+    - {x: 0.27, y: 0.62}
+    - {x: 0.34, y: 0.58}
+    - {x: 0.42, y: 0.58}
+    - {x: 0.49, y: 0.54}
+    - {x: 0.51, y: 0.51}
+    - {x: 0.51, y: 0.47}
+    - {x: 0.59, y: 0.48}
+    - {x: 0.66, y: 0.45}
+    - {x: 0.73, y: 0.43}
+    - {x: 0.79, y: 0.44}
+    - {x: 0.81, y: 0.4}
+    - {x: 0.8, y: 0.36}
+    - {x: 0.83, y: 0.31}
+    - {x: 0.85, y: 0.27}
+    - {x: 0.89, y: 0.22}
+  - id: harbor
+    title: "C\u1EA2NG CH\xCCM"
+    subtitle: "Ph\u1EBF t\xEDch d\u01B0\u1EDBi \u0111\xE1y bi\u1EC3n"
+    environmentId: sunken-harbor
+    color: {r: 0.36, g: 0.88, b: 0.94, a: 1}
+    center: {x: -34, y: 1, z: 17}
+    orbit: 0
+    difficulty: 1.12
+    artwork: {fileID: 2800000, guid: 7c5dd50bc6685b24c81ac0d44ac6b546, type: 3}
+    worldUV: {x: 0.6, y: 0.85}
+    routeUV:
+    - {x: 0.18, y: 0.76}
+    - {x: 0.22, y: 0.7}
+    - {x: 0.23, y: 0.65}
+    - {x: 0.29, y: 0.62}
+    - {x: 0.32, y: 0.56}
+    - {x: 0.39, y: 0.61}
+    - {x: 0.4, y: 0.66}
+    - {x: 0.46, y: 0.72}
+    - {x: 0.54, y: 0.74}
+    - {x: 0.61, y: 0.68}
+    - {x: 0.64, y: 0.61}
+    - {x: 0.63, y: 0.56}
+    - {x: 0.65, y: 0.5}
+    - {x: 0.68, y: 0.46}
+    - {x: 0.77, y: 0.52}
+    - {x: 0.81, y: 0.49}
+    - {x: 0.8, y: 0.44}
+    - {x: 0.77, y: 0.4}
+    - {x: 0.81, y: 0.34}
+    - {x: 0.86, y: 0.27}
+  - id: volcano
+    title: "N\xDAI L\u1EECA"
+    subtitle: "Chi\u1EBFn tuy\u1EBFn b\xEAn d\xF2ng dung nham"
+    environmentId: volcanic-caldera
+    color: {r: 1, g: 0.43, b: 0.23, a: 1}
+    center: {x: 16, y: 5, z: 31}
+    orbit: 0
+    difficulty: 1.16
+    artwork: {fileID: 2800000, guid: 1a2802c881b121948a14a7858eb15c2e, type: 3}
+    worldUV: {x: 0.84, y: 0.25}
+    routeUV:
+    - {x: 0.13, y: 0.78}
+    - {x: 0.18, y: 0.81}
+    - {x: 0.22, y: 0.77}
+    - {x: 0.23, y: 0.72}
+    - {x: 0.25, y: 0.67}
+    - {x: 0.32, y: 0.62}
+    - {x: 0.38, y: 0.65}
+    - {x: 0.41, y: 0.7}
+    - {x: 0.46, y: 0.71}
+    - {x: 0.5, y: 0.67}
+    - {x: 0.51, y: 0.62}
+    - {x: 0.6, y: 0.59}
+    - {x: 0.65, y: 0.57}
+    - {x: 0.65, y: 0.52}
+    - {x: 0.64, y: 0.49}
+    - {x: 0.67, y: 0.46}
+    - {x: 0.75, y: 0.48}
+    - {x: 0.78, y: 0.45}
+    - {x: 0.78, y: 0.42}
+    - {x: 0.82, y: 0.38}
+    - {x: 0.86, y: 0.36}
+  - id: orbital
+    title: "QU\u1EF8 \u0110\u1EA0O"
+    subtitle: "Tr\xE1i \u0110\u1EA5t v\xE0 v\xE0nh m\u1EA3nh v\u1EE1"
+    environmentId: orbital-frontier
+    color: {r: 0.72, g: 0.68, b: 1, a: 1}
+    center: {x: 8, y: 5, z: 2}
+    orbit: 1
+    difficulty: 1.2
+    artwork: {fileID: 2800000, guid: 6a1c95f408d23cc4ab0e4e1f95755ef3, type: 3}
+    worldUV: {x: 0.6, y: 0.14}
+    routeUV:
+    - {x: 0.17, y: 0.82}
+    - {x: 0.25, y: 0.77}
+    - {x: 0.3, y: 0.7}
+    - {x: 0.3, y: 0.61}
+    - {x: 0.34, y: 0.55}
+    - {x: 0.4, y: 0.52}
+    - {x: 0.45, y: 0.55}
+    - {x: 0.5, y: 0.61}
+    - {x: 0.57, y: 0.61}
+    - {x: 0.63, y: 0.55}
+    - {x: 0.64, y: 0.49}
+    - {x: 0.6, y: 0.44}
+    - {x: 0.61, y: 0.41}
+    - {x: 0.66, y: 0.4}
+    - {x: 0.73, y: 0.36}
+    - {x: 0.81, y: 0.35}
+    - {x: 0.86, y: 0.28}
+  missions:
+  - id: city-01
+    title: "\u0110\u1EA1i l\u1ED9 trung t\xE2m"
+    prerequisite: 
+    region: 0
+    level: 1
+    anchor: {x: -34, y: 2, z: -29}
+    mapUV: {x: 0.14, y: 0.75}
+    combatMode: 0
+    battleView:
+      id: city-view-01
+      landmark: "\u0110\u1EA1i l\u1ED9 trung t\xE2m"
+      decorationSourcePath: 
+      yaw: 90
+      pitch: 14
+      distance: 8.2
+      rotateFormation: 1
+      formationYaw: 0
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: city-02
+    title: "D\xE3y ph\u1ED1 b\xEAn tr\xE1i"
+    prerequisite: city-01
+    region: 0
+    level: 2
+    anchor: {x: -29, y: 3, z: -23}
+    mapUV: {x: 0.26, y: 0.53}
+    combatMode: 0
+    battleView:
+      id: city-view-02
+      landmark: "D\xE3y ph\u1ED1 b\xEAn tr\xE1i"
+      decorationSourcePath: 
+      yaw: 90
+      pitch: 14
+      distance: 8.2
+      rotateFormation: 1
+      formationYaw: -25
+      decorationCount: 0
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: city-03
+    title: "G\xF3c ph\u1ED1 m\u1EDF r\u1ED9ng"
+    prerequisite: city-02
+    region: 0
+    level: 3
+    anchor: {x: -23, y: 3, z: -20}
+    mapUV: {x: 0.47, y: 0.6}
+    combatMode: 0
+    battleView:
+      id: city-view-03
+      landmark: "G\xF3c ph\u1ED1 m\u1EDF r\u1ED9ng"
+      decorationSourcePath: 
+      yaw: 90
+      pitch: 14
+      distance: 8.2
+      rotateFormation: 1
+      formationYaw: 25
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: city-04
+    title: "T\u1EA7m nh\xECn s\xE1t \u0111\u1EA1i l\u1ED9"
+    prerequisite: city-03
+    region: 0
+    level: 4
+    anchor: {x: -18, y: 3, z: -16}
+    mapUV: {x: 0.69, y: 0.45}
+    combatMode: 0
+    battleView:
+      id: city-view-04
+      landmark: "T\u1EA7m nh\xECn s\xE1t \u0111\u1EA1i l\u1ED9"
+      decorationSourcePath: 
+      yaw: 90
+      pitch: 14
+      distance: 8.2
+      rotateFormation: 1
+      formationYaw: -40
+      decorationCount: 0
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: city-05
+    title: "To\xE0n c\u1EA3nh \u0111\xF4 th\u1ECB"
+    prerequisite: city-04
+    region: 0
+    level: 5
+    anchor: {x: -12, y: 3, z: -12}
+    mapUV: {x: 0.85, y: 0.27}
+    combatMode: 0
+    battleView:
+      id: city-view-05
+      landmark: "To\xE0n c\u1EA3nh \u0111\xF4 th\u1ECB"
+      decorationSourcePath: 
+      yaw: 90
+      pitch: 14
+      distance: 8.2
+      rotateFormation: 1
+      formationYaw: 30
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: warehouse-01
+    title: "S\xE2n kho ch\xEDnh"
+    prerequisite: city-05
+    region: 1
+    level: 1
+    anchor: {x: -4, y: 3, z: -28}
+    mapUV: {x: 0.12, y: 0.75}
+    combatMode: 0
+    battleView:
+      id: warehouse-view-01
+      landmark: "S\xE2n kho ch\xEDnh"
+      decorationSourcePath: BattleContent/Warehouse_Sector09/06_CargoPerimeter/Shelf
+        Variation 03/SciFi_Crate_Short (45)
+      yaw: 72
+      pitch: 16
+      distance: 8
+      rotateFormation: 1
+      formationYaw: 0
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: warehouse-02
+    title: "H\u01B0\u1EDBng b\xE3i h\xE0ng"
+    prerequisite: warehouse-01
+    region: 1
+    level: 2
+    anchor: {x: 2, y: 3, z: -24}
+    mapUV: {x: 0.34, y: 0.64}
+    combatMode: 0
+    battleView:
+      id: warehouse-view-02
+      landmark: "H\u01B0\u1EDBng b\xE3i h\xE0ng"
+      decorationSourcePath: BattleContent/Warehouse_Sector09/06_CargoPerimeter/Shelf
+        Variation 03/SciFi_Crate_Short (45)
+      yaw: 72
+      pitch: 16
+      distance: 8
+      rotateFormation: 1
+      formationYaw: -25
+      decorationCount: 1
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: warehouse-03
+    title: "H\u01B0\u1EDBng thi\u1EBFt b\u1ECB kho"
+    prerequisite: warehouse-02
+    region: 1
+    level: 3
+    anchor: {x: 8, y: 3, z: -20}
+    mapUV: {x: 0.49, y: 0.49}
+    combatMode: 0
+    battleView:
+      id: warehouse-view-03
+      landmark: "H\u01B0\u1EDBng thi\u1EBFt b\u1ECB kho"
+      decorationSourcePath: BattleContent/Warehouse_Sector09/06_CargoPerimeter/Shelf
+        Variation 03/SciFi_Crate_Short (45)
+      yaw: 72
+      pitch: 16
+      distance: 8
+      rotateFormation: 1
+      formationYaw: 40
+      decorationCount: 2
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: warehouse-04
+    title: "G\xF3c nh\xE0 x\u01B0\u1EDFng"
+    prerequisite: warehouse-03
+    region: 1
+    level: 4
+    anchor: {x: 13, y: 3, z: -17}
+    mapUV: {x: 0.68, y: 0.42}
+    combatMode: 0
+    battleView:
+      id: warehouse-view-04
+      landmark: "G\xF3c nh\xE0 x\u01B0\u1EDFng"
+      decorationSourcePath: BattleContent/Warehouse_Sector09/06_CargoPerimeter/Shelf
+        Variation 03/SciFi_Crate_Short (45)
+      yaw: 72
+      pitch: 16
+      distance: 8
+      rotateFormation: 1
+      formationYaw: -37
+      decorationCount: 1
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: warehouse-05
+    title: "To\xE0n c\u1EA3nh Sector 09"
+    prerequisite: warehouse-04
+    region: 1
+    level: 5
+    anchor: {x: 18, y: 3, z: -13}
+    mapUV: {x: 0.87, y: 0.29}
+    combatMode: 0
+    battleView:
+      id: warehouse-view-05
+      landmark: "To\xE0n c\u1EA3nh Sector 09"
+      decorationSourcePath: BattleContent/Warehouse_Sector09/06_CargoPerimeter/Shelf
+        Variation 03/SciFi_Crate_Short (45)
+      yaw: 72
+      pitch: 16
+      distance: 8
+      rotateFormation: 1
+      formationYaw: -7
+      decorationCount: 2
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: desert-01
+    title: "\u0110\u01B0\u1EDDng c\xE1t ti\u1EC1n \u0111\u1ED3n"
+    prerequisite: warehouse-05
+    region: 2
+    level: 1
+    anchor: {x: 24, y: 3, z: -8}
+    mapUV: {x: 0.2, y: 0.76}
+    combatMode: 0
+    battleView:
+      id: desert-view-01
+      landmark: "\u0110\u01B0\u1EDDng c\xE1t ti\u1EC1n \u0111\u1ED3n"
+      decorationSourcePath: Desert_Battlefield/Desert_LayoutOrigin/03_Industry_I01_I07/I04
+        Supply cluster 0/Weathered barrel/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: 0
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: desert-02
+    title: "H\u01B0\u1EDBng l\xE0ng b\u1ECF hoang"
+    prerequisite: desert-01
+    region: 2
+    level: 2
+    anchor: {x: 28, y: 3, z: -3}
+    mapUV: {x: 0.34, y: 0.58}
+    combatMode: 0
+    battleView:
+      id: desert-view-02
+      landmark: "H\u01B0\u1EDBng l\xE0ng b\u1ECF hoang"
+      decorationSourcePath: Desert_Battlefield/Desert_LayoutOrigin/03_Industry_I01_I07/I04
+        Supply cluster 0/Weathered barrel/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: -25
+      decorationCount: 1
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: desert-03
+    title: "H\u01B0\u1EDBng h\u1EBBm n\xFAi"
+    prerequisite: desert-02
+    region: 2
+    level: 3
+    anchor: {x: 32, y: 3, z: 2}
+    mapUV: {x: 0.51, y: 0.47}
+    combatMode: 0
+    battleView:
+      id: desert-view-03
+      landmark: "H\u01B0\u1EDBng h\u1EBBm n\xFAi"
+      decorationSourcePath: Desert_Battlefield/Desert_LayoutOrigin/03_Industry_I01_I07/I04
+        Supply cluster 0/Weathered barrel/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: 25
+      decorationCount: 2
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: desert-04
+    title: "H\u01B0\u1EDBng th\xE1p canh"
+    prerequisite: desert-03
+    region: 2
+    level: 4
+    anchor: {x: 36, y: 4, z: 7}
+    mapUV: {x: 0.73, y: 0.43}
+    combatMode: 0
+    battleView:
+      id: desert-view-04
+      landmark: "H\u01B0\u1EDBng th\xE1p canh"
+      decorationSourcePath: Desert_Battlefield/Desert_LayoutOrigin/03_Industry_I01_I07/I04
+        Supply cluster 0/Weathered barrel/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: -40
+      decorationCount: 1
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: desert-05
+    title: "To\xE0n c\u1EA3nh ti\u1EC1n \u0111\u1ED3n"
+    prerequisite: desert-04
+    region: 2
+    level: 5
+    anchor: {x: 39, y: 5, z: 12}
+    mapUV: {x: 0.89, y: 0.22}
+    combatMode: 0
+    battleView:
+      id: desert-view-05
+      landmark: "To\xE0n c\u1EA3nh ti\u1EC1n \u0111\u1ED3n"
+      decorationSourcePath: Desert_Battlefield/Desert_LayoutOrigin/03_Industry_I01_I07/I04
+        Supply cluster 0/Weathered barrel/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: 35
+      decorationCount: 2
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: harbor-01
+    title: "L\u1ED1i v\xE0o c\u1EA3ng ch\xECm"
+    prerequisite: desert-05
+    region: 3
+    level: 1
+    anchor: {x: -43, y: 1, z: 8}
+    mapUV: {x: 0.18, y: 0.76}
+    combatMode: 0
+    battleView:
+      id: harbor-view-01
+      landmark: "L\u1ED1i v\xE0o c\u1EA3ng ch\xECm"
+      decorationSourcePath: SunkenHarbor_Battlefield/SunkenHarbor_LayoutOrigin/03_IndustrialTanksPumpsAndCrane/U12
+        Seabed machinery debris 0/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: 0
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: harbor-02
+    title: "H\u01B0\u1EDBng b\xE3i h\xE0ng ch\xECm"
+    prerequisite: harbor-01
+    region: 3
+    level: 2
+    anchor: {x: -39, y: 1, z: 13}
+    mapUV: {x: 0.32, y: 0.56}
+    combatMode: 0
+    battleView:
+      id: harbor-view-02
+      landmark: "H\u01B0\u1EDBng b\xE3i h\xE0ng ch\xECm"
+      decorationSourcePath: SunkenHarbor_Battlefield/SunkenHarbor_LayoutOrigin/03_IndustrialTanksPumpsAndCrane/U12
+        Seabed machinery debris 0/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: -25
+      decorationCount: 1
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: harbor-03
+    title: "H\u01B0\u1EDBng c\u1EA7n c\u1EA9u"
+    prerequisite: harbor-02
+    region: 3
+    level: 3
+    anchor: {x: -34, y: 1, z: 17}
+    mapUV: {x: 0.54, y: 0.74}
+    combatMode: 0
+    battleView:
+      id: harbor-view-03
+      landmark: "H\u01B0\u1EDBng c\u1EA7n c\u1EA9u"
+      decorationSourcePath: SunkenHarbor_Battlefield/SunkenHarbor_LayoutOrigin/03_IndustrialTanksPumpsAndCrane/U12
+        Seabed machinery debris 0/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: 25
+      decorationCount: 2
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: harbor-04
+    title: "H\u01B0\u1EDBng ph\u1EBF t\xEDch s\xE2u"
+    prerequisite: harbor-03
+    region: 3
+    level: 4
+    anchor: {x: -29, y: 1, z: 21}
+    mapUV: {x: 0.68, y: 0.46}
+    combatMode: 0
+    battleView:
+      id: harbor-view-04
+      landmark: "H\u01B0\u1EDBng ph\u1EBF t\xEDch s\xE2u"
+      decorationSourcePath: SunkenHarbor_Battlefield/SunkenHarbor_LayoutOrigin/03_IndustrialTanksPumpsAndCrane/U12
+        Seabed machinery debris 0/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: -40
+      decorationCount: 1
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: harbor-05
+    title: "To\xE0n c\u1EA3nh \u0111\xE1y c\u1EA3ng"
+    prerequisite: harbor-04
+    region: 3
+    level: 5
+    anchor: {x: -24, y: 2, z: 25}
+    mapUV: {x: 0.86, y: 0.27}
+    combatMode: 0
+    battleView:
+      id: harbor-view-05
+      landmark: "To\xE0n c\u1EA3nh \u0111\xE1y c\u1EA3ng"
+      decorationSourcePath: SunkenHarbor_Battlefield/SunkenHarbor_LayoutOrigin/03_IndustrialTanksPumpsAndCrane/U12
+        Seabed machinery debris 0/Barrel01a
+      yaw: 85
+      pitch: 8
+      distance: 9
+      rotateFormation: 1
+      formationYaw: 35
+      decorationCount: 2
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: volcano-01
+    title: "S\xE2n \u0111\xE1 basalt"
+    prerequisite: harbor-05
+    region: 4
+    level: 1
+    anchor: {x: 6, y: 2, z: 24}
+    mapUV: {x: 0.13, y: 0.78}
+    combatMode: 0
+    battleView:
+      id: volcano-view-01
+      landmark: "S\xE2n \u0111\xE1 basalt"
+      decorationSourcePath: 
+      yaw: 85
+      pitch: 4
+      distance: 9
+      rotateFormation: 1
+      formationYaw: 0
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: volcano-02
+    title: "H\u01B0\u1EDBng d\xF2ng dung nham"
+    prerequisite: volcano-01
+    region: 4
+    level: 2
+    anchor: {x: 9, y: 3, z: 28}
+    mapUV: {x: 0.32, y: 0.62}
+    combatMode: 0
+    battleView:
+      id: volcano-view-02
+      landmark: "H\u01B0\u1EDBng d\xF2ng dung nham"
+      decorationSourcePath: 
+      yaw: 85
+      pitch: 4
+      distance: 9
+      rotateFormation: 1
+      formationYaw: -25
+      decorationCount: 0
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: volcano-03
+    title: "H\u01B0\u1EDBng s\u01B0\u1EDDn n\xFAi"
+    prerequisite: volcano-02
+    region: 4
+    level: 3
+    anchor: {x: 12, y: 6, z: 31}
+    mapUV: {x: 0.46, y: 0.71}
+    combatMode: 0
+    battleView:
+      id: volcano-view-03
+      landmark: "H\u01B0\u1EDBng s\u01B0\u1EDDn n\xFAi"
+      decorationSourcePath: 
+      yaw: 85
+      pitch: 4
+      distance: 9
+      rotateFormation: 1
+      formationYaw: 25
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: volcano-04
+    title: "H\u01B0\u1EDBng khe l\u1EEDa"
+    prerequisite: volcano-03
+    region: 4
+    level: 4
+    anchor: {x: 21, y: 6, z: 32}
+    mapUV: {x: 0.67, y: 0.46}
+    combatMode: 0
+    battleView:
+      id: volcano-view-04
+      landmark: "H\u01B0\u1EDBng khe l\u1EEDa"
+      decorationSourcePath: 
+      yaw: 85
+      pitch: 4
+      distance: 9
+      rotateFormation: 1
+      formationYaw: -40
+      decorationCount: 0
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: volcano-05
+    title: "To\xE0n c\u1EA3nh l\xF2ng ch\u1EA3o"
+    prerequisite: volcano-04
+    region: 4
+    level: 5
+    anchor: {x: 17, y: 8, z: 36}
+    mapUV: {x: 0.86, y: 0.36}
+    combatMode: 0
+    battleView:
+      id: volcano-view-05
+      landmark: "To\xE0n c\u1EA3nh l\xF2ng ch\u1EA3o"
+      decorationSourcePath: 
+      yaw: 85
+      pitch: 4
+      distance: 9
+      rotateFormation: 1
+      formationYaw: 35
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: orbital-01
+    title: "Qu\u1EF9 \u0111\u1EA1o Tr\xE1i \u0110\u1EA5t"
+    prerequisite: volcano-05
+    region: 5
+    level: 1
+    anchor: {x: -8, y: 2, z: -12}
+    mapUV: {x: 0.17, y: 0.82}
+    combatMode: 0
+    battleView:
+      id: orbital-view-01
+      landmark: "Qu\u1EF9 \u0111\u1EA1o Tr\xE1i \u0110\u1EA5t"
+      decorationSourcePath: OrbitalFrontier_Battlefield/LayoutOrigin/04_AsteroidField/A65
+        Asteroid variant 5/Asteroids_18/Asteroid_no_6_Material #3_0
+      yaw: 65
+      pitch: 18
+      distance: 10
+      rotateFormation: 1
+      formationYaw: 0
+      decorationCount: 0
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: orbital-02
+    title: "H\u01B0\u1EDBng \u0111o\xE0n t\xE0u"
+    prerequisite: orbital-01
+    region: 5
+    level: 2
+    anchor: {x: 1, y: 3, z: -8}
+    mapUV: {x: 0.34, y: 0.55}
+    combatMode: 0
+    battleView:
+      id: orbital-view-02
+      landmark: "H\u01B0\u1EDBng \u0111o\xE0n t\xE0u"
+      decorationSourcePath: OrbitalFrontier_Battlefield/LayoutOrigin/04_AsteroidField/A65
+        Asteroid variant 5/Asteroids_18/Asteroid_no_6_Material #3_0
+      yaw: 65
+      pitch: 18
+      distance: 10
+      rotateFormation: 1
+      formationYaw: -25
+      decorationCount: 1
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: orbital-03
+    title: "H\u01B0\u1EDBng v\xF9ng m\u1EA3nh v\u1EE1"
+    prerequisite: orbital-02
+    region: 5
+    level: 3
+    anchor: {x: 12, y: 3, z: -2}
+    mapUV: {x: 0.5, y: 0.61}
+    combatMode: 0
+    battleView:
+      id: orbital-view-03
+      landmark: "H\u01B0\u1EDBng v\xF9ng m\u1EA3nh v\u1EE1"
+      decorationSourcePath: OrbitalFrontier_Battlefield/LayoutOrigin/04_AsteroidField/A65
+        Asteroid variant 5/Asteroids_18/Asteroid_no_6_Material #3_0
+      yaw: 65
+      pitch: 18
+      distance: 10
+      rotateFormation: 1
+      formationYaw: 45
+      decorationCount: 2
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  - id: orbital-04
+    title: "H\u01B0\u1EDBng thi\xEAn th\u1EA1ch"
+    prerequisite: orbital-03
+    region: 5
+    level: 4
+    anchor: {x: 22, y: 4, z: 6}
+    mapUV: {x: 0.66, y: 0.4}
+    combatMode: 0
+    battleView:
+      id: orbital-view-04
+      landmark: "H\u01B0\u1EDBng thi\xEAn th\u1EA1ch"
+      decorationSourcePath: OrbitalFrontier_Battlefield/LayoutOrigin/04_AsteroidField/A65
+        Asteroid variant 5/Asteroids_18/Asteroid_no_6_Material #3_0
+      yaw: 65
+      pitch: 18
+      distance: 10
+      rotateFormation: 1
+      formationYaw: -35
+      decorationCount: 1
+      decorationOffset: {x: 1.2, y: 0, z: 1.5}
+  - id: orbital-05
+    title: "To\xE0n c\u1EA3nh h\u1EA1m \u0111\u1ED9i"
+    prerequisite: orbital-04
+    region: 5
+    level: 5
+    anchor: {x: 31, y: 4, z: 14}
+    mapUV: {x: 0.86, y: 0.28}
+    combatMode: 0
+    battleView:
+      id: orbital-view-05
+      landmark: "To\xE0n c\u1EA3nh h\u1EA1m \u0111\u1ED9i"
+      decorationSourcePath: OrbitalFrontier_Battlefield/LayoutOrigin/04_AsteroidField/A65
+        Asteroid variant 5/Asteroids_18/Asteroid_no_6_Material #3_0
+      yaw: 65
+      pitch: 18
+      distance: 10
+      rotateFormation: 1
+      formationYaw: 10
+      decorationCount: 2
+      decorationOffset: {x: -1.2, y: 0, z: -1.5}
+  earthMaterial: {fileID: 2100000, guid: 1345367e3329cd9489c080d36971c2a4, type: 2}
+  skyMaterial: {fileID: 2100000, guid: f6426c9e88d2edb468ff8c71ba099996, type: 2}
+  shipPrefab: {fileID: 2527468408593430755, guid: 4dc66812f951f6e4a8721198d79b1836, type: 3}
+  asteroidPrefab: {fileID: 5642341852873990501, guid: 8a85b9f212ef73d4aa180403f7daf861, type: 3}
+  blurShader: {fileID: 4800000, guid: b3faf81d8c35e7e4f9f44099a7594d01, type: 3}
+  worldArtwork: {fileID: 2800000, guid: afcb285459b9e2f43a4943253a08a618, type: 3}

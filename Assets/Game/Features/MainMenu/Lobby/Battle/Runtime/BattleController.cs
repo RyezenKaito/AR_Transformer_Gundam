@@ -32,6 +32,10 @@ namespace GundamLobby
         public bool IsOpen=>battleCanvas&&battleCanvas.activeSelf;
         public GameObject PreviewModel=>previewModel;
         public int LaunchCount {get;private set;}
+        public static event System.Action<BattleController> BattleOpened;
+        public static event System.Action BattleClosed;
+        public static event System.Action<BattleController,int> ModeUserSelected;
+        public static event System.Action<BattleController,int> LocationUserSelected;
         GameObject previewModel;
         Vector3 savedCameraPosition;Quaternion savedCameraRotation;float savedFov,toastUntil,mapYaw;
         bool pivotWasActive,lobbyWasEnabled,resumeAfterStriker;
@@ -57,6 +61,7 @@ namespace GundamLobby
             if(difficultyLabel)difficultyLabel.gameObject.SetActive(false);
             EnsureModeTowers();
             Fit();SelectMode(Mathf.Clamp(SelectedMode,0,Mathf.Max(0,catalog.modes.Length-1)));toast.alpha=0;toastUntil=0;
+            BattleOpened?.Invoke(this);
         }
         void EnsureModeTowers()
         {
@@ -203,8 +208,9 @@ namespace GundamLobby
                 }
             }
             UpdateModeTowerVisuals(0f);
+            ModeUserSelected?.Invoke(this,SelectedMode);
         }
-        public void SelectLocation(int index){SelectMode(index);}
+        public void SelectLocation(int index){SelectMode(index);LocationUserSelected?.Invoke(this,SelectedLocation);}
         public void NormalDifficulty(){Advanced=false;}
         public void AdvancedDifficulty(){Advanced=false;}
         public void SetDifficulty(bool advanced){Advanced=false;}
@@ -249,6 +255,7 @@ namespace GundamLobby
             if(previewModel){previewModel.SetActive(false);Destroy(previewModel);previewModel=null;}
             previewCamera.transform.SetPositionAndRotation(savedCameraPosition,savedCameraRotation);previewCamera.fieldOfView=savedFov;
             dashboard.lobby.modelPivot.gameObject.SetActive(pivotWasActive);dashboard.lobby.enabled=lobbyWasEnabled;dashboard.striker.lobbyCanvas.SetActive(true);
+            BattleClosed?.Invoke();
         }
         void Fit(){screenW=Screen.width;screenH=Screen.height;battleCanvas.GetComponent<CanvasScaler>().matchWidthOrHeight=screenW/(float)Mathf.Max(1,screenH)>=16f/9f?1:0;}
         void Update()

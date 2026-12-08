@@ -570,6 +570,8 @@ namespace GundamGame.Unicorn
             ResetVisual();Advance();
         }
 
+        public Func<DemoFighter,bool> BeforeEnemyTurnIntercept;
+        public void ResumeAfterExternalDomain()=>Advance();
         void Advance()
         {
             clock=0;cueMask=0;defense=0;
@@ -577,6 +579,7 @@ namespace GundamGame.Unicorn
             if(!enemies.Any(e=>e.IsAlive)){State=Phase.Victory;Notice="MISSION COMPLETE";return;}
             if(!enemies[TargetIndex].IsAlive)TargetIndex=Array.FindIndex(enemies,e=>e.IsAlive);
             do { acting=turns.TakeNext(); } while(EnemiesFrozenForTest && acting && acting!=player);
+            if(acting&&acting!=player&&BeforeEnemyTurnIntercept!=null&&BeforeEnemyTurnIntercept(acting))return;
             enemyBrain=acting==player?null:acting.GetComponent<EnemyBrain>();
             State=acting==player?Phase.Select:Phase.Windup;
             Notice=acting==player?"SELECT TARGET AND SKILL":acting.displayName+" // PREPARING ATTACK";
@@ -758,8 +761,8 @@ namespace GundamGame.Unicorn
             GUI.DrawTexture(new Rect(0,0,1280,66),Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(0,654,1280,66),Texture2D.whiteTexture);
             GUI.color=Color.white;
-            GUI.Label(new Rect(36,665,800,42),"RX-0    /    PSYCHO-FRAME FULL BURST",heading);
-            if(GUI.Button(new Rect(1120,668,125,34),"SKIP  ESC",button))SkipCinematic();
+            GUI.Label(new Rect(36,665,800,42),"RX-0    /    TOÀN LỰC PSYCHO-FRAME",heading);
+            if(GUI.Button(new Rect(1120,668,125,34),"BỎ QUA  ESC",button))SkipCinematic();
             GUI.matrix=old;
         }
     }

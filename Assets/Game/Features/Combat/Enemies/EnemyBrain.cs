@@ -8,6 +8,7 @@ namespace GundamGame.CombatDemo
     {
         public enum State { Idle, Position, Telegraph, Attack, Recovery }
         public EnemyProfile profile;
+        public Func<EnemyBrain,DemoFighter,int[],int> DecisionOverride;
         public DemoFighter fighter;
         public GameObject animatedModel, blade;
         public Transform rightHand, leftHand, bazookaDock, shieldDock, bazooka, shield, bazookaMuzzle;
@@ -124,7 +125,9 @@ namespace GundamGame.CombatDemo
             target=opponent;
             for(int i=0;i<cooldown.Length;i++)cooldown[i]=Mathf.Max(0,cooldown[i]-1);
             float distance=Vector3.Distance(transform.position,target.transform.position);
-            if(IsRanged)
+            int overridden=DecisionOverride!=null?DecisionOverride(this,target,cooldown):-1;
+            if(overridden>=0&&overridden<profile.moves.Length&&cooldown[overridden]==0)slot=overridden;
+            else if(IsRanged)
                 slot=cooldown[2]==0 && recentDamage>=22?2:cooldown[1]==0?1:0;
             else
                 slot=cooldown[1]==0 && distance>2.8f?1:cooldown[2]==0?2:0;

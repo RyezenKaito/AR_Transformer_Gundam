@@ -13,12 +13,13 @@ namespace GundamLobby
   public void Bind(ShopItemDefinition item,int index)
   {
    bool skin=owner.IsSkin(item),gundam=item.code.StartsWith("gundam:"),unique=skin||gundam,owned=owner.Owns(item);dataIndex=index;
-   titleLabel.text=item.title;titleLabel.fontSizeMax=23;titleLabel.fontSizeMin=17;titleLabel.color=new Color(.85f,.91f,.95f);
-   priceHeading.text=gundam&&owned?"STATUS":"PRICE";priceLabel.text=gundam&&owned?"OWNED":owner.Price(item).ToString("N0");priceLabel.color=skin?ProgressionUi.Cyan:new Color(.88f,.75f,.48f);
-   var heading=transform.Find("Unit price heading");if(heading)heading.GetComponent<TMP_Text>().text=unique?"LICENSE":"OWNED";
-   unitPriceLabel.text=unique?(owned?"UNLOCKED":"AVAILABLE"):PlayerProgress.Count(item.code).ToString("N0");timeHeading.text=skin?"CURRENCY":gundam?"ROLE":"FUNCTION";
-   var definition=GameItems.Find(item.code);timeLabel.text=skin?"CRYSTALS":gundam?"PLAYABLE":GameItems.Summary(definition);
-   bidsLabel.gameObject.SetActive(false);bidsHeading.gameObject.SetActive(false);auctionArt.gameObject.SetActive(false);frameArt.gameObject.SetActive(false);tradeLabel.text=owned?"OWNED":skin?"COSMETIC":"";tradeLabel.color=new Color(.43f,.61f,.69f);
+   var definition=GameItems.Find(item.code);
+   titleLabel.text=definition!=null?definition.name:VietnameseLocalizer.Translate(item.title);titleLabel.fontSizeMax=23;titleLabel.fontSizeMin=17;titleLabel.color=new Color(.85f,.91f,.95f);
+   priceHeading.text=gundam&&owned?"TRẠNG THÁI":"GIÁ BÁN";priceLabel.text=gundam&&owned?"ĐÃ SỞ HỮU":owner.Price(item).ToString("N0");priceLabel.color=skin?ProgressionUi.Cyan:new Color(.88f,.75f,.48f);
+   var heading=transform.Find("Unit price heading");if(heading)heading.GetComponent<TMP_Text>().text=unique?"GIẤY PHÉP":"SỞ HỮU";
+   unitPriceLabel.text=unique?(owned?"ĐÃ MỞ":"CÓ SẴN"):PlayerProgress.Count(item.code).ToString("N0");timeHeading.text=skin?"TIỀN TỆ":gundam?"VAI TRÒ":"CÔNG DỤNG";
+   timeLabel.text=skin?"CRYSTALS":gundam?"ĐIỀU KHIỂN":GameItems.Summary(definition);
+   bidsLabel.gameObject.SetActive(false);bidsHeading.gameObject.SetActive(false);auctionArt.gameObject.SetActive(false);frameArt.gameObject.SetActive(false);tradeLabel.text=owned?"ĐÃ SỞ HỮU":skin?"NGOẠI HÌNH":"";tradeLabel.color=new Color(.43f,.61f,.69f);
    icon.gameObject.SetActive(unique);icon.sprite=owner.Portrait(item);icon.preserveAspect=true;icon.color=skin?GundamSkinBinding.Tint(owner.SkinIndex(item)):Color.white;icon.rectTransform.anchoredPosition=new Vector2(12,-16);icon.rectTransform.sizeDelta=new Vector2(260,144);
    if(!art){art=ProgressionUi.Rect("Rendered equipment",icon.transform.parent,14,2,256,161).gameObject.AddComponent<ItemArtwork>();tier=ProgressionUi.Text("Rarity tier","",icon.transform.parent,titleLabel.font,12,8,110,22,13,Color.white);}
    art.gameObject.SetActive(!unique);if(!unique)art.Show(item.code);tier.text=owner.RarityName(item.rarity);tier.color=owner.RarityColor(item.rarity);

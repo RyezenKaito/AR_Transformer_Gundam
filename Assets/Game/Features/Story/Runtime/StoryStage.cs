@@ -20,11 +20,7 @@ namespace GundamGame.Story
         public StoryStage nextStage;
         public GundamGame.Challenge.ChallengeBossDefinition challengeBoss;
 
-        public bool Cleared => PlayerPrefs.GetInt("Gundam.Story.Cleared." + stageId) != 0;
-        public void MarkCleared()
-        {
-            PlayerPrefs.SetInt("Gundam.Story.Cleared." + stageId, 1);
-            PlayerPrefs.Save();
-        }
+        public bool Cleared => GundamLobby.PlayerProgress.IsStageCleared(stageId);
+        public void MarkCleared() => GundamLobby.PlayerProgress.MarkStageCleared(stageId);
     }
 }

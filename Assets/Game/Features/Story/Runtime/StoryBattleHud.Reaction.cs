@@ -30,13 +30,13 @@ namespace GundamGame.Story
             dodgeZone=Image(track.transform,"Dodge Sweet Spot",0,.04f,1,.46f,new Color(.08f,.88f,1,.83f));
             parryZone=Image(track.transform,"Parry Sweet Spot",0,.52f,1,.96f,new Color(1,.76f,.32f,.99f));
             timeNeedle=Image(track.transform,"Impact Needle",0,-.18f,.009f,1.18f,White);
-            Text(frame,"Dodge window legend","DODGE WINDOW",displayFont,.035f,.547f,.476f,.647f,21,Cyan,bold:true);
-            Text(frame,"Parry window legend","PARRY WINDOW",displayFont,.530f,.547f,.962f,.647f,21,Amber,
+            Text(frame,"Dodge window legend","NHỊP NÉ ĐÒN",displayFont,.035f,.547f,.476f,.647f,21,Cyan,bold:true);
+            Text(frame,"Parry window legend","NHỊP ĐỠ ĐÒN",displayFont,.530f,.547f,.962f,.647f,21,Amber,
                 TextAlignmentOptions.MidlineRight,true);
 
-            dodgePlate=BuildDefenseButton(frame,"DODGE","E / A",.030f,.486f,Cyan,StoryHudGraphic.Mark.Evade,false,
+            dodgePlate=BuildDefenseButton(frame,"NÉ ĐÒN","E / A",.030f,.486f,Cyan,StoryHudGraphic.Mark.Evade,false,
                 out dodgeButton,out dodgeDetail);
-            parryPlate=BuildDefenseButton(frame,"PARRY","Q / D",.514f,.970f,Amber,StoryHudGraphic.Mark.Shield,true,
+            parryPlate=BuildDefenseButton(frame,"ĐỠ ĐÒN","Q / D",.514f,.970f,Amber,StoryHudGraphic.Mark.Shield,true,
                 out parryButton,out parryDetail);
 
             resultPlate=Plate(safeRoot,"Reaction Feedback",.366f,.574f,.634f,.670f,Line,21);
@@ -75,9 +75,9 @@ namespace GundamGame.Story
             parryZone.rectTransform.anchorMin=new Vector2(Mathf.Clamp01(1-battle.ParryWindow/duration),.52f);
             timeNeedle.rectTransform.anchorMin=new Vector2(Mathf.Clamp01(progress-.006f),-.18f);
             timeNeedle.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(progress+.006f),1.18f);
-            incomingText.text="ENEMY ATTACK // "+(battle.AttackName??"").ToUpperInvariant();
-            dodgeDetail.text=battle.GuaranteedEvade?"100% EVADE":"50% EVADE";
-            parryDetail.text=battle.FullBlock?"BLOCK 100% DMG":"REDUCE 50% DMG";
+            incomingText.text="ĐỊCH TẤN CÔNG // "+(battle.AttackName??"").ToUpperInvariant();
+            dodgeDetail.text=battle.GuaranteedEvade?"100% NÉ TRÁNH":"50% NÉ TRÁNH";
+            parryDetail.text=battle.FullBlock?"CHẶN 100% ST":"GIẢM 50% ST";
             dodgeButton.interactable=parryButton.interactable=battle.CanDefend;
             dodgePlate.TintEdge(battle.CanDefend&&remaining<=battle.DodgeWindow?White:Cyan);
             parryPlate.TintEdge(battle.CanDefend&&remaining<=battle.ParryWindow?White:Amber);
@@ -87,10 +87,10 @@ namespace GundamGame.Story
         {
             (string caption,Color accent)=outcome switch
             {
-                BattleReactionResult.Dodge=>("DODGE!",Cyan),
-                BattleReactionResult.FullBlock=>("PARRY BLOCK!",Amber),
-                BattleReactionResult.HalfBlock=>("50% MITIGATED",Amber),
-                _=>("HIT!",RedOrange)
+                BattleReactionResult.Dodge=>("NÉ ĐÒN!",Cyan),
+                BattleReactionResult.FullBlock=>("ĐỠ HOÀN HẢO!",Amber),
+                BattleReactionResult.HalfBlock=>("GIẢM 50% ST",Amber),
+                _=>("TRÚNG ĐÒN!",RedOrange)
             };
             reactionResult.text=caption;reactionResult.color=accent;
             resultPlate.TintEdge(accent);
