@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34ee3602ed585904d9bd73afcaa97a98, type: 3}
+  m_Name: BattleModeCatalog
+  m_EditorClassIdentifier: 
+  modes:
+  - title: CAMPAIGN
+    subtitle: STORY PROGRESSION
+    description: Choose a chapter and story stage. Fight solo to unlock story progress
+      and earn 100% Credits and F-Cores.
+    code: CAMPAIGN
+    recommendedLevel: 20
+    energyCost: 0
+    icon: 0
+  - title: PVP ARENA
+    subtitle: "1v1 REAL-TIME PVP \xB7 2P"
+    description: Create or join a 2-player Real-Time 1v1 PvP room. Both players' 3D
+      Gundams clash live over Cloud WebSocket.
+    code: PVP ARENA
+    recommendedLevel: 20
+    energyCost: 0
+    icon: 1
+  - title: CHALLENGE
+    subtitle: "CO-OP BOSS RAID \xB7 MAX 4"
+    description: Select one of five planetary arenas and face its Gundam boss solo
+      or invite up to 3 friends online for Co-op Boss Raid.
+    code: CHALLENGE
+    recommendedLevel: 25
+    energyCost: 0
+    icon: 2
+  - title: TRAINING
+    subtitle: FULL BURST PRACTICE
+    description: Start with full 5/5 Burst Gauge, reduced enemy damage, and practice
+      tools to master combos freely.
+    code: TRAINING
+    recommendedLevel: 1
+    energyCost: 0
+    icon: 3
+  locationNames:
+  - CAMPAIGN
+  - PVP ARENA
+  - CHALLENGE
+  - TRAINING
+  locationPoints:
+  - {x: -4.6, y: 0.82, z: -1.8}
+  - {x: 4.4, y: 0.98, z: 0.4}
+  - {x: -2.8, y: 0.38, z: -4.4}
+  - {x: 4.1, y: 0.61, z: -4.1}

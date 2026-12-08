@@ -172,7 +172,7 @@ async function refreshAll() {
     const roomsBody = document.getElementById('roomsBody');
     if (roomsBody) {
       if (!r.rooms || !r.rooms.length) {
-        roomsBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No active online rooms yet. Open Battle &rarr; Deploy &rarr; Invite Friends in Unity.</td></tr>';
+        roomsBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No active online rooms yet. Open Battle &rarr; PvP Arena (1v1) or Challenge &rarr; Invite Co-op in Unity.</td></tr>';
       } else {
         roomsBody.innerHTML = r.rooms.map(rm => {
           const names = rm.members.map(m => `${m.commanderName} (${m.unitId})`).join(', ');
@@ -208,7 +208,8 @@ async function refreshAll() {
 
 async function simFriend(code) {
   const n = Math.floor(10 + Math.random() * 89);
-  const unit = n % 2 === 0 ? 'Unicorn' : 'StrikeRouge';
+  const units = ['Unicorn', 'StrikeRouge', 'Extreme'];
+  const unit = units[n % units.length];
   await fetch(`/api/rooms/${encodeURIComponent(code)}/join`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

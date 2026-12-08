@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c447ff657bc26f048b981a4ec008d718, type: 3}
+  m_Name: Chapter 1 1-3
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Story.StoryStage
+  stageId: 1-3
+  creditReward: 3500
+  fCoreReward: 6
+  locationName: Orbital Frontier
+  scenePath: Assets/Game/Scenes/Story/Stage_1_3.unity
+  battlefieldPrefab: {fileID: 6148943186442658802, guid: 991ca048fce657f4195f2dc172942480, type: 3}
+  thumbnail: {fileID: 21300000, guid: 3332235fdbc5806489f1247216cb87a7, type: 3}
+  briefing: Defeat Sky Defender in orbit. Break the Aegis shield and survive Overdrive.
+  opponents:
+  - {fileID: 11400000, guid: 528d32052fc414445b9d4bdb1e0bf3f3, type: 2}
+  nextStage: {fileID: 0}
+  challengeBoss: {fileID: 0}

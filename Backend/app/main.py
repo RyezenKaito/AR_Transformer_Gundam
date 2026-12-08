@@ -141,8 +141,9 @@ class RoomMemberPayload(BaseModel):
 
 
 class CreateRoomRequest(RoomMemberPayload):
-    mode: str = Field(default="CAMPAIGN", max_length=32)
-    stageId: str = Field(default="1-1", max_length=32)
+    mode: str = Field(default="CHALLENGE", max_length=32)
+    stageId: str = Field(default="CH-01", max_length=32)
+    maxPlayers: int = Field(default=4, ge=2, le=4)
 
 
 class ReadyRoomRequest(BaseModel):
@@ -194,6 +195,16 @@ class BattleSelfSyncRequest(BaseModel):
     maxArmor: float = Field(default=0, ge=0, le=999999)
 
 
+class BattleEndTurnRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    commanderName: str = Field(default="Commander", max_length=40)
+    skillName: str = Field(default="ACTION", max_length=48)
+    hp: int = Field(default=-1, ge=-1, le=999999)
+    maxHp: int = Field(default=-1, ge=-1, le=999999)
+    armor: float = Field(default=-1.0, ge=-1.0, le=999999)
+    maxArmor: float = Field(default=-1.0, ge=-1.0, le=999999)
+
+
 class OnlineRoomStore:
     """In-memory real-time Online Squad / PvP Room manager (capped at 4 players per room)."""
 
@@ -215,7 +226,7 @@ class OnlineRoomStore:
             "stageId": room["stageId"],
             "hostPlayerId": room["hostPlayerId"],
             "status": room["status"],
-            "maxPlayers": MAX_ROOM_PLAYERS,
+            "maxPlayers": int(room.get("maxPlayers", MAX_ROOM_PLAYERS)),
             "playerCount": len(room["members"]),
             "createdAt": room["createdAt"],
             "members": room["members"],
@@ -232,10 +243,13 @@ class OnlineRoomStore:
         # Remove player from any previous room first
         self.remove_player_everywhere(req.playerId)
         code = self._gen_code()
+        mode_up = req.mode.upper()
+        cap = 2 if mode_up == "PVP ARENA" else max(2, min(MAX_ROOM_PLAYERS, int(req.maxPlayers)))
         room = {
             "code": code,
-            "mode": req.mode.upper(),
+            "mode": mode_up,
             "stageId": req.stageId,
+            "maxPlayers": cap,
             "hostPlayerId": req.playerId,
             "status": "open",
             "createdAt": datetime.now(timezone.utc).isoformat(),
@@ -267,8 +281,9 @@ class OnlineRoomStore:
                 m["level"] = req.level
                 m["power"] = req.power
                 return self._serialize(room), [x["playerId"] for x in room["members"]]
-        if len(room["members"]) >= MAX_ROOM_PLAYERS:
-            raise HTTPException(status_code=409, detail=f"Room is full ({MAX_ROOM_PLAYERS}/{MAX_ROOM_PLAYERS} players)")
+        room_cap = int(room.get("maxPlayers", MAX_ROOM_PLAYERS))
+        if len(room["members"]) >= room_cap:
+            raise HTTPException(status_code=409, detail=f"Room is full ({room_cap}/{room_cap} players)")
         self.remove_player_everywhere(req.playerId)
         room["members"].append(
             {
@@ -324,6 +339,8 @@ class OnlineRoomStore:
         if room["hostPlayerId"] != player_id:
             raise HTTPException(status_code=403, detail="Only the room host can launch deployment")
         room["status"] = "deployed"
+        first_turn_pid = room["members"][0]["playerId"] if room["members"] else ""
+        first_turn_name = room["members"][0]["commanderName"] if room["members"] else "HOST"
         room["battle"] = {
             "mode": room["mode"],
             "enemies": [],
@@ -338,22 +355,27 @@ class OnlineRoomStore:
                     "maxArmor": 250.0,
                     "totalDamage": 0,
                     "alive": True,
+                    "initialized": False,
                 }
                 for m in room["members"]
             },
-            "feed": [f"ONLINE {room['mode']} MATCH STARTED ({len(room['members'])} PILOTS)"],
+            "activeTurnPlayerId": first_turn_pid,
+            "turnNumber": 1,
+            "feed": [f"TURN 01: {first_turn_name}'S TURN" if room["mode"] == "PVP ARENA" else f"ONLINE {room['mode']} MATCH STARTED ({len(room['members'])} PILOTS)"],
             "winner": "",
             "seq": 1,
         }
         return self._serialize(room), [x["playerId"] for x in room["members"]]
 
     def _serialize_battle(self, room: dict[str, Any]) -> dict[str, Any]:
-        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
         return {
             "code": room["code"],
             "mode": b["mode"],
             "winner": b["winner"],
             "seq": b["seq"],
+            "activeTurnPlayerId": b.get("activeTurnPlayerId", ""),
+            "turnNumber": int(b.get("turnNumber", 1)),
             "enemies": b["enemies"],
             "players": list(b["players"].values()),
             "feed": b["feed"][:6],
@@ -366,17 +388,22 @@ class OnlineRoomStore:
         b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
         players = b["players"]
         existing = players.get(req.playerId)
-        if existing is None or existing.get("maxHp") == 1000:
+        if existing is None or not existing.get("initialized"):
+            taken_hp = max(0, int(existing.get("maxHp", 0)) - int(existing.get("hp", 0))) if existing else 0
+            taken_arm = max(0.0, float(existing.get("maxArmor", 0)) - float(existing.get("armor", 0))) if existing else 0.0
+            new_hp = max(0, req.maxHp - taken_hp)
+            new_arm = max(0.0, float(req.maxArmor) - taken_arm)
             players[req.playerId] = {
                 "playerId": req.playerId,
                 "commanderName": req.commanderName or req.playerId,
                 "unitId": req.unitId or "Unicorn",
-                "hp": req.maxHp,
+                "hp": new_hp,
                 "maxHp": req.maxHp,
-                "armor": float(req.maxArmor),
+                "armor": new_arm,
                 "maxArmor": float(req.maxArmor),
                 "totalDamage": existing.get("totalDamage", 0) if existing else 0,
-                "alive": True,
+                "alive": new_hp > 0,
+                "initialized": True,
             }
         if not b["enemies"] and req.enemies:
             is_pvp = room["mode"] == "PVP ARENA"
@@ -420,11 +447,13 @@ class OnlineRoomStore:
         hit_meta = {
             "actorId": req.playerId,
             "actorName": actor["commanderName"],
+            "actorUnitId": actor.get("unitId", req.unitId),
             "targetIndex": req.targetIndex,
             "targetPlayerId": req.targetPlayerId,
             "damage": req.damage,
             "armorDamage": req.armorDamage,
             "armorBroken": req.armorBroken,
+            "skillName": req.skillName or "BEAM ATTACK",
         }
 
         if is_pvp and req.targetPlayerId and req.targetPlayerId in b["players"]:
@@ -456,7 +485,7 @@ class OnlineRoomStore:
         room = self.rooms.get(code.upper())
         if not room:
             raise HTTPException(status_code=404, detail="Room not found")
-        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
         if req.playerId in b["players"]:
             p = b["players"][req.playerId]
             p["hp"] = req.hp
@@ -464,6 +493,34 @@ class OnlineRoomStore:
             p["armor"] = float(req.armor)
             p["maxArmor"] = float(req.maxArmor)
             p["alive"] = req.hp > 0
+        b["seq"] += 1
+        return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
+
+    def battle_end_turn(self, code: str, req: BattleEndTurnRequest) -> tuple[dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        if req.playerId in b["players"] and req.hp >= 0:
+            p = b["players"][req.playerId]
+            p["hp"] = min(int(p["maxHp"]), req.hp) if req.maxHp < 0 else req.hp
+            if req.maxHp > 0:
+                p["maxHp"] = req.maxHp
+            if req.armor >= 0:
+                p["armor"] = float(req.armor)
+            if req.maxArmor >= 0:
+                p["maxArmor"] = float(req.maxArmor)
+            p["alive"] = int(p["hp"]) > 0
+        if room["mode"] == "PVP ARENA" and not b.get("winner"):
+            cur_turn = b.get("activeTurnPlayerId", "")
+            if not cur_turn or cur_turn == req.playerId:
+                others = [p for p in b["players"].values() if p["playerId"] != req.playerId and p.get("alive", True)]
+                if others:
+                    nxt = others[0]
+                    b["activeTurnPlayerId"] = nxt["playerId"]
+                    b["turnNumber"] = int(b.get("turnNumber", 1)) + 1
+                    b["feed"].insert(0, f"TURN {b['turnNumber']:02d}: {nxt['commanderName']}'S TURN")
+                    del b["feed"][10:]
         b["seq"] += 1
         return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
 
@@ -934,7 +991,7 @@ async def launch_online_room(code: str, body: LaunchRoomRequest):
                 """,
                 (
                     body.playerId,
-                    f"Online {room['mode']} deployed ({room['code']}, {room['playerCount']}/{MAX_ROOM_PLAYERS} players)",
+                    f"Online {room['mode']} deployed ({room['code']}, {room['playerCount']}/{room['maxPlayers']} players)",
                     json.dumps(room),
                 ),
             )
@@ -971,6 +1028,15 @@ async def sync_room_battle_self(code: str, body: BattleSelfSyncRequest):
     battle, members = room_store.battle_self(code, body)
     event = {"event": "battle_sync", "battle": battle}
     await hub.push_to_room(members, event)
+    return {"battle": battle}
+
+
+@app.post("/api/rooms/{code}/battle/end-turn")
+async def end_room_battle_turn(code: str, body: BattleEndTurnRequest):
+    battle, members = room_store.battle_end_turn(code, body)
+    event = {"event": "battle_sync", "battle": battle}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard({"event": "room_updated"})
     return {"battle": battle}
 
 
