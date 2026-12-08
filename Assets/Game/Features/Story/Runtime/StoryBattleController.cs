@@ -253,8 +253,8 @@ namespace GundamGame.Story
             {
                 idleMotion.idleClip = System.Array.Find(pkg.unicorn.clips, c => c && (c.name == "Idle" || c.name == "Unicorn_Idle"));
                 idleMotion.sampleTarget = idleMotion.visualTarget.gameObject;
-                idleMotion.hoverAmplitude = 0.08f;
-                idleMotion.swayDegrees = 1.4f;
+                idleMotion.hoverAmplitude = 0.11f;
+                idleMotion.swayDegrees = 1.5f;
             }
             else if (pkg && pkg.rouge && pkg.rouge.presentation && pkg.rouge.presentation.animationRig && pkg.rouge.presentation.animationRig.idle)
             {
@@ -333,13 +333,14 @@ namespace GundamGame.Story
         void ShowResult(string title, string detail, string primary = null, string destination = null,
             bool showLobby = true, bool showRetry = false, bool showResume = false)
         {
+            bool isOnlineMulti = GundamLobby.SortieSession.IsPvP || !string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode);
             primaryDestination = destination;
             resultTitle.text = title;
             resultDetail.text = detail;
-            primaryButton.gameObject.SetActive(primary != null);
+            primaryButton.gameObject.SetActive(primary != null && !isOnlineMulti);
             primaryLabel.text = primary ?? string.Empty;
             lobbyButton.gameObject.SetActive(showLobby);
-            if (retryButton) retryButton.gameObject.SetActive(showRetry);
+            if (retryButton) retryButton.gameObject.SetActive(showRetry && !isOnlineMulti);
             if (resumeButton) resumeButton.gameObject.SetActive(showResume);
             resultPanel.SetActive(true);
             var visible = new[]{resumeButton,retryButton,primaryButton,lobbyButton}
