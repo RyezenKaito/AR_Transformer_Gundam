@@ -45,27 +45,80 @@ namespace GundamLobby
             }
         }
 
+        static string sessionPlayerId;
+        static bool? secondaryInstanceCache;
+
+        public static bool IsSecondaryInstance
+        {
+            get
+            {
+                if (secondaryInstanceCache.HasValue) return secondaryInstanceCache.Value;
+                bool secondary = false;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+                try
+                {
+                    var cur = System.Diagnostics.Process.GetCurrentProcess();
+                    secondary = System.Diagnostics.Process.GetProcessesByName(cur.ProcessName).Length > 1;
+                }
+                catch { }
+#endif
+                secondaryInstanceCache = secondary;
+                return secondary;
+            }
+        }
+
         public static string PlayerId
         {
             get
             {
+                if (!string.IsNullOrEmpty(sessionPlayerId)) return sessionPlayerId;
+
+                // Optional CLI override: -player <id>
+                try
+                {
+                    var args = Environment.GetCommandLineArgs();
+                    for (int i = 0; i < args.Length - 1; i++)
+                    {
+                        if (string.Equals(args[i], "-player", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(args[i + 1]))
+                        {
+                            sessionPlayerId = args[i + 1].Trim();
+                            if (sessionPlayerId.Length > 32) sessionPlayerId = sessionPlayerId.Substring(0, 32);
+                            return sessionPlayerId;
+                        }
+                    }
+                }
+                catch { }
+
+                if (IsSecondaryInstance)
+                {
+                    int tag = 1000;
+                    try { tag = (Mathf.Abs(System.Diagnostics.Process.GetCurrentProcess().Id) % 9000) + 1000; }
+                    catch { tag = UnityEngine.Random.Range(1000, 9999); }
+                    sessionPlayerId = "pilot_" + tag;
+                    return sessionPlayerId;
+                }
+
                 string id = (PlayerPrefs.GetString(PlayerIdPrefKey, "") ?? "").Trim();
                 if (string.IsNullOrEmpty(id))
                 {
-                    // Auto-assign a unique pilot ID per device so friends on PC/Android never collide by default.
                     id = "pilot_" + UnityEngine.Random.Range(1000, 9999);
                     PlayerPrefs.SetString(PlayerIdPrefKey, id);
                     PlayerPrefs.Save();
                 }
-                return id;
+                sessionPlayerId = id;
+                return sessionPlayerId;
             }
             private set
             {
                 string clean = (value ?? "").Trim();
                 if (string.IsNullOrEmpty(clean)) clean = "pilot_" + UnityEngine.Random.Range(1000, 9999);
                 if (clean.Length > 32) clean = clean.Substring(0, 32);
-                PlayerPrefs.SetString(PlayerIdPrefKey, clean);
-                PlayerPrefs.Save();
+                sessionPlayerId = clean;
+                if (!IsSecondaryInstance)
+                {
+                    PlayerPrefs.SetString(PlayerIdPrefKey, clean);
+                    PlayerPrefs.Save();
+                }
             }
         }
 
