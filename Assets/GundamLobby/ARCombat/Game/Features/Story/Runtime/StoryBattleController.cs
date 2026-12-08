@@ -42,24 +42,24 @@ namespace GundamGame.Story
 
             if (!stage || !stage.battlefieldPrefab || !ValidFormation())
             {
-                ShowResult("Unable to start battle", "Battlefield or formation data is missing.");
+                ShowResult("Không thể bắt đầu trận chiến", "Thiếu dữ liệu chiến trường hoặc đội hình.");
                 yield break;
             }
 
-            string modePrefix = GundamLobby.SortieSession.ModeTitle + (GundamLobby.SortieSession.Advanced ? " [ADV]" : "");
+            string modePrefix = GundamLobby.SortieSession.ModeTitle + (GundamLobby.SortieSession.Advanced ? " [NÂNG CAO]" : "");
             string locName = !string.IsNullOrEmpty(GundamLobby.SortieSession.LocationName) && !GundamLobby.SortieSession.IsCampaign && !GundamLobby.SortieSession.IsChallenge
                 ? GundamLobby.SortieSession.LocationName
                 : stage.stageId + "  /  " + stage.locationName;
             stageLabel.text = modePrefix + "  ·  " + locName;
             stageLabel.transform.parent.gameObject.SetActive(false);
-            ShowResult("Loading", stageLabel.text, showLobby: false);
+            ShowResult("ĐANG TẢI", stageLabel.text, showLobby: false);
             if (!battlefield) battlefield = Instantiate(stage.battlefieldPrefab, transform);
 
             var request = GameSessionManager.LoadEquippedGundamAsync();
             yield return request;
             if (request.asset is not CharacterCombatProfile profile || !profile.combatPrefab)
             {
-                ShowResult("Unable to start battle", "Gundam combat package was not found.");
+                ShowResult("Không thể bắt đầu trận chiến", "Không tìm thấy gói chiến đấu của Gundam.");
                 yield break;
             }
 
@@ -94,7 +94,7 @@ namespace GundamGame.Story
                     opponents[i].maxHealth=Mathf.Max(1,Mathf.RoundToInt(opponents[i].maxHealth*hpScale));
                     opponents[i].attack=Mathf.Max(1,Mathf.RoundToInt(opponents[i].attack*atkScale));
                     opponents[i].maxArmor=Mathf.Max(0,Mathf.RoundToInt(opponents[i].maxArmor*armorScale));
-                    string prefix = GundamLobby.SortieSession.IsChallenge ? "[ELITE] " : "";
+                    string prefix = GundamLobby.SortieSession.IsChallenge ? "[TINH NHUỆ] " : "";
                     opponents[i].displayName = $"{prefix}{opponents[i].displayName} {i + 1:00}";
                 }
 
@@ -129,7 +129,7 @@ namespace GundamGame.Story
                 GundamLobby.PlayerProgress.ClearBattlePreparation();
                 Destroy(root);
                 Debug.LogException(exception, this);
-                ShowResult("Unable to start battle", "Unable to load the battle formation.");
+                ShowResult("Không thể bắt đầu trận chiến", "Không thể tải đội hình chiến đấu.");
             }
         }
 
@@ -153,21 +153,21 @@ namespace GundamGame.Story
                 bool rewarded=!GundamLobby.SortieSession.Practice&&GundamLobby.PlayerProgress.AwardVictory(credits,cores,rewardRunId);
                 if(rewarded)GundamLobby.CloudSyncClient.ReportVictory(stage.stageId,credits,cores,rewardRunId);
                 resultShown = true;
-                string title = GundamLobby.SortieSession.IsTraining ? "Training Complete"
-                    : GundamLobby.SortieSession.IsSandbox ? "Sandbox Clear"
-                    : "Victory";
+                string title = GundamLobby.SortieSession.IsTraining ? "HOÀN THÀNH TẬP LUYỆN"
+                    : GundamLobby.SortieSession.IsSandbox ? "HOÀN THÀNH TỰ DO"
+                    : "CHIẾN THẮNG";
                 string rewardLine = rewarded
-                    ? "\nREWARDS  +"+credits.ToString("N0")+" CREDITS  /  +"+cores+" F-CORE"
-                    : GundamLobby.SortieSession.Practice ? "\nPractice mode  ·  No rewards  ·  Prep preserved" : "";
+                    ? "\nPHẦN THƯỞNG  +"+credits.ToString("N0")+" CREDITS  /  +"+cores+" LÕI F-CORE"
+                    : GundamLobby.SortieSession.Practice ? "\nChế độ tập luyện  ·  Không tính thưởng  ·  Giữ nguyên tiếp tế" : "";
                 bool showNext = !GundamLobby.SortieSession.Practice && !GundamLobby.SortieSession.IsSkirmish && stage.nextStage;
-                ShowResult(title, stageLabel.text + "\nTargets defeated   3 / 3" + rewardLine,
-                    showNext ? "Next stage" : null, showNext ? stage.nextStage.scenePath : null, showRetry: true);
+                ShowResult(title, stageLabel.text + "\nMục tiêu bị hạ   3 / 3" + rewardLine,
+                    showNext ? "Màn tiếp theo" : null, showNext ? stage.nextStage.scenePath : null, showRetry: true);
             }
             else if (ActivePackage.Defeat)
             {
                 resultShown = true;
                 int defeated = ActivePackage.Opponents.Count(enemy => !enemy.IsAlive);
-                ShowResult("Defeat", stageLabel.text + "\nTargets defeated   " + defeated + " / 3", showRetry: true);
+                ShowResult("THẤT BẠI", stageLabel.text + "\nMục tiêu bị hạ   " + defeated + " / 3", showRetry: true);
             }
         }
 
@@ -177,7 +177,7 @@ namespace GundamGame.Story
                 ActivePackage.Victory || ActivePackage.Defeat) return;
             paused = !paused;
             ActivePackage.SetPaused(paused);
-            if (paused) ShowResult("Paused", stageLabel.text, showRetry: true, showResume: true);
+            if (paused) ShowResult("TẠM DỪNG", stageLabel.text, showRetry: true, showResume: true);
             else resultPanel.SetActive(false);
         }
 
@@ -211,11 +211,11 @@ namespace GundamGame.Story
             if (changingScene) return;
             if (!Application.CanStreamedLevelBeLoaded(scenePath))
             {
-                resultDetail.text = "Scene is not enabled in Build Settings.";
+                resultDetail.text = "Cảnh này chưa được bật trong Build Settings.";
                 return;
             }
             changingScene = true;
-            resultTitle.text = "Loading";
+            resultTitle.text = "ĐANG TẢI";
             primaryButton.interactable = lobbyButton.interactable = false;
             if (retryButton) retryButton.interactable = false;
             if (resumeButton) resumeButton.interactable = false;
@@ -231,7 +231,7 @@ namespace GundamGame.Story
         void BuildPracticeToolbar(Transform parent)
         {
             bool sandbox = GundamLobby.SortieSession.IsSandbox;
-            var font = stageLabel ? stageLabel.font : Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
+            var font = GundamLobby.AuthSession.FindVietnameseFont(stageLabel ? stageLabel.font : null) ?? Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
             if (!font) return;
 
             var canvasGo = new GameObject("Practice Toolbar Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -250,20 +250,20 @@ namespace GundamGame.Story
                 new Color(.02f, .06f, .10f, .90f), new Color(.125f, .785f, .965f, .65f));
             bar.cut = 8f;
 
-            var tag = GundamLobby.ProgressionUi.Text("Mode Tag", sandbox ? "SANDBOX" : "TRAINING", bar.transform, font, 14f, 0f, 118f, 42f, 17f, GundamLobby.ProgressionUi.Cyan);
+            var tag = GundamLobby.ProgressionUi.Text("Mode Tag", sandbox ? "TỰ DO" : "TẬP LUYỆN", bar.transform, font, 14f, 0f, 118f, 42f, 17f, GundamLobby.ProgressionUi.Cyan);
             tag.alignment = TextAlignmentOptions.MidlineLeft;
             tag.enableAutoSizing = false;
 
             float x = 136f;
             AddToolbarButton(bar.transform, font, "+5 BURST", x, 130f, () => { if (ActivePackage) ActivePackage.FillBurst(); });
             x += 138f;
-            AddToolbarButton(bar.transform, font, "HEAL FULL", x, 134f, () => { if (ActivePackage) ActivePackage.HealPlayerFull(); });
+            AddToolbarButton(bar.transform, font, "HỒI ĐẦY HP", x, 134f, () => { if (ActivePackage) ActivePackage.HealPlayerFull(); });
             if (sandbox)
             {
                 x += 142f;
-                AddToolbarButton(bar.transform, font, "RESET ENEMIES", x, 150f, () => { if (ActivePackage) ActivePackage.ResetOpponents(); });
+                AddToolbarButton(bar.transform, font, "ĐẶT LẠI ĐỊCH", x, 150f, () => { if (ActivePackage) ActivePackage.ResetOpponents(); });
                 x += 158f;
-                AddToolbarButton(bar.transform, font, "SWITCH MAP", x, 134f, SwitchSandboxMap);
+                AddToolbarButton(bar.transform, font, "ĐỔI BẢN ĐỒ", x, 134f, SwitchSandboxMap);
             }
         }
 

@@ -752,8 +752,8 @@ namespace GundamGame.Unicorn
             GUI.DrawTexture(new Rect(0,0,1280,66),Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(0,654,1280,66),Texture2D.whiteTexture);
             GUI.color=Color.white;
-            GUI.Label(new Rect(36,665,800,42),"RX-0    /    PSYCHO-FRAME FULL BURST",heading);
-            if(GUI.Button(new Rect(1120,668,125,34),"SKIP  ESC",button))SkipCinematic();
+            GUI.Label(new Rect(36,665,800,42),"RX-0    /    TOÀN LỰC PSYCHO-FRAME",heading);
+            if(GUI.Button(new Rect(1120,668,125,34),"BỎ QUA  ESC",button))SkipCinematic();
             GUI.matrix=old;
         }
     }

@@ -48,12 +48,31 @@ namespace GundamLobby
             homeBaseFov = lobbyCamera.fieldOfView;
         }
 
+        void OnEnable()
+        {
+            AuthSession.Authenticated += SyncFromAccount;
+        }
+
+        void OnDisable()
+        {
+            AuthSession.Authenticated -= SyncFromAccount;
+        }
+
         void Start()
         {
-            string stored = PlayerPrefs.GetString(PreferenceKey, "");
-            int saved = System.Array.FindIndex(catalog.units, u => u.id == stored);
-            if (saved >= 0) SelectedIndex = EquippedIndex = saved;
-            ApplyToLobby(catalog.units[EquippedIndex]); FrameLobbyUnit(catalog.units[EquippedIndex]);
+            SyncFromAccount();
+        }
+
+        public void SyncFromAccount()
+        {
+            if (!catalog || catalog.units == null || catalog.units.Length == 0) return;
+            string desired = AuthSession.IsAuthenticated ? PlayerProgress.ActiveGundam : PlayerPrefs.GetString(PreferenceKey, "Unicorn");
+            int saved = System.Array.FindIndex(catalog.units, u => u.id == desired);
+            if (saved < 0) saved = System.Array.FindIndex(catalog.units, u => u.id == "Unicorn");
+            if (saved < 0) saved = Mathf.Clamp(defaultIndex, 0, catalog.units.Length - 1);
+            SelectedIndex = EquippedIndex = saved;
+            ApplyToLobby(catalog.units[EquippedIndex]);
+            FrameLobbyUnit(catalog.units[EquippedIndex]);
         }
 
         public void Open()
@@ -89,11 +108,11 @@ namespace GundamLobby
             previewModel.transform.localRotation = Quaternion.identity;
             nameLabel.text = unit.displayName;
             serialLabel.text = unit.code;
-            roleLabel.text = unit.role + "  /  LV. " + PlayerProgress.UnitLevel(unit.id);
+            roleLabel.text = VietnameseLocalizer.Translate(unit.role) + "  /  CẤP " + PlayerProgress.UnitLevel(unit.id);
             powerLabel.text = unit.power.ToString("N0");
             counterLabel.text = (index + 1).ToString("00") + " / " + catalog.units.Length.ToString("00");
             var values = EnglishLobbyStats.Specification(unit);
-            string[] names={"MAX HP","ATTACK","DEFENSE","SPEED","BREAK DAMAGE","ARMOR","SKILL 1","SKILL 2","SKILL 3","FULL BURST","MAX BURST","SKILL COSTS","TURN END GAIN","ULTIMATE COST"};
+            string[] names={"HP TỐI ĐA","TẤN CÔNG","PHÒNG THỦ","TỐC ĐỘ","PHÁ GIÁP","GIÁP","KỸ NĂNG 1","KỸ NĂNG 2","KỸ NĂNG 3","TUYỆT CHIÊU","BURST TỐI ĐA","TIÊU HAO CHIÊU","HỒI MỖI LƯỢT","TIÊU HAO TUYỆT CHIÊU"};
             for(int i=0;i<statValues.Length;i++)
             {
                 statValues[i].transform.parent.gameObject.SetActive(i<values.Length);
@@ -103,13 +122,13 @@ namespace GundamLobby
                 if(label)label.GetComponent<TMP_Text>().text=names[i];
                 statValues[i].enableAutoSizing=true;statValues[i].fontSizeMin=13;statValues[i].fontSizeMax=20;
             }
-            statusLabel.text = index == EquippedIndex ? "ACTIVE GUNDAM" : "GUNDAM PREVIEW";
+            statusLabel.text = index == EquippedIndex ? "GUNDAM ĐANG DÙNG" : "XEM TRƯỚC GUNDAM";
             confirmButton.interactable = index != EquippedIndex;
             var hover = confirmButton.GetComponent<LobbyHover>();
             hover.normal = index == EquippedIndex ? new Color(.063f, .165f, .216f) : new Color(.031f, .486f, .671f);
             hover.enabled = index != EquippedIndex;
             confirmButton.targetGraphic.color = hover.normal;
-            confirmButton.GetComponentInChildren<TMP_Text>().text = !PlayerProgress.OwnsGundam(unit.id)?"PURCHASE  "+PlayerProgress.Rules.GundamPrice(unit.id).ToString("N0")+" CREDITS":index == EquippedIndex ? "EQUIPPED" : "EQUIP GUNDAM";
+            confirmButton.GetComponentInChildren<TMP_Text>().text = !PlayerProgress.OwnsGundam(unit.id)?"MUA  "+PlayerProgress.Rules.GundamPrice(unit.id).ToString("N0")+" CREDITS":index == EquippedIndex ? "ĐANG TRANG BỊ" : "CHỌN GUNDAM NÀY";
             for (int i = 0; i < cards.Length; i++) cards[i].Bind(catalog.units[i], i == index, i == EquippedIndex);
             FramePreview();
         }
@@ -137,13 +156,14 @@ namespace GundamLobby
             var unit = catalog.units[SelectedIndex];
             if(!PlayerProgress.OwnsGundam(unit.id)&&!PlayerProgress.BuyGundam(unit.id,out var purchaseMessage)){toastLabel.text=purchaseMessage;toastUntil=Time.unscaledTime+3;return;}
             EquippedIndex = SelectedIndex;
+            PlayerProgress.SetActiveGundam(unit.id);
             PlayerPrefs.SetString(PreferenceKey, unit.id);
             PlayerPrefs.Save();
             ApplyToLobby(unit);
             Close();
             FrameLobbyUnit(unit);
             lobby.ShowComingSoon();
-            if (lobby.toastLabel) lobby.toastLabel.text = "EQUIPPED " + unit.displayName;
+            if (lobby.toastLabel) lobby.toastLabel.text = "ĐÃ CHỌN " + unit.displayName;
         }
 
         public bool EquipUnitById(string id)
@@ -153,6 +173,7 @@ namespace GundamLobby
             if (idx < 0) return false;
             SelectedIndex = EquippedIndex = idx;
             var unit = catalog.units[idx];
+            PlayerProgress.SetActiveGundam(unit.id);
             PlayerPrefs.SetString(PreferenceKey, unit.id);
             PlayerPrefs.Save();
             ApplyToLobby(unit);
@@ -162,7 +183,7 @@ namespace GundamLobby
 
         void ApplyToLobby(StrikerDefinition unit)
         {
-            lobby.ReplaceGundam(unit.prefab, unit.displayName, unit.role, unit.level);
+            lobby.ReplaceGundam(unit.prefab, unit.displayName, unit.role, PlayerProgress.UnitLevel(unit.id));
             if (inventory) inventory.SetPreviewModel(unit.prefab);
         }
 

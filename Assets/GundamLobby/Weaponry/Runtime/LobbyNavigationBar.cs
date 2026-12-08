@@ -36,9 +36,11 @@ namespace GundamLobby
             playerLabel.text=PlayerProgress.CommanderName;
             var unit=dashboard.ActiveUnit;
             if(unit!=null){portrait.sprite=dashboard.playerAvatar?dashboard.playerAvatar:unit.portrait;portrait.enabled=portrait.sprite;if(unitCaption)unitCaption.text=unit.displayName;}
-            if(commanderLabel)commanderLabel.text="COMMANDER  /  LV. "+dashboard.commanderLevel;
-            if(levelBadge)levelBadge.text=dashboard.commanderLevel.ToString();
-            if(experienceFill)experienceFill.sizeDelta=new Vector2(174*Mathf.Clamp01(dashboard.commanderProgress),3);
+            int cmdLevel = PlayerProgress.CommanderLevel;
+            float cmdProgress = PlayerProgress.CommanderProgress;
+            if(commanderLabel){var vf=AuthSession.FindVietnameseFont(commanderLabel.font);if(vf&&commanderLabel.font!=vf)commanderLabel.font=vf;commanderLabel.text="CHỈ HUY  /  CẤP "+cmdLevel;}
+            if(levelBadge)levelBadge.text=cmdLevel.ToString();
+            if(experienceFill)experienceFill.sizeDelta=new Vector2(174*Mathf.Clamp01(cmdProgress),3);
             if(resourceValues!=null)for(int i=0;i<resourceValues.Length;i++)
             {
                 string amount=i==0?PlayerProgress.Credits.ToString("N0"):PlayerProgress.Crystals.ToString("N0");

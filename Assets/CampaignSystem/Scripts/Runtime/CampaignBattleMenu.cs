@@ -27,8 +27,6 @@ namespace GundamCampaign
         {
             flow=owner;font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var root=Rect("Campaign battle navigation",transform,Vector2.zero,Vector2.one);canvas=root.gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=1500;root.gameObject.AddComponent<GraphicRaycaster>();var scaler=root.gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1600,900);scaler.matchWidthOrHeight=.5f;
-            Button("Return to lobby",root,"← SẢNH CHỜ",new Vector2(.585f,.919f),new Vector2(.718f,.984f),()=>flow.OpenLobby());
-            Button("Return to region",root,"VỀ KHU VỰC",new Vector2(.73f,.919f),new Vector2(.872f,.984f),()=>flow.ReturnToMap());
             var panel=Rect("Campaign result",root,Vector2.zero,Vector2.one);result=panel.gameObject;var shade=result.AddComponent<Image>();shade.color=new Color(.006f,.02f,.035f,.88f);
             var card=Rect("Result card",panel,new Vector2(.29f,.28f),new Vector2(.71f,.72f));var backing=card.gameObject.AddComponent<Image>();backing.color=new Color(.018f,.055f,.07f,.99f);
             heading=Text("Result title",card,"",30,new Vector2(.05f,.72f),new Vector2(.95f,.93f));description=Text("Mission summary",card,"",19,new Vector2(.06f,.48f),new Vector2(.94f,.70f));

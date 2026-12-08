@@ -44,19 +44,19 @@ namespace GundamLobby
                 id = "Unicorn",
                 listName = "Unicorn Gundam",
                 title = "UNICORN GUNDAM",
-                subtitle = "RX-0  ·  PERFECT GRADE [PG]  ·  BALANCED ATTACKER",
-                sealCode = "RX-0  //  PSYCHO-FRAME",
+                subtitle = "RX-0  ·  HẠNG HOÀN HẢO [PG]  ·  CÔNG THỦ TOÀN DIỆN",
+                sealCode = "RX-0  //  KHUNG PSYCHO-FRAME",
                 poem =
-                    "In silver frost, a solitary horn pierces the silent dark,\n" +
-                    "Sealed in white armor, awaiting a kindred spark.\n" +
-                    "When crimson veins awaken through the Psycho-Frame's core,\n" +
-                    "No fortress of iron endures the light it bore.",
-                quote = "\"Even so... if there is a path toward possibility, I will open it.\"",
+                    "Giữa sương bạc lạnh, độc giác kiêu hãnh rạch màn đêm im lặng,\n" +
+                    "Ẩn mình trong lớp giáp trắng thuần khiết, đợi tia lửa đồng điệu.\n" +
+                    "Khi mạch đỏ rực thức tỉnh từ lõi Psycho-Frame sâu thẳm,\n" +
+                    "Không pháo đài sắt thép nào đứng vững trước luồng sáng ấy.",
+                quote = "\"Dẫu vậy... nếu vẫn còn con đường hướng tới khả năng mới, tôi sẽ mở lối.\"",
                 paragraphs = new[]
                 {
-                    "Built behind closed vault doors by Anaheim Electronics under the secretive UC Project, the RX-0 Unicorn Gundam was never conceived as an ordinary frontline weapon. Its entire internal frame was forged from Psycho-Frame alloys—a luminous lattice capable of reading a pilot's thoughts before a hand ever touches the controls.",
-                    "In its dormant Unicorn Mode, the machine wears an austere shell of unbroken white, concealing its true nature behind a single horn. Armed with Twin Vulcans and the thunderous Beam Magnum, it holds the line with cold discipline, firing condensed particle bolts that shatter armor on a near miss.",
-                    "Yet when the battlefield reaches its breaking point, the Newtype Destroyer system unseals the chassis. Armor plates slide apart, the horn splits into a gilded V-fin, and crimson light floods every seam. Stationed as Vanguard Unit 01 in the Sector 07 Orbital Hangar, Unicorn stands as the unyielding pillar of the commander's strike formation—a white beast of possibility turned upon fortified RX-78-2 lines."
+                    "Được chế tạo bí mật bởi Anaheim Electronics thuộc Dự án UC, RX-0 Unicorn Gundam chưa bao giờ được thiết kế như một cỗ máy tiền tuyến thông thường. Toàn bộ khung xương bên trong được đúc bằng hợp kim Psycho-Frame — mạng lưới phát quang có khả năng đọc ý niệm của phi công ngay trước khi tay chạm cần điều khiển.",
+                    "Ở trạng thái Unicorn Mode, cỗ máy khoác lớp giáp trắng nguyên khối trầm tĩnh, che giấu sức mạnh thật sau chiếc sừng duy nhất. Trang bị súng Twin Vulcan và pháo Beam Magnum uy lực, Unicorn giữ vững chiến tuyến với độ chính xác tuyệt đối, bắn ra luồng hạt nén xuyên phá giáp địch chỉ bằng dư chấn.",
+                    "Thế nhưng khi chiến trường chạm ngưỡng sinh tử, hệ thống Newtype Destroyer sẽ mở khóa khung giáp. Các tấm giáp tách rời, chiếc sừng tách đôi thành cánh V-fin mạ vàng và ánh sáng đỏ thẫm bừng cháy khắp thân máy. Đóng quân với vai trò Đơn vị Tiên phong 01 tại Khu vực 07, Unicorn là trụ cột bất khuất của đội hình chỉ huy."
                 }
             },
             new JournalEntry
@@ -64,25 +64,25 @@ namespace GundamLobby
                 id = "StrikeRouge",
                 listName = "Strike Rouge Ootori",
                 title = "STRIKE ROUGE OOTORI",
-                subtitle = "MBF-02  ·  REAL GRADE [RG]  ·  RANGED ASSAULT",
-                sealCode = "MBF-02  //  OOTORI PACK",
+                subtitle = "MBF-02  ·  HẠNG THỰC CHIẾN [RG]  ·  ĐỘT KÍCH TẦM XA",
+                sealCode = "MBF-02  //  GÓI CÁNH OOTORI",
                 poem =
-                    "Born from the embers of Orb's unbroken sky,\n" +
-                    "Rose-crimson wings cut swift where banners fly.\n" +
-                    "Before the thunder rolls, its missiles claim the field,\n" +
-                    "A fleeting scarlet flash no heavy guard can shield.",
-                quote = "\"If these wings can still protect the line, then I will not fall back.\"",
+                    "Sinh ra từ tàn tro dưới bầu trời bất khuất của Liên minh Orb,\n" +
+                    "Đôi cánh đỏ thẫm xé gió lao vút nơi chiến kỳ tung bay.\n" +
+                    "Trước khi tiếng sấm vang rền, loạt tên lửa đã định đoạt chiến trường,\n" +
+                    "Tia chớp hồng rực mà không lớp giáp nặng nào kịp chống đỡ.",
+                quote = "\"Nếu đôi cánh này vẫn còn bảo vệ được chiến tuyến, tôi quyết không lùi bước.\"",
                 paragraphs = new[]
                 {
-                    "Assembled by Morgenroete engineers of the Orb Union from salvaged Strike Gundam frames, the MBF-02 Strike Rouge was rebuilt around a high-capacity Power Extender. The surge in voltage reshaped its Variable Phase Shift armor into a striking rose-crimson sheen—a deliberate emblem of resolve carried into hopeless skies.",
-                    "Paired with the multi-role Ootori Striker Pack, Strike Rouge sheds the limits of single-purpose loadouts. Swept aerodynamic thrusters grant it commanding speed in the turn order, while dorsal railguns, guided missile pods, and a heavy Anti-Ship Blade let it dismantle armored formations from afar before sweeping in for the finishing cut.",
-                    "Assigned as High-Mobility Recon and Fire Support Unit 02 in Sector 07, Strike Rouge hunts the weak seams of enemy defenses. Where Unicorn endures the storm head-on, Strike Rouge races ahead of it—locking targets with its V-Fin Pulse and breaking enemy armor before hostile squads can raise their shields."
+                    "Được các kỹ sư Morgenroete thuộc Liên minh Orb tái thiết từ khung Strike Gundam thu hồi, MBF-02 Strike Rouge tích hợp bộ khuếch đại năng lượng công suất cao Power Extender. Dòng điện áp tăng vọt đã biến lớp giáp Variable Phase Shift thành sắc đỏ hồng rực rỡ — biểu tượng của ý chí kiên định giữa bầu trời tuyệt vọng.",
+                    "Kết hợp cùng gói trang bị đa nhiệm Ootori Striker Pack, Strike Rouge vượt xa giới hạn của các cỗ máy đơn nhiệm. Cánh đẩy khí động học mang lại tốc độ vượt trội trong thứ tự hành động, trong khi pháo ray gắn lưng, dàn tên lửa dẫn đường và Đại Đao Chống Chiến Hạm giúp phá tan đội hình thiết giáp từ xa trước khi lao vào kết liễu.",
+                    "Được biên chế làm Đơn vị Trinh sát Cơ động & Hỏa lực 02 tại Khu vực 07, Strike Rouge chuyên săn lùng điểm yếu phòng ngự của địch. Nếu Unicorn trực diện chịu đựng cơn bão hỏa lực, thì Strike Rouge lao đi trước cơn bão — khóa mục tiêu bằng V-Fin Pulse và phá vỡ giáp địch trước khi chúng kịp nâng khiên."
                 }
             },
-            new JournalEntry { id = "locked_1", listName = "? ? ?", title = "CLASSIFIED ENTRY", subtitle = "SECTOR 07 ARCHIVE  ·  ENTRY 03", sealCode = "DATA SEALED", classified = true },
-            new JournalEntry { id = "locked_2", listName = "? ? ?", title = "CLASSIFIED ENTRY", subtitle = "SECTOR 07 ARCHIVE  ·  ENTRY 04", sealCode = "DATA SEALED", classified = true },
-            new JournalEntry { id = "locked_3", listName = "? ? ?", title = "CLASSIFIED ENTRY", subtitle = "SECTOR 07 ARCHIVE  ·  ENTRY 05", sealCode = "DATA SEALED", classified = true },
-            new JournalEntry { id = "locked_4", listName = "? ? ?", title = "CLASSIFIED ENTRY", subtitle = "SECTOR 07 ARCHIVE  ·  ENTRY 06", sealCode = "DATA SEALED", classified = true }
+            new JournalEntry { id = "locked_1", listName = "? ? ?", title = "HỒ SƠ BẢO MẬT", subtitle = "KHO LƯU TRỮ KHU 07  ·  MỤC 03", sealCode = "DỮ LIỆU NIÊM PHONG", classified = true },
+            new JournalEntry { id = "locked_2", listName = "? ? ?", title = "HỒ SƠ BẢO MẬT", subtitle = "KHO LƯU TRỮ KHU 07  ·  MỤC 04", sealCode = "DỮ LIỆU NIÊM PHONG", classified = true },
+            new JournalEntry { id = "locked_3", listName = "? ? ?", title = "HỒ SƠ BẢO MẬT", subtitle = "KHO LƯU TRỮ KHU 07  ·  MỤC 05", sealCode = "DỮ LIỆU NIÊM PHONG", classified = true },
+            new JournalEntry { id = "locked_4", listName = "? ? ?", title = "HỒ SƠ BẢO MẬT", subtitle = "KHO LƯU TRỮ KHU 07  ·  MỤC 06", sealCode = "DỮ LIỆU NIÊM PHONG", classified = true }
         };
 
         // UI references
@@ -189,7 +189,7 @@ namespace GundamLobby
         void BuildUi()
         {
             if (root) return;
-            font = dashboard && dashboard.unitLabel ? dashboard.unitLabel.font : Resources.FindObjectsOfTypeAll<TMP_FontAsset>()[0];
+            font = AuthSession.FindVietnameseFont(dashboard && dashboard.unitLabel ? dashboard.unitLabel.font : null);
 
             root = new GameObject("Gundam Story Journal", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             root.transform.SetParent(transform, false);
@@ -220,9 +220,9 @@ namespace GundamLobby
             sideRule.geometry = LobbyShape.Geometry.Box;
 
             // Left column: Portraits header + entry list
-            var header = MakeText("Portraits Heading", "PORTRAITS", root.transform, 42, 74, 320, 46, 36, Color.white);
+            var header = MakeText("Portraits Heading", "HỒ SƠ GUNDAM", root.transform, 42, 74, 320, 46, 34, Color.white);
             header.enableAutoSizing = false;
-            var subHeader = MakeText("Archives Sub", "GUNDAM CHRONICLES  ·  SECTOR 07", root.transform, 44, 122, 324, 22, 14, LabCyan);
+            var subHeader = MakeText("Archives Sub", "BIÊN NIÊN SỬ GUNDAM  ·  KHU 07", root.transform, 44, 122, 324, 22, 14, LabCyan);
             subHeader.enableAutoSizing = false;
             var leftRule = ProgressionUi.Shape("Left Rule", root.transform, 42, 154, 328, 1, new Color(.125f, .785f, .965f, .38f), Color.clear);
             leftRule.geometry = LobbyShape.Geometry.Box;
@@ -255,7 +255,7 @@ namespace GundamLobby
                 listLabels[i] = lbl;
             }
 
-            var navHint = MakeText("Nav Hint", "W / S  OR  CLICK TO SELECT ENTRY", root.transform, 42, 1038, 330, 26, 14, LabMuted);
+            var navHint = MakeText("Nav Hint", "W / S  HOẶC  NHẤN ĐỂ CHỌN HỒ SƠ", root.transform, 42, 1038, 330, 26, 14, LabMuted);
             navHint.enableAutoSizing = false;
 
             // Center column: Biography
@@ -302,11 +302,11 @@ namespace GundamLobby
             bodyLabel = MakeWrapped("Body", bioContent, 0, 260, 20, BodyColor, FontStyles.Normal, 8f);
 
             // Bottom row under biography: Expand + Set Active / Unlock
-            expandButton = MakeJournalButton("Expand Button", "▲  EXPAND", bioColumn, 0, 804, 166, 38, ToggleExpand,
+            expandButton = MakeJournalButton("Expand Button", "MỞ RỘNG", bioColumn, 0, 804, 166, 38, ToggleExpand,
                 new Color(.025f, .095f, .145f, .95f), new Color(.14f, .44f, .56f, .88f));
             expandLabel = expandButton.GetComponentInChildren<TMP_Text>();
 
-            actionButton = MakeJournalButton("Action Button", "SET ACTIVE IN LOBBY", bioColumn, 184, 804, 244, 38, PerformUnitAction,
+            actionButton = MakeJournalButton("Action Button", "CHỌN DÙNG TẠI SẢNH", bioColumn, 184, 804, 244, 38, PerformUnitAction,
                 new Color(.035f, .34f, .47f, .96f), LabCyan);
             actionLabel = actionButton.GetComponentInChildren<TMP_Text>();
 
@@ -329,14 +329,14 @@ namespace GundamLobby
             var qMark = MakeText("Question Mark", "? ? ?", classifiedOverlay.transform, 170, 360, 500, 90, 76, new Color(.125f, .785f, .965f, .45f));
             qMark.alignment = TextAlignmentOptions.Center;
             qMark.enableAutoSizing = false;
-            var qSub = MakeText("Classified Label", "ARCHIVE SEALED  ·  UNRECORDED MOBILE SUIT", classifiedOverlay.transform, 120, 464, 600, 34, 18, new Color(.51f, .67f, .76f, .75f));
+            var qSub = MakeText("Classified Label", "HỒ SƠ BẢO MẬT  ·  CHƯA GHI NHẬN GUNDAM", classifiedOverlay.transform, 120, 464, 600, 34, 18, new Color(.51f, .67f, .76f, .75f));
             qSub.alignment = TextAlignmentOptions.Center;
             qSub.enableAutoSizing = false;
 
             // Minimal caption under the floating Gundam (no border box)
             stageCaptionLabel = MakeText("Stage Caption", "", previewGroup, 48, 996, 420, 26, 16, LabBrightCyan);
             stageCaptionLabel.enableAutoSizing = false;
-            dragHintLabel = MakeText("Drag Hint", "DRAG TO ROTATE", previewGroup, 536, 996, 256, 26, 14, LabMuted);
+            dragHintLabel = MakeText("Drag Hint", "KÉO CHUỘT ĐỂ XOAY", previewGroup, 536, 996, 256, 26, 14, LabMuted);
             dragHintLabel.alignment = TextAlignmentOptions.MidlineRight;
             dragHintLabel.enableAutoSizing = false;
 
@@ -356,7 +356,7 @@ namespace GundamLobby
             backHover.normal = backShape.color;
             backHover.hover = new Color(.08f, .37f, .47f);
             backHover.pressed = new Color(.10f, .46f, .60f);
-            var backLbl = MakeText("Label", "Esc   BACK", backShape.transform, 12, 0, 188, 33, 21, Color.white);
+            var backLbl = MakeText("Label", "Esc   QUAY LẠI", backShape.transform, 12, 0, 188, 33, 21, Color.white);
             backLbl.alignment = TextAlignmentOptions.Center;
             backLbl.enableAutoSizing = false;
         }
@@ -538,7 +538,7 @@ namespace GundamLobby
                 if (dashboard.striker && dashboard.striker.EquipUnitById(entry.id))
                 {
                     dashboard.Refresh();
-                    ShowNotice("ACTIVE GUNDAM SWITCHED TO " + entry.title);
+                    ShowNotice("ĐÃ CHUYỂN GUNDAM XUẤT KÍCH SANG " + entry.title);
                     Render();
                 }
             }
@@ -581,7 +581,7 @@ namespace GundamLobby
             subtitleLabel.rectTransform.sizeDelta = new Vector2(colWidth - 4f, 24f);
             previewGroup.gameObject.SetActive(!expanded);
             if (stageCamera) stageCamera.enabled = !expanded;
-            expandLabel.text = expanded ? "▼  COLLAPSE" : "▲  EXPAND";
+            expandLabel.text = expanded ? "THU GỌN" : "MỞ RỘNG";
 
             // Fill literary biography
             titleLabel.text = entry.title;
@@ -589,9 +589,9 @@ namespace GundamLobby
 
             if (entry.classified)
             {
-                poemLabel.text = "No chronicle has yet been inscribed for this frame.";
+                poemLabel.text = "Chưa có biên niên sử nào được ghi chép cho cỗ máy này.";
                 quoteLabel.text = "";
-                bodyLabel.text = "Encounter or unlock future Mobile Suits in Sector 07 to record their full service history and holographic archive.";
+                bodyLabel.text = "Hãy chạm trán hoặc mở khóa thêm các Gundam mới tại Khu vực 07 để giải mã toàn bộ lịch sử tác chiến và hồ sơ 3D.";
             }
             else
             {
@@ -638,17 +638,17 @@ namespace GundamLobby
                 string activeId = dashboard && dashboard.ActiveUnit != null ? dashboard.ActiveUnit.id : "";
                 if (owned && activeId == entry.id)
                 {
-                    actionLabel.text = $"ACTIVE  ·  LV. {PlayerProgress.UnitLevel(entry.id)}";
+                    actionLabel.text = $"ĐANG DÙNG  ·  CẤP {PlayerProgress.UnitLevel(entry.id)}";
                     actionButton.interactable = false;
                 }
                 else if (owned)
                 {
-                    actionLabel.text = $"SET ACTIVE  ·  LV. {PlayerProgress.UnitLevel(entry.id)}";
+                    actionLabel.text = $"CHỌN DÙNG  ·  CẤP {PlayerProgress.UnitLevel(entry.id)}";
                     actionButton.interactable = true;
                 }
                 else
                 {
-                    actionLabel.text = "UNLOCK IN SHOP";
+                    actionLabel.text = "MỞ KHÓA Ở CỬA HÀNG";
                     actionButton.interactable = true;
                 }
             }

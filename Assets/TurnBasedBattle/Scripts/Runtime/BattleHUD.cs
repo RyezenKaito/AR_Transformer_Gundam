@@ -39,6 +39,9 @@ namespace TurnBasedBattle
             Bind("Ultimate",()=>battle.Select(BattleActionKind.EarthPrison));
             Bind("Confirm",()=>battle.Confirm());
             Bind("Debug",ToggleDebug);Bind("Pause",()=>battle.TogglePause());Bind("Resume",()=>battle.TogglePause());
+            HideLegacyButton("EnvironmentSwitch");
+            HideLegacyButton("Debug");
+            if(debugPanel)debugPanel.SetActive(false);
             Bind("FillUlt",()=>battle.FillUltimate());Bind("OneEnemy",()=>battle.Restart(1));Bind("ThreeEnemies",()=>battle.Restart(3));
             Bind("HalfSpeed",()=>battle.SetPlaybackSpeed(.5f));Bind("NormalSpeed",()=>battle.SetPlaybackSpeed(1));Bind("DoubleSpeed",()=>battle.SetPlaybackSpeed(2));
             Bind("EasyDodge",()=>battle.ToggleEasy());Bind("Retry",()=>battle.Restart(1));Bind("Retry3",()=>battle.Restart(3));
@@ -48,6 +51,10 @@ namespace TurnBasedBattle
         void Bind(string name,UnityEngine.Events.UnityAction action)
         {
             foreach(var button in GetComponentsInChildren<Button>(true))if(button.name==name){button.onClick.RemoveAllListeners();button.onClick.AddListener(action);return;}
+        }
+        void HideLegacyButton(string name)
+        {
+            foreach(var button in GetComponentsInChildren<Button>(true))if(button.name==name){button.gameObject.SetActive(false);return;}
         }
         void OnDestroy(){if(fillSprite!=null)Destroy(fillSprite);}
         public void ClearFloating()

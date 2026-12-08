@@ -7,14 +7,15 @@ namespace GundamLobby
  public sealed class StrikerDesignController : MonoBehaviour
  {
   public HomeLobbyDashboard dashboard;public GameObject designCanvas;public RectTransform body;public TMP_FontAsset font;public GundamSkinBinding skinBinding;
-  readonly string[] names={"FACTORY ORIGINAL","MIDNIGHT SENTINEL","CRIMSON COMET"};
+  readonly string[] names={"NGUYÊN BẢN NHÀ MÁY","VỆ BINH NỬA ĐÊM","SAO CHỔI ĐỎ THẪM"};
   readonly Button[] cards=new Button[3];readonly TMP_Text[] states=new TMP_Text[3];readonly Image[] portraits=new Image[3];readonly GameObject[] lockBadges=new GameObject[3];
   TMP_Text title,wallet,detail,notice;Button action;int selected,version=-1;string shown;
   public bool IsOpen=>designCanvas&&designCanvas.activeSelf;
   void Awake(){Build();designCanvas.SetActive(false);}
   void Build()
   {
-   ProgressionUi.Text("Section","CUSTOM DESIGN",body,font,42,178,430,32,23,ProgressionUi.Muted);
+   font = AuthSession.FindVietnameseFont(font);
+   ProgressionUi.Text("Section","TÙY CHỈNH NGOẠI HÌNH",body,font,42,178,430,32,22,ProgressionUi.Muted);
    title=ProgressionUi.Text("Active Gundam","",body,font,42,209,440,42,31,Color.white);
    for(int i=0;i<3;i++)
    {
@@ -29,8 +30,8 @@ namespace GundamLobby
    detail=ProgressionUi.Text("Selected skin","",body,font,42,801,455,52,24,Color.white);detail.textWrappingMode=TextWrappingModes.Normal;
    action=ProgressionUi.Button("Skin action","",body,font,40,866,455,64,PurchaseOrEquip,true);
    notice=ProgressionUi.Text("Design notice","",body,font,42,942,570,38,21,ProgressionUi.Muted);
-   ProgressionUi.Text("Controls","DRAG TO ROTATE  /  SKIN PREVIEW",body,font,760,1036,650,36,20,ProgressionUi.Muted).alignment=TextAlignmentOptions.Center;
-   var ret=ProgressionUi.Button("Return to Lobby","Esc   BACK",body,font,1680,1038,212,33,Close);
+   ProgressionUi.Text("Controls","KÉO CHUỘT ĐỂ XOAY  /  XEM TRƯỚC NGOẠI HÌNH",body,font,760,1036,650,36,20,ProgressionUi.Muted).alignment=TextAlignmentOptions.Center;
+   var ret=ProgressionUi.Button("Return to Lobby","Esc   QUAY LẠI",body,font,1680,1038,212,33,Close);
    var retShape=ret.GetComponent<LobbyShape>();
    retShape.geometry=LobbyShape.Geometry.Panel;retShape.cut=14;retShape.thickness=1;
    retShape.color=new Color(7f/255f,17f/255f,23f/255f,1f);retShape.border=new Color(33f/255f,70f/255f,84f/255f,1f);retShape.SetVerticesDirty();
@@ -49,18 +50,18 @@ namespace GundamLobby
   {
    string id=dashboard.ActiveUnit.id;
    if(selected>0)return;
-   PlayerProgress.EquipSkin(id,0);notice.text="DESIGN EQUIPPED";Refresh();
+   PlayerProgress.EquipSkin(id,0);notice.text="ĐÃ TRANG BỊ NGOẠI HÌNH";Refresh();
   }
   void Refresh()
   {
    var unit=dashboard.ActiveUnit;if(unit==null)return;shown=unit.id;version=PlayerProgress.Version;selected=0;
-   title.text=unit.displayName+"  /  SKIN COLLECTION";wallet.text="CUSTOM SKINS  /  MORE DESIGNS COMING SOON";
+   title.text=unit.displayName+"  /  BỘ SƯU TẬP NGOẠI HÌNH";wallet.text="NGOẠI HÌNH TÙY CHỈNH  /  SẮP RA MẮT THÊM";
    for(int i=0;i<3;i++)
    {
     bool comingSoon=i>0;
     bool equipped=!comingSoon&&PlayerProgress.EquippedSkin(unit.id)==0;
     portraits[i].sprite=unit.CardPortrait;portraits[i].color=GundamSkinBinding.Tint(i);
-    states[i].text=comingSoon?"COMING SOON":(equipped?"SELECTED  /  EQUIPPED":"DEFAULT  /  AVAILABLE");
+    states[i].text=comingSoon?"SẮP RA MẮT":(equipped?"ĐANG CHỌN  /  ĐÃ TRANG BỊ":"MẶC ĐỊNH  /  CÓ SẴN");
     lockBadges[i].SetActive(false);
     cards[i].interactable=!comingSoon;
     states[i].color=comingSoon?new Color(1f,.78f,.38f,.95f):ProgressionUi.Cyan;
@@ -68,8 +69,8 @@ namespace GundamLobby
     var s=cards[i].GetComponent<LobbyShape>();s.color=hover.normal;s.border=i==selected?ProgressionUi.Cyan:new Color(.13f,.28f,.34f);s.thickness=i==selected?2:1;s.SetVerticesDirty();
    }
    bool isEquipped=PlayerProgress.EquippedSkin(unit.id)==0;
-   detail.text=names[0]+"\nSTANDARD FACTORY FINISH";
-   action.GetComponentInChildren<TMP_Text>().text=isEquipped?"EQUIPPED":"EQUIP DESIGN";
+   detail.text=names[0]+"\nLỚP SƠN TIÊU CHUẨN NHÀ MÁY";
+   action.GetComponentInChildren<TMP_Text>().text=isEquipped?"ĐANG TRANG BỊ":"TRANG BỊ NGOẠI HÌNH";
    action.interactable=!isEquipped;
    skinBinding.previewSkin=0;
   }

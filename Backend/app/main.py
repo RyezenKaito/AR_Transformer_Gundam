@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from app.auth import router as auth_router
 from app.db import close_pool, get_conn, init_pool, init_schema
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -99,6 +100,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(auth_router)
 
 
 class SavePlayerRequest(BaseModel):

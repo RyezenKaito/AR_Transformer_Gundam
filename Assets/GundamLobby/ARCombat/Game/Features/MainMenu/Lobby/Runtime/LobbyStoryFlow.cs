@@ -33,8 +33,11 @@ namespace GundamLobby
         int SelectedGlobalStageIndex => StoryCampaignCatalog.Chapters[selectedChapter].firstStageIndex + selectedStage;
         public StoryStage SelectedStage => runtimeStages[SelectedGlobalStageIndex];
 
-        void Awake()
+        void Awake() => EnsureInitialized();
+
+        void EnsureInitialized()
         {
+            if (hud != null && runtimeStages != null && runtimeStages.Length > 0) return;
             var rangedEnemy = stageOne && stageOne.opponents != null && stageOne.opponents.Length > 0 ? stageOne.opponents[0] : null;
             var meleeEnemy = stageTwo && stageTwo.opponents != null && stageTwo.opponents.Length > 0 ? stageTwo.opponents[0] : rangedEnemy;
             StoryArenaSession.PrepareAssets(rangedEnemy, meleeEnemy, bodyFont, displayFont);
@@ -83,6 +86,7 @@ namespace GundamLobby
 
         public void OpenMapLevels(int mapIndex)
         {
+            EnsureInitialized();
             if(IsOpen)return;
             if(EventSystem.current)previousSelection=EventSystem.current.currentSelectedGameObject;
             enteredAtChapters=true;
@@ -109,6 +113,7 @@ namespace GundamLobby
 
         public void DeployQuickSortie(int mapIndex)
         {
+            EnsureInitialized();
             if(IsOpen)return;
             if(!GameSessionManager.EquippedGundam)
             {

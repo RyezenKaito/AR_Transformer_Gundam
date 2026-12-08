@@ -95,7 +95,7 @@ namespace GundamGame.BossDomain
         public void Initialize(TMP_FontAsset font = null)
         {
             if (canvas) return;
-            if (!font) font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
+            font = GundamLobby.AuthSession.FindVietnameseFont(font) ?? Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
 
             sprites = new AuditionProceduralSprites();
 
@@ -126,8 +126,8 @@ namespace GundamGame.BossDomain
             var topBar = SpriteBox("TopAuditionBar", go.transform, 400f, 18f, 1120f, 92f, sprites.Capsule, new Color(0.02f, 0.05f, 0.11f, 0.84f), true);
             Box("TopBarGlowLine", topBar, 46f, 2f, 1028f, 3f, new Color(0.24f, 0.92f, 1f, 0.90f));
 
-            Text("DomainTag", "FACTORY AUDITION DOMAIN  ·  124 BPM", topBar, font, 34f, 10f, 360f, 22f, 15f, new Color(0.38f, 0.92f, 1f), TextAlignmentOptions.MidlineLeft);
-            mistakeText = Text("MistakeLabel", "SHIELDS: 3 / 3", topBar, font, 34f, 38f, 180f, 36f, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
+            Text("DomainTag", "LÃNH ĐỊA NHÀ KHO AUDITION  ·  100 BPM", topBar, font, 34f, 10f, 380f, 22f, 15f, new Color(0.38f, 0.92f, 1f), TextAlignmentOptions.MidlineLeft);
+            mistakeText = Text("MistakeLabel", "LÁ CHẮN: 3 / 3", topBar, font, 34f, 38f, 180f, 36f, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
 
             for (int i = 0; i < 3; i++)
             {
@@ -143,8 +143,8 @@ namespace GundamGame.BossDomain
                 mistakeShieldCracks[i] = crImg;
             }
 
-            timerText = Text("Timer", "15.0s", topBar, font, 440f, 8f, 240f, 76f, 56f, new Color(1f, 0.95f, 0.72f), TextAlignmentOptions.Center);
-            comboText = Text("Combo", "COMBO  0\nCLEARED  0", topBar, font, 740f, 12f, 346f, 68f, 22f, new Color(0.45f, 0.96f, 1f), TextAlignmentOptions.MidlineRight);
+            timerText = Text("Timer", "30.0s", topBar, font, 440f, 8f, 240f, 76f, 56f, new Color(1f, 0.95f, 0.72f), TextAlignmentOptions.Center);
+            comboText = Text("Combo", "COMBO  0\nĐẠT  0", topBar, font, 740f, 12f, 346f, 68f, 22f, new Color(0.45f, 0.96f, 1f), TextAlignmentOptions.MidlineRight);
 
             // 4. CENTER COUNTDOWN & JUDGEMENT POPUP (with radiant halo behind!)
             countdownText = Text("Countdown", "", go.transform, font, 620f, 310f, 680f, 150f, 112f, new Color(0.32f, 0.96f, 1f), TextAlignmentOptions.Center);
@@ -195,7 +195,7 @@ namespace GundamGame.BossDomain
             }
 
             // 5B. LEVEL / FINISH MOVE!! BADGE (Top-Left right above the Arrow Capsule — exact iconic Audition placement!)
-            levelBadgeText = TextAnchored("LevelBadge", "LEVEL 1", deckGroupRt, font, new Vector2(-320f, 82f), new Vector2(360f, 44f), 30f, new Color(1f, 0.84f, 0.28f), TextAlignmentOptions.MidlineLeft);
+            levelBadgeText = TextAnchored("LevelBadge", "CẤP ĐỘ 1", deckGroupRt, font, new Vector2(-320f, 82f), new Vector2(360f, 44f), 30f, new Color(1f, 0.84f, 0.28f), TextAlignmentOptions.MidlineLeft);
 
             // 5C. BEAT METRONOME BAR (Sleek translucent capsule right ABOVE the right half of Arrow Capsule!)
             beatBarGroupRt = new GameObject("BeatBarCapsule", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
@@ -367,7 +367,7 @@ namespace GundamGame.BossDomain
             }
 
             // 5E. Bottom Control Hint + Iconic "C NGƯỢC" (Chance Reverse) Pill Badge
-            hintText = TextAnchored("ControlHint", "INPUT ARROWS  [↑ ↓ ← →  or  W A S D]   THEN HIT  [SPACE]  ON THE GLOWING BEAT!", deckGroupRt, font, new Vector2(-55f, -86f), new Vector2(820f, 28f), 17f, new Color(0.80f, 0.92f, 1f));
+            hintText = TextAnchored("ControlHint", "NHẬP PHÍM MŨI TÊN  [MŨI TÊN hoặc W A S D]   RỒI NHẤN  [SPACE]  ĐÚNG NHỊP SÁNG!", deckGroupRt, font, new Vector2(-55f, -86f), new Vector2(820f, 28f), 17f, new Color(0.80f, 0.92f, 1f));
 
             chanceBadgeRt = new GameObject("ChanceBadge", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
             chanceBadgeRt.SetParent(deckGroupRt, false);
@@ -408,7 +408,7 @@ namespace GundamGame.BossDomain
             if (!countdownText) return;
             countdownText.text = text;
             countdownPopTimer = string.IsNullOrEmpty(text) ? 0f : 0.32f;
-            if (text == "SYNC!" && vfx)
+            if ((text == "SYNC!" || text == "ĐỒNG BỘ!") && vfx)
             {
                 vfx.BurstCorrectKey(new Vector2(0f, 100f), false, 0);
                 TriggerFlash(new Color(0.30f, 0.96f, 1f, 0.24f), 0.22f);
@@ -420,7 +420,7 @@ namespace GundamGame.BossDomain
             isFinishMoveState = isFinishMove;
             if (levelBadgeText)
             {
-                levelBadgeText.text = isFinishMove ? "FINISH MOVE !!" : $"LEVEL  {Mathf.Max(1, barNumber)}";
+                levelBadgeText.text = isFinishMove ? "ĐÒN KẾT LIỄU !!" : $"CẤP ĐỘ  {Mathf.Max(1, barNumber)}";
                 levelBadgeText.color = isFinishMove ? new Color(1f, 0.36f, 0.16f) : new Color(1f, 0.88f, 0.36f);
             }
             if (chanceBadgeRt)
@@ -444,7 +444,7 @@ namespace GundamGame.BossDomain
             int shieldsLeft = Mathf.Max(0, maxAllowed - mistakes);
             if (mistakeText)
             {
-                mistakeText.text = $"SHIELDS: {shieldsLeft} / {maxAllowed}";
+                mistakeText.text = $"LÁ CHẮN: {shieldsLeft} / {maxAllowed}";
                 mistakeText.color = mistakes >= maxAllowed ? CrimsonDanger : Color.white;
             }
             for (int i = 0; i < mistakeShields.Length; i++)
@@ -457,8 +457,8 @@ namespace GundamGame.BossDomain
             }
             if (comboText)
             {
-                string fever = combo >= 3 ? "  ★ FEVER" : "";
-                comboText.text = $"COMBO  {combo}{fever}\nCLEARED  {cleared}";
+                string fever = combo >= 3 ? "  * RỰC CHÁY" : "";
+                comboText.text = $"COMBO  {combo}{fever}\nĐẠT  {cleared}";
                 comboText.color = combo >= 3 ? GoldPerfect : new Color(0.45f, 0.96f, 1f);
             }
         }
@@ -508,10 +508,10 @@ namespace GundamGame.BossDomain
             if (hintText)
             {
                 hintText.text = readyForSpace
-                    ? "SEQUENCE READY!  SLAM  [SPACE]  RIGHT INSIDE THE GLOWING BEAT!"
+                    ? "CHUỖI SẴN SÀNG!  NHẤN  [SPACE]  NGAY TRONG VÙNG NHỊP SÁNG!"
                     : (anyChance
-                        ? "RED ORB = REVERSE DIRECTION!  (↑↔↓, ←↔→)  THEN SLAM [SPACE] ON BEAT!"
-                        : "INPUT ARROWS  [↑ ↓ ← →  or  W A S D]   THEN SLAM  [SPACE]  ON THE GLOWING BEAT!");
+                        ? "BI ĐỎ = ĐẢO NGƯỢC HƯỚNG!  (LÊN<->XUỐNG, TRÁI<->PHẢI)  RỒI NHẤN [SPACE]!"
+                        : "NHẬP PHÍM MŨI TÊN  [MŨI TÊN hoặc W A S D]   RỒI NHẤN  [SPACE]  ĐÚNG NHỊP SÁNG!");
                 hintText.color = readyForSpace ? GoldPerfect : (anyChance ? new Color(1f, 0.52f, 0.56f) : new Color(0.80f, 0.92f, 1f));
             }
         }
@@ -785,7 +785,7 @@ namespace GundamGame.BossDomain
         {
             if (!outcomePanel) return;
             outcomePanel.gameObject.SetActive(true);
-            outcomeTitle.text = playerWon ? "AUDITION VICTORY!  //  BOSS -50% HP" : "AUDITION FAILED!  //  PLAYER -50% HP";
+            outcomeTitle.text = playerWon ? "THẮNG AUDITION!  //  BOSS -50% HP" : "THẤT BẠI AUDITION!  //  NGƯỜI CHƠI -50% HP";
             outcomeTitle.color = playerWon ? EmeraldShield : CrimsonDanger;
             outcomeSub.text = detail;
             TriggerFlash(playerWon ? new Color(0.24f, 1f, 0.80f, 0.38f) : new Color(1f, 0.14f, 0.20f, 0.42f), 0.35f);

@@ -83,6 +83,22 @@ def init_schema() -> None:
                     value JSONB NOT NULL,
                     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 );
+
+                CREATE TABLE IF NOT EXISTS accounts (
+                    player_id TEXT PRIMARY KEY,
+                    username_lower TEXT UNIQUE NOT NULL,
+                    username_display TEXT NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    password_salt TEXT NOT NULL,
+                    commander_name TEXT NOT NULL DEFAULT 'Pilot',
+                    tutorial_status TEXT NOT NULL DEFAULT 'pending',
+                    tutorial_flags JSONB NOT NULL DEFAULT '[]'::jsonb,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_accounts_username_lower
+                    ON accounts (username_lower);
                 """
             )
             cur.execute(

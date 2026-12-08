@@ -435,7 +435,7 @@ namespace TurnBasedBattle.AI
             float y = rect.y + 8f;
             float w = panelW - 24f;
 
-            GUI.Label(new Rect(x, y, w, 22f), "DEEP BOT AI TELEMETRY  [B / F3]", titleStyle);
+            GUI.Label(new Rect(x, y, w, 22f), "THÔNG SỐ AI CHIẾN THUẬT  [B / F3]", titleStyle);
             y += 24f;
 
             string[] names = { "Modulo", "Greedy", "PPO+GRU", "AlphaZero" };
@@ -451,18 +451,18 @@ namespace TurnBasedBattle.AI
             float tau = BattleStateExtractor.TemperatureForLevel(levelGlobal, telemetry.DdaTemperatureOffset);
             float alpha = BattleStateExtractor.OpponentAwarenessAlpha(levelGlobal);
             int sims = BattleStateExtractor.MctsSimulationsForLevel(levelGlobal);
-            GUI.Label(new Rect(x, y, w, 18f), $"Level: {levelGlobal}/30  |  τ={tau:F2}  |  α(GRU)={alpha:F2}  |  MCTS={sims}", labelStyle);
+            GUI.Label(new Rect(x, y, w, 18f), $"Cấp AI: {levelGlobal}/30  |  τ={tau:F2}  |  α(GRU)={alpha:F2}  |  MCTS={sims}", labelStyle);
             y += 20f;
             levelGlobal = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(x, y, w, 16f), levelGlobal, 1f, 30f));
             y += 20f;
 
             string ppoStatus = ppoPolicy.IsModelLoaded ? "ONNX OK" : "FALLBACK";
             string azStatus = alphaZeroPolicy.IsModelLoaded ? "ONNX OK" : "FALLBACK";
-            GUI.Label(new Rect(x, y, w, 18f), $"Models: PPO [{ppoStatus}]  |  AlphaZero [{azStatus}]", smallStyle);
+            GUI.Label(new Rect(x, y, w, 18f), $"Mô hình: PPO [{ppoStatus}]  |  AlphaZero [{azStatus}]", smallStyle);
             y += 20f;
 
             GUI.Label(new Rect(x, y, w, 18f),
-                $"Story Enemy Move: {(string.IsNullOrEmpty(lastMoveLabel) ? "Waiting for enemy turn..." : lastMoveLabel)}", smallStyle);
+                $"Đòn đánh địch: {(string.IsNullOrEmpty(lastMoveLabel) ? "Đang chờ lượt kẻ địch..." : lastMoveLabel)}", smallStyle);
             y += 22f;
 
             if (telemetry.HasDecision)
@@ -491,7 +491,7 @@ namespace TurnBasedBattle.AI
             }
             else
             {
-                GUI.Label(new Rect(x, y, w, 24f), "Waiting for RX-78-2 turn to run ONNX inference...", smallStyle);
+                GUI.Label(new Rect(x, y, w, 24f), "Đang chờ lượt RX-78-2 suy luận ONNX...", smallStyle);
             }
         }
     }

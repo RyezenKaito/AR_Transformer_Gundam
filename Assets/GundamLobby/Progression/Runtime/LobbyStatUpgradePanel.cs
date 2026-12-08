@@ -8,7 +8,7 @@ namespace GundamLobby
     public sealed class LobbyStatUpgradePanel : MonoBehaviour
     {
         static readonly string[] StatKeys = { "hp", "attack", "defense", "speed" };
-        static readonly string[] BaseStatNames = { "HP", "ATTACK", "DEFENSE", "SPEED" };
+        static readonly string[] BaseStatNames = { "HP", "TẤN CÔNG", "PHÒNG THỦ", "TỐC ĐỘ" };
 
         public HomeLobbyDashboard dashboard;
         public TMP_Text pointsLabel;
@@ -94,10 +94,10 @@ namespace GundamLobby
             if (pointsLabel)
             {
                 pointsLabel.text = remaining > 0
-                    ? $"STAT POINTS  <color=#20C8F6>+{remaining}</color>"
+                    ? $"ĐIỂM CHỈ SỐ  <color=#20C8F6>+{remaining}</color>"
                     : hasPending
-                        ? "STAT POINTS  <color=#F5C84B>0 (DRAFT)</color>"
-                        : "STAT POINTS  0";
+                        ? "ĐIỂM CHỈ SỐ  <color=#F5C84B>0 (NHÁP)</color>"
+                        : "ĐIỂM CHỈ SỐ  0";
                 pointsLabel.color = remaining > 0 || hasPending ? Color.white : new Color(.51f, .65f, .72f);
             }
 
@@ -162,13 +162,13 @@ namespace GundamLobby
             if (costLabel)
             {
                 costLabel.text = maxLevel
-                    ? "MAXIMUM LEVEL 40 REACHED"
-                    : $"COST  {credits:N0} CR  ·  {cores} F-CORE  ·  1 CHIP";
+                    ? "ĐÃ ĐẠT CẤP TỐI ĐA"
+                    : $"CHI PHÍ  {credits:N0} CR  ·  {cores} F-CORE  ·  1 CHIP";
             }
 
             if (ownedLabel)
             {
-                ownedLabel.text = $"OWNED  {PlayerProgress.Credits:N0} CR  ·  {PlayerProgress.FCores} CORE  ·  {chips} CHIP";
+                ownedLabel.text = $"ĐANG CÓ  {PlayerProgress.Credits:N0} CR  ·  {PlayerProgress.FCores} LÕI  ·  {chips} CHIP";
             }
 
             if (levelUpButton)
@@ -182,8 +182,8 @@ namespace GundamLobby
             if (levelUpLabel)
             {
                 levelUpLabel.text = maxLevel
-                    ? "MAX LEVEL 40"
-                    : $"LEVEL UP  LV.{level + 1}  (+{PlayerProgress.PointsPerLevel} PTS)";
+                    ? "CẤP TỐI ĐA"
+                    : $"TĂNG CẤP  CẤP {level + 1}  (+{PlayerProgress.PointsPerLevel} ĐIỂM)";
             }
         }
 
@@ -193,11 +193,11 @@ namespace GundamLobby
             int remaining = PlayerProgress.AvailableStatPoints(shown.id) - PendingTotal;
             if (remaining <= 0)
             {
-                ShowFeedback("NO STAT POINTS LEFT");
+                ShowFeedback("HẾT ĐIỂM CHỈ SỐ");
                 return;
             }
             pending[statIndex]++;
-            ShowFeedback($"PENDING +{PendingTotal} PT(S) — PRESS APPLY");
+            ShowFeedback($"ĐANG CHỜ +{PendingTotal} ĐIỂM — NHẤN ÁP DỤNG");
             Refresh();
         }
 
@@ -216,7 +216,7 @@ namespace GundamLobby
             if (shown == null || PendingTotal <= 0) return;
             int cleared = PendingTotal;
             ClearPending();
-            ShowFeedback($"CLEARED {cleared} PENDING PT(S)");
+            ShowFeedback($"ĐÃ HỦY {cleared} ĐIỂM NHÁP");
             Refresh();
         }
 
@@ -229,11 +229,11 @@ namespace GundamLobby
                 int credits = PlayerProgress.UpgradeCredits(shown.id);
                 int cores = PlayerProgress.UpgradeCores(shown.id);
                 if (PlayerProgress.FCores < cores)
-                    message = $"NEED {cores - PlayerProgress.FCores} MORE F-CORE (SHOP / MAIL)";
+                    message = $"THIẾU {cores - PlayerProgress.FCores} LÕI F-CORE (CỬA HÀNG / HỘP THƯ)";
                 else if (PlayerProgress.Count("xp_chip") < 1)
-                    message = "NEED 1 DATA CHIP (SHOP / MAIL)";
+                    message = "THIẾU 1 CHIP DỮ LIỆU (CỬA HÀNG / HỘP THƯ)";
                 else if (PlayerProgress.Credits < credits)
-                    message = $"NEED {credits - PlayerProgress.Credits:N0} MORE CREDITS";
+                    message = $"THIẾU {credits - PlayerProgress.Credits:N0} CREDITS";
             }
             ShowFeedback(message);
             Refresh();

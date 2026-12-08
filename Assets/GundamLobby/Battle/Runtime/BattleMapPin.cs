@@ -16,24 +16,106 @@ namespace GundamLobby
 
         bool floatingBaseCaptured;
         Vector3 floatingBasePos;
+        bool chromeBuilt;
+        bool isSelected;
+        LobbyShape accentBar;
+        LobbyShape stemLine;
+        LobbyShape plateShape;
 
         void Awake(){GetComponent<Button>().onClick.AddListener(()=>owner.SelectLocation(index));}
+
+        void EnsureChrome()
+        {
+            if (chromeBuilt) return;
+            chromeBuilt = true;
+            plateShape = GetComponent<LobbyShape>();
+            var rt = (RectTransform)transform;
+            if (rt) rt.sizeDelta = new Vector2(index == 5 ? 276f : 268f, 40f);
+
+            Color accent = BiomeAccent();
+            var barGo = new GameObject("Biome Accent", typeof(RectTransform), typeof(CanvasRenderer), typeof(LobbyShape));
+            barGo.transform.SetParent(transform, false);
+            var barRt = (RectTransform)barGo.transform;
+            barRt.anchorMin = new Vector2(0f, 0.16f);
+            barRt.anchorMax = new Vector2(0f, 0.84f);
+            barRt.pivot = new Vector2(0f, 0.5f);
+            barRt.anchoredPosition = new Vector2(7f, 0f);
+            barRt.sizeDelta = new Vector2(4f, 0f);
+            accentBar = barGo.GetComponent<LobbyShape>();
+            accentBar.geometry = LobbyShape.Geometry.Box;
+            accentBar.color = accent;
+            accentBar.border = Color.clear;
+            accentBar.thickness = 0f;
+            accentBar.raycastTarget = false;
+
+            var stemGo = new GameObject("Pin Stem", typeof(RectTransform), typeof(CanvasRenderer), typeof(LobbyShape));
+            stemGo.transform.SetParent(transform, false);
+            var stemRt = (RectTransform)stemGo.transform;
+            stemRt.anchorMin = stemRt.anchorMax = new Vector2(0.5f, 0f);
+            stemRt.pivot = new Vector2(0.5f, 1f);
+            stemRt.anchoredPosition = new Vector2(0f, -1f);
+            stemRt.sizeDelta = new Vector2(2f, 16f);
+            stemLine = stemGo.GetComponent<LobbyShape>();
+            stemLine.geometry = LobbyShape.Geometry.Box;
+            stemLine.color = new Color(accent.r, accent.g, accent.b, 0.72f);
+            stemLine.border = Color.clear;
+            stemLine.thickness = 0f;
+            stemLine.raycastTarget = false;
+
+            if (label)
+            {
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 12f;
+                label.fontSizeMax = 15.8f;
+                label.fontStyle = FontStyles.Bold;
+                label.alignment = TextAlignmentOptions.MidlineLeft;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                var lrt = label.rectTransform;
+                lrt.anchorMin = Vector2.zero;
+                lrt.anchorMax = Vector2.one;
+                lrt.offsetMin = new Vector2(18f, 0f);
+                lrt.offsetMax = new Vector2(-10f, 0f);
+            }
+        }
+
+        Color BiomeAccent()
+        {
+            if (index >= 0 && index < BattleHologramEnhancer.BiomeColors.Length)
+                return BattleHologramEnhancer.BiomeColors[index];
+            return new Color(0.16f, 0.88f, 1f, 1f);
+        }
+
         public void SetSelected(bool selected)
         {
-            bool isOrbital = owner && owner.catalog && owner.catalog.locationPoints != null && index >= 0 && index < owner.catalog.locationPoints.Length && owner.catalog.locationPoints[index].y > 2.2f;
+            EnsureChrome();
+            isSelected = selected;
+            Color accent = BiomeAccent();
+            bool isOrbital = index == 5 || (owner && owner.catalog && owner.catalog.locationPoints != null && index >= 0 && index < owner.catalog.locationPoints.Length && owner.catalog.locationPoints[index].y > 2.2f);
             if (isOrbital)
-                hover.normal = selected ? new Color(.06f,.42f,.62f,.97f) : new Color(.03f,.16f,.28f,.92f);
+                hover.normal = selected ? new Color(.05f, .34f, .52f, .98f) : new Color(.025f, .14f, .24f, .94f);
             else
-                hover.normal = selected ? new Color(.02f,.35f,.46f,.94f) : new Color(.02f,.11f,.16f,.9f);
-            hover.surface.color=hover.normal;
-            label.color=selected?Color.white:(isOrbital?new Color(.68f,.92f,1f):new Color(.56f,.79f,.88f));
+                hover.normal = selected ? new Color(.03f, .27f, .38f, .97f) : new Color(.02f, .09f, .14f, .92f);
+            hover.hover = new Color(Mathf.Min(1f, hover.normal.r + .06f), Mathf.Min(1f, hover.normal.g + .14f), Mathf.Min(1f, hover.normal.b + .18f), .99f);
+            if (hover.surface) hover.surface.color = hover.normal;
+            if (plateShape)
+            {
+                plateShape.border = selected ? Color.Lerp(accent, Color.white, 0.25f) : new Color(accent.r, accent.g, accent.b, 0.52f);
+                plateShape.thickness = selected ? 1.8f : 1.1f;
+                plateShape.cut = 10f;
+                plateShape.SetVerticesDirty();
+            }
+            if (accentBar) accentBar.color = selected ? new Color(1f, 0.85f, 0.30f, 1f) : accent;
+            if (stemLine) stemLine.color = selected ? new Color(1f, 0.85f, 0.30f, 0.95f) : new Color(accent.r, accent.g, accent.b, 0.58f);
+            if (label) label.color = selected ? Color.white : (isOrbital ? new Color(.78f, .95f, 1f) : new Color(.72f, .88f, .95f));
+            transform.localScale = selected ? Vector3.one * 1.06f : Vector3.one;
+            if (selected) transform.SetAsLastSibling();
         }
         void LateUpdate()
         {
             if(!owner||!owner.IsOpen||!owner.catalog||owner.catalog.locationPoints==null||index<0||index>=owner.catalog.locationPoints.Length)return;
             Vector3 localPt = owner.catalog.locationPoints[index];
             bool isOrbital = localPt.y > 2.2f;
-            float bob = isOrbital ? Mathf.Sin(Time.unscaledTime * 2.1f) * 0.16f : 0f;
+            float bob = isOrbital ? Mathf.Sin(Time.unscaledTime * 2.1f) * 0.14f : 0f;
 
             if (floatingBeacon)
             {
@@ -43,10 +125,19 @@ namespace GundamLobby
             if (orbitalRing)
                 orbitalRing.Rotate(0f, 28f * Time.unscaledDeltaTime, 0f, Space.Self);
 
-            Vector3 world=owner.mapPivot.TransformPoint(localPt + Vector3.up * ((isOrbital ? 0.92f : 0.75f) + bob));
+            Vector3 world=owner.mapPivot.TransformPoint(localPt + Vector3.up * ((isOrbital ? 0.72f : 0.92f) + bob));
             var screen=owner.previewCamera.WorldToScreenPoint(world);
             var rt=(RectTransform)transform;
-            if(screen.z>0&&RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform.parent,screen,null,out var local))rt.localPosition=new Vector3(local.x,local.y,0);
+            var parentRt = (RectTransform)transform.parent;
+            if(screen.z>0&&RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt,screen,null,out var local))
+            {
+                float halfW = rt.sizeDelta.x * 0.5f + 8f;
+                float halfH = rt.sizeDelta.y * 0.5f + 16f;
+                Rect pr = parentRt.rect;
+                float cx = Mathf.Clamp(local.x, pr.xMin + halfW, pr.xMax - halfW);
+                float cy = Mathf.Clamp(local.y, pr.yMin + halfH, pr.yMax - halfH);
+                rt.localPosition = new Vector3(cx, cy, 0f);
+            }
         }
     }
 }

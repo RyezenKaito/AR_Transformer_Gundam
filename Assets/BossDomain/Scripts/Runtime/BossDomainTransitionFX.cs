@@ -37,7 +37,7 @@ namespace GundamGame.BossDomain
         public void Initialize(TMP_FontAsset font = null)
         {
             if (overlayCanvas) return;
-            if (!font) font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
+            font = GundamLobby.AuthSession.FindVietnameseFont(font) ?? Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
 
             // 1. Dynamic High-Priority URP Post-Processing Volume for genuine Gaussian Blur & Distortion
             var volGo = new GameObject("BossDomainTransitionVolume");
@@ -138,8 +138,8 @@ namespace GundamGame.BossDomain
             overlayCanvas.enabled = true;
             if (sfxSource && bassDrop) sfxSource.PlayOneShot(bassDrop, 0.95f);
 
-            bannerMain.text = "⚠  DOMAIN EXPANSION  //  WAREHOUSE SECTOR 09";
-            bannerSub.text = "AUDITION PROTOCOL ENGAGED  ·  SURVIVE 15s (MAX 3 MISTAKES)";
+            bannerMain.text = "[!]  MỞ RỘNG LÃNH ĐỊA  //  KHO HÀNG KHU 09";
+            bannerSub.text = "KÍCH HOẠT NGHI THỨC AUDITION  ·  SỐNG SÓT 30s (TỐI ĐA 3 LỖI)";
 
             // Phase 1 (0.55s): Dramatic warning banner + gentle blur ramp
             for (float t = 0f; t < 0.55f; t += Time.unscaledDeltaTime)
@@ -201,8 +201,8 @@ namespace GundamGame.BossDomain
             overlayCanvas.enabled = true;
             if (sfxSource && bassDrop) sfxSource.PlayOneShot(bassDrop, 0.8f);
 
-            bannerMain.text = playerWon ? "DOMAIN SHATTERED  //  BOSS -50% HP!" : "DOMAIN COLLAPSE  //  PLAYER -50% HP!";
-            bannerSub.text = "RETURNING TO ORBITAL FRONTIER...";
+            bannerMain.text = playerWon ? "PHÁ VỠ LÃNH ĐỊA  //  BOSS -50% HP!" : "LÃNH ĐỊA SỤP ĐỔ  //  NGƯỜI CHƠI -50% HP!";
+            bannerSub.text = "ĐANG QUAY LẠI CHIẾN TRƯỜNG QUỸ ĐẠO...";
 
             // Phase 1 (0.55s): Blur & Flash out of Factory
             for (float t = 0f; t < 0.55f; t += Time.unscaledDeltaTime)

@@ -51,7 +51,7 @@ namespace GundamLobby
         {
             var map=Area("Campaign node map",parent,0,0,1,.926f);
             mapInput=map.gameObject.AddComponent<CanvasGroup>();
-            var heading=ChapterHeading("CAMPAIGN ROUTE",map,.044f,.848f,.64f,.974f,50,White);
+            var heading=ChapterHeading("TUYẾN CHIẾN DỊCH",map,.044f,.848f,.64f,.974f,50,White);
             heading.font=font;
             ImageBox("Campaign heading accent",map,.045f,.835f,.094f,.839f,Cyan);
 
@@ -113,11 +113,11 @@ namespace GundamLobby
             Banner(chapter.title+" preview",card,preview,.037f,.317f,.963f,.948f);
             Gradient(Area("Chapter image fade",card,.037f,.317f,.963f,.651f),Color.clear,new Color(.021f,.048f,.084f,.98f));
             var badgePlate=Panel(Area("Chapter status badge",card,.061f,.799f,.48f,.909f),Midnight,Cyan,7);
-            var badgeText=ChapterHeading("READY",badgePlate,.061f,0,.939f,1,20,Cyan,TextAlignmentOptions.Center);
+            var badgeText=ChapterHeading("SẴN SÀNG",badgePlate,.061f,0,.939f,1,20,Cyan,TextAlignmentOptions.Center);
             ChapterHeading(chapter.title,card,.070f,.329f,.936f,.515f,54,White);
             var subtitle=Label(chapter.subtitle,card,.070f,.154f,.925f,.307f,23,White);
             subtitle.fontSizeMin=13;
-            var progressText=Label("0/2 STAGES",card,.070f,.055f,.50f,.143f,22,Cyan);
+            var progressText=Label("0/2 MÀN",card,.070f,.055f,.50f,.143f,22,Cyan);
             var progressTrack=ImageBox("Chapter progress track",card,.543f,.096f,.924f,.110f,Line);
             var progressFill=ImageBox("Completed stage proportion",progressTrack.transform,0,0,0,1,Cyan).rectTransform;
             return new ChapterCard(button,badgePlate.GetComponent<LobbyShape>(),badgeText,progressText,progressFill);
@@ -127,9 +127,9 @@ namespace GundamLobby
         {
             drawer=Panel(Area("Left Stage Drawer",parent,0,0,.40f,.926f),DrawerGlass,Line,25);
             ImageBox("Drawer edge",drawer,.996f,.02f,1,.979f,new Color(.36f,.88f,1,.54f));
-            var backBtn=MakeButton("← BATTLE",drawer,.055f,.892f,.420f,.962f,back,24,false);
+            var backBtn=MakeButton("<- CHIẾN ĐẤU",drawer,.055f,.892f,.420f,.962f,back,24,false);
             drawerBackLabel=backBtn.GetComponentInChildren<TMP_Text>();
-            drawerChapterHeading=ChapterHeading("CITY STREET",drawer,.055f,.778f,.940f,.882f,48,White);
+            drawerChapterHeading=ChapterHeading("ĐẠI LỘ THÀNH PHỐ",drawer,.055f,.778f,.940f,.882f,48,White);
             ImageBox("Drawer heading divider",drawer,.055f,.762f,.940f,.764f,Line);
 
             for(int i=0;i<stageItems.Length;i++)
@@ -163,24 +163,24 @@ namespace GundamLobby
             Gradient(Area("Mission photo shade",briefing,.032f,.635f,.968f,.830f),Color.clear,new Color(.007f,.018f,.038f,.98f));
             missionName=ChapterHeading("",briefing,.063f,.648f,.939f,.758f,42,White);
             missionBrief=Label("",briefing,.064f,.553f,.940f,.626f,23,White);
-            ChapterHeading("ENEMY INTEL",briefing,.064f,.504f,.938f,.551f,21,Amber);
+            ChapterHeading("THÔNG TIN ĐỊCH",briefing,.064f,.504f,.938f,.551f,21,Amber);
             var portraitFrame=Panel(Area("Enemy portrait plate",briefing,.064f,.400f,.170f,.503f),Midnight,Line,8);
             enemyPortrait=Banner("Enemy portrait",portraitFrame,null,.055f,.055f,.945f,.945f);
             enemyPortraitAspect=enemyPortrait.GetComponent<AspectRatioFitter>();
             enemyIntel=Label("",briefing,.190f,.400f,.936f,.502f,24,White);
             ImageBox("Briefing intel divider",briefing,.064f,.381f,.936f,.383f,Line);
-            ChapterHeading("SELECTED UNIT",briefing,.064f,.333f,.938f,.373f,20,Cyan);
+            ChapterHeading("GUNDAM ĐÃ CHỌN",briefing,.064f,.333f,.938f,.373f,20,Cyan);
             selectedName=ChapterHeading("",briefing,.064f,.276f,.938f,.334f,29,White);
             selectedStats=Label("",briefing,.064f,.226f,.938f,.273f,22,Soft);
             var reward=Panel(Area("Rewards placeholder",briefing,.064f,.139f,.937f,.215f),Midnight,Line,7);
-            rewardText=ChapterHeading("VICTORY REWARDS",reward,.036f,.10f,.963f,.90f,19,Cyan);
-            inviteButton=MakeButton("+ INVITE FRIENDS",briefing,.064f,.033f,.485f,.118f,OpenOnlineInvite,22,false);
+            rewardText=ChapterHeading("PHẦN THƯỞNG CHIẾN THẮNG",reward,.036f,.10f,.963f,.90f,19,Cyan);
+            inviteButton=MakeButton("+ MỜI BẠN BÈ",briefing,.064f,.033f,.485f,.118f,OpenOnlineInvite,22,false);
             inviteText=inviteButton.GetComponentInChildren<TMP_Text>();
             var inviteShape=(LobbyShape)inviteButton.targetGraphic;
             inviteShape.color=new Color(.03f,.15f,.22f,.98f);
             inviteShape.border=Cyan;
             inviteShape.SetVerticesDirty();
-            deploy=MakeButton("DEPLOY",briefing,.508f,.033f,.937f,.118f,deployStage,30,true);
+            deploy=MakeButton("XUẤT KÍCH",briefing,.508f,.033f,.937f,.118f,deployStage,30,true);
             OnlineSquadPanel.SquadChanged+=RefreshInviteLabel;
             RefreshInviteLabel();
         }
@@ -195,8 +195,8 @@ namespace GundamLobby
             string code=OnlineSquadPanel.ActiveRoomCode;
             int count=OnlineSquadPanel.ActivePlayerCount;
             inviteText.text=string.IsNullOrEmpty(code)
-                ? "+ INVITE FRIENDS"
-                : $"SQUAD  {count}/4  [{code}]";
+                ? "+ MỜI BẠN BÈ"
+                : $"ĐỘI  {count}/4  [{code}]";
         }
 
         public void SetAllChapterProgress(StoryChapterPlan[] chapters, StoryStage[] stages)
@@ -218,7 +218,7 @@ namespace GundamLobby
         public void BindChapterDrawer(StoryChapterPlan chapter, StoryStage[] allStages, bool directFromBattle = false)
         {
             drawerChapterHeading.text=chapter.title;
-            if(drawerBackLabel)drawerBackLabel.text=directFromBattle?"← BATTLE":"← CHAPTERS";
+            if(drawerBackLabel)drawerBackLabel.text=directFromBattle?"<- CHIẾN ĐẤU":"<- CÁC CHƯƠNG";
             int count = Mathf.Clamp(chapter.stageCount, 1, stageItems.Length);
             bool sixRows = count >= 6;
             float topStart = sixRows ? .742f : .738f;
@@ -276,18 +276,18 @@ namespace GundamLobby
             missionName.text=$"{stage.stageId} / {stage.locationName.ToUpperInvariant()}";
             missionBrief.text=stage.briefing;
             var prep=GameItems.Find(PlayerProgress.PreparedItem(GundamGame.CombatDemo.PlayerSelectionData.EquippedId));
-            if(prep!=null)missionBrief.text+="\nPREPARED: "+GameItems.Summary(prep);
-            rewardText.text=SortieSession.Practice?"FREE PRACTICE / NO REWARDS":"VICTORY  +"+SortieSession.Reward(stage.creditReward).ToString("N0")+" CREDITS  /  +"+SortieSession.Reward(stage.fCoreReward)+" F-CORE";
+            if(prep!=null)missionBrief.text+="\nĐÃ CHUẨN BỊ: "+GameItems.Summary(prep);
+            rewardText.text=SortieSession.Practice?"TẬP TỰ DO / KHÔNG THƯỞNG":"CHIẾN THẮNG  +"+SortieSession.Reward(stage.creditReward).ToString("N0")+" CREDITS  /  +"+SortieSession.Reward(stage.fCoreReward)+" F-CORE";
             missionImage.sprite=stage.thumbnail;
             var enemy=stage.opponents[0];
             enemyPortrait.sprite=enemy?enemy.portrait:null;
             if(enemy && enemy.portrait)
                 enemyPortraitAspect.aspectRatio=enemy.portrait.rect.width/enemy.portrait.rect.height;
             enemyIntel.text=stage.opponents.Length+"× RX-78-2 GUNDAM / "+
-                (enemy && enemy.role==EnemyProfile.Role.Ranged?"PART 1 · RANGED":"PART 2 · MELEE");
-            selectedName.text=profile?profile.displayName.ToUpperInvariant():"NO GUNDAM SELECTED";
+                (enemy && enemy.role==EnemyProfile.Role.Ranged?"ĐỘI HÌNH TẦM XA":"ĐỘI HÌNH CẬN CHIẾN");
+            selectedName.text=profile?profile.displayName.ToUpperInvariant():"CHƯA CHỌN GUNDAM";
             var id=GundamGame.CombatDemo.PlayerSelectionData.EquippedId;
-            selectedStats.text=profile?$"HP {PlayerProgress.Scaled(id,profile.maxHealth,"hp")}  /  ARM {PlayerProgress.Scaled(id,profile.maxArmor,"armor")}  /  ATK {PlayerProgress.Scaled(id,profile.attack,"attack")}  /  SPD {PlayerProgress.Scaled(id,profile.speed,"speed")}":"";
+            selectedStats.text=profile?$"HP {PlayerProgress.Scaled(id,profile.maxHealth,"hp")}  /  GIÁP {PlayerProgress.Scaled(id,profile.maxArmor,"armor")}  /  ATK {PlayerProgress.Scaled(id,profile.attack,"attack")}  /  TỐC {PlayerProgress.Scaled(id,profile.speed,"speed")}":"";
             deploy.interactable=profile!=null;
             for(int i=0;i<stageItems.Length;i++)
                 stageItems[i].SetSelected(i==index);
@@ -311,23 +311,23 @@ namespace GundamLobby
 
             public void SetProgress(int cleared, int total)
             {
-                progressText.text=cleared+"/"+total+" STAGES";
+                progressText.text=cleared+"/"+total+" MÀN";
                 progressFill.anchorMax=new Vector2(cleared/(float)Mathf.Max(1,total),1);
                 if(cleared>=total)
                 {
-                    badgeText.text="CLEARED";
+                    badgeText.text="HOÀN THÀNH";
                     badgeText.color=ClearedGreen;
                     badgePlate.border=ClearedGreen;
                 }
                 else if(cleared>0)
                 {
-                    badgeText.text="IN PROGRESS";
+                    badgeText.text="ĐANG ĐÁNH";
                     badgeText.color=Cyan;
                     badgePlate.border=Cyan;
                 }
                 else
                 {
-                    badgeText.text="READY";
+                    badgeText.text="SẴN SÀNG";
                     badgeText.color=Cyan;
                     badgePlate.border=Cyan;
                 }
@@ -360,30 +360,30 @@ namespace GundamLobby
                 {
                     if(plan.isFinalDomainBoss)
                     {
-                        marker.text=$"{plan.stageId}  ·  1× GIANT BOSS  ·  AI LV 30";
-                        name.text="ORBITAL FRONTIER · FINAL BOSS";
-                        Status.text=stage.Cleared?"CLEAR":"BOSS";
+                        marker.text=$"{plan.stageId}  ·  1× TRÙM CUỐI  ·  AI CẤP 30";
+                        name.text="VÀNH ĐAI QUỸ ĐẠO · TRÙM CUỐI";
+                        Status.text=stage.Cleared?"ĐÃ QUA":"BOSS";
                     }
                     else if(plan.stageId.StartsWith("CH-"))
                     {
-                        marker.text=$"{plan.stageId}  ·  AI LV {plan.globalLevel:00}  ·  {plan.enemyCount}× BOT";
+                        marker.text=$"{plan.stageId}  ·  AI CẤP {plan.globalLevel:00}  ·  {plan.enemyCount}× BOT";
                         name.text=plan.levelTitle;
-                        Status.text=stage.Cleared?"CLEAR":"READY";
+                        Status.text=stage.Cleared?"ĐÃ QUA":"SẴN SÀNG";
                     }
                     else
                     {
                         marker.text=plan.isBoss
-                            ? $"LEVEL {plan.levelInMap:00}  ·  AI LV {plan.globalLevel:00}  [BOSS]"
-                            : $"LEVEL {plan.levelInMap:00}  ·  AI LV {plan.globalLevel:00}  ·  {plan.enemyCount}× ENEMY";
+                            ? $"MÀN {plan.levelInMap:00}  ·  AI CẤP {plan.globalLevel:00}  [BOSS]"
+                            : $"MÀN {plan.levelInMap:00}  ·  AI CẤP {plan.globalLevel:00}  ·  {plan.enemyCount}× ĐỊCH";
                         name.text=plan.levelTitle;
-                        Status.text=stage.Cleared?"CLEAR":(plan.isBoss?"BOSS":"READY");
+                        Status.text=stage.Cleared?"ĐÃ QUA":(plan.isBoss?"BOSS":"SẴN SÀNG");
                     }
                 }
                 else
                 {
-                    marker.text=$"LEVEL {localIndex+1:00}  /  {stage.stageId}";
+                    marker.text=$"MÀN {localIndex+1:00}  /  {stage.stageId}";
                     name.text=stage.locationName.ToUpperInvariant();
-                    Status.text=stage.Cleared?"CLEAR":"READY";
+                    Status.text=stage.Cleared?"ĐÃ QUA":"SẴN SÀNG";
                 }
             }
 

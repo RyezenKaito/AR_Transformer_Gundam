@@ -33,6 +33,8 @@ namespace GundamGame.Story
 
         public void SetFonts(TMP_FontAsset body, TMP_FontAsset display)
         {
+            var vi = GundamLobby.AuthSession.FindVietnameseFont(body);
+            if (vi) { bodyFont = vi; displayFont = vi; return; }
             if (body) bodyFont = body;
             if (display) displayFont = display;
         }

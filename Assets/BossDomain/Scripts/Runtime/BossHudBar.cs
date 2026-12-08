@@ -23,7 +23,7 @@ namespace GundamGame.BossDomain
         {
             boss = bossFighter;
             triggerRatio = Mathf.Clamp01(thresholdRatio);
-            if (!font) font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
+            font = GundamLobby.AuthSession.FindVietnameseFont(font) ?? Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
             BuildUi(title, subtitle, font);
         }
 
@@ -37,7 +37,7 @@ namespace GundamGame.BossDomain
             domainTriggered = true;
             if (phaseBadge)
             {
-                phaseBadge.text = "PHASE 2 · ENRAGED OVERDRIVE";
+                phaseBadge.text = "GIAI ĐOẠN 2 · CUỒNG NỘ QUÁ TẢI";
                 phaseBadge.color = new Color(1f, 0.30f, 0.36f);
             }
             if (thresholdMarker) thresholdMarker.color = new Color(0.35f, 0.45f, 0.52f, 0.4f);
@@ -63,7 +63,7 @@ namespace GundamGame.BossDomain
             var topBorder = MakeRect("TopAccent", panel, 0f, 0f, 880f, 3f).gameObject.AddComponent<Image>();
             topBorder.color = new Color(0.95f, 0.22f, 0.28f, 0.95f);
 
-            titleLabel = MakeText("Title", $"[FINAL BOSS]  {title}", panel, font, 16f, 6f, 540f, 28f, 22f, new Color(1f, 0.92f, 0.86f), TextAlignmentOptions.MidlineLeft);
+            titleLabel = MakeText("Title", $"[TRÙM CUỐI]  {title}", panel, font, 16f, 6f, 540f, 28f, 22f, new Color(1f, 0.92f, 0.86f), TextAlignmentOptions.MidlineLeft);
             phaseBadge = MakeText("Phase", subtitle, panel, font, 540f, 6f, 324f, 28f, 16f, new Color(0.26f, 0.88f, 1f), TextAlignmentOptions.MidlineRight);
 
             // HP track
@@ -87,7 +87,7 @@ namespace GundamGame.BossDomain
             var notch = MakeRect("Domain50Notch", hpTrack, markerX - 2f, -4f, 4f, 30f);
             thresholdMarker = notch.gameObject.AddComponent<Image>();
             thresholdMarker.color = new Color(0.24f, 0.94f, 1f, 0.95f);
-            MakeText("NotchTag", "50% DOMAIN", hpTrack, font, markerX - 48f, -18f, 96f, 16f, 11f, new Color(0.32f, 0.94f, 1f), TextAlignmentOptions.Center);
+            MakeText("NotchTag", "50% LÃNH ĐỊA", hpTrack, font, markerX - 65f, -18f, 130f, 16f, 11f, new Color(0.32f, 0.94f, 1f), TextAlignmentOptions.Center);
 
             hpNumbersLabel = MakeText("HpNums", "", hpTrack, font, 10f, 0f, 828f, 22f, 15f, Color.white, TextAlignmentOptions.MidlineRight);
 
@@ -116,7 +116,7 @@ namespace GundamGame.BossDomain
             if (!domainTriggered && hpRatio <= triggerRatio && boss.IsAlive && phaseBadge)
             {
                 float pulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 8f);
-                phaseBadge.text = "⚠ DOMAIN READY ON BOSS TURN!";
+                phaseBadge.text = "[!] LÃNH ĐỊA SẴN SÀNG KHI ĐẾN LƯỢT BOSS!";
                 phaseBadge.color = new Color(1f, 0.25f * pulse, 0.28f * pulse);
             }
         }

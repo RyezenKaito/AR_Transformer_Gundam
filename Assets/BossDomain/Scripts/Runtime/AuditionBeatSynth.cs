@@ -10,9 +10,9 @@ namespace GundamGame.BossDomain
     {
         const int SampleRate = 44100;
 
-        public static AudioClip CreateBeatLoop(float bpm = 124f, int bars = 4)
+        public static AudioClip CreateBeatLoop(float bpm = 100f, int bars = 4)
         {
-            float beatSec = 60f / Mathf.Clamp(bpm, 90f, 160f);
+            float beatSec = 60f / Mathf.Clamp(bpm, 60f, 160f);
             float barSec = beatSec * 4f;
             float totalSec = barSec * bars;
             int totalSamples = Mathf.CeilToInt(totalSec * SampleRate);

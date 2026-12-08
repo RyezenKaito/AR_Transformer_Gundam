@@ -129,13 +129,13 @@ namespace GundamGame.Story
 
         public static readonly StoryChapterPlan[] Chapters =
         {
-            new StoryChapterPlan(1, "CITY STREET", "Đại lộ Gundam 18m · LV 1–5 (5 Levels)", 0, LevelsPerMap),
-            new StoryChapterPlan(2, "WAREHOUSE · 09", "Nhà kho Sci-Fi 18m · LV 6–10 (5 Levels)", 5, LevelsPerMap),
-            new StoryChapterPlan(3, "DESERT OUTPOST", "Tiền đồn Red Canyon · LV 11–15 (5 Levels)", 10, LevelsPerMap),
-            new StoryChapterPlan(4, "SUNKEN HARBOR", "Cảng chìm đáy biển 42m · LV 16–20 (5 Levels)", 15, LevelsPerMap),
-            new StoryChapterPlan(5, "VOLCANIC CALDERA", "Đảo đá & hồ dung nham · LV 21–25 (5 Levels)", 20, LevelsPerMap),
-            new StoryChapterPlan(6, "ORBITAL FRONTIER", "Không trọng lực ngoài vũ trụ · LV 26–30 (5 Levels)", 25, LevelsPerMap),
-            new StoryChapterPlan(7, "CHALLENGE MODE", "6 Maps Easy→Hard + Map 6 Giant Final Boss (Factory Audition Domain)", 30, MapsCount),
+            new StoryChapterPlan(1, "ĐẠI LỘ THÀNH PHỐ", "Đại lộ Gundam 18m · Cấp 1–5 (5 Màn)", 0, LevelsPerMap),
+            new StoryChapterPlan(2, "NHÀ KHO KHU 09", "Nhà kho Sci-Fi 18m · Cấp 6–10 (5 Màn)", 5, LevelsPerMap),
+            new StoryChapterPlan(3, "TIỀN ĐỒN SA MẠC", "Tiền đồn Hẻm Núi Đỏ · Cấp 11–15 (5 Màn)", 10, LevelsPerMap),
+            new StoryChapterPlan(4, "CẢNG CHÌM ĐÁY BIỂN", "Cảng chìm đáy biển 42m · Cấp 16–20 (5 Màn)", 15, LevelsPerMap),
+            new StoryChapterPlan(5, "MIỆNG NÚI LỬA", "Đảo đá & hồ dung nham · Cấp 21–25 (5 Màn)", 20, LevelsPerMap),
+            new StoryChapterPlan(6, "VÀNH ĐAI QUỸ ĐẠO", "Không trọng lực ngoài vũ trụ · Cấp 26–30 (5 Màn)", 25, LevelsPerMap),
+            new StoryChapterPlan(7, "CHẾ ĐỘ THỬ THÁCH", "6 Bản đồ Dễ→Khó + Trùm Cuối Map 6 (Lãnh Địa Audition)", 30, MapsCount),
         };
 
         sealed class MapTemplate
@@ -152,49 +152,49 @@ namespace GundamGame.Story
         static readonly MapTemplate[] MapTemplates =
         {
             new MapTemplate {
-                envId = "street-city", name = "City Street · Gundam",
+                envId = "street-city", name = "Đại Lộ Thành Phố",
                 scenePath = "Assets/Environments/StreetCity/Scenes/StreetCity_Battle.unity",
-                desc = "18m urban boulevard between skyscrapers.",
+                desc = "Đại lộ đô thị 18m giữa các tòa nhà chọc trời.",
                 meleeBase = false, baseCredits = 900, baseCores = 2,
                 origin = Vector3.zero, pitch = 14f, yaw = 74f, dist = 8.2f, shoulder = 0.75f,
                 freeOrbit = false, farClip = 600f, rendererIndex = -1
             },
             new MapTemplate {
-                envId = "warehouse-sector09", name = "Warehouse · Sector 09",
+                envId = "warehouse-sector09", name = "Nhà Kho · Khu 09",
                 scenePath = "Assets/Environments/Warehouse/Scenes/Warehouse_Battle.unity",
-                desc = "18m Sci-Fi industrial warehouse beneath steel catwalks.",
+                desc = "Nhà kho công nghiệp Sci-Fi 18m dưới giàn cầu thép.",
                 meleeBase = true, baseCredits = 1200, baseCores = 2,
                 origin = new Vector3(-4.5f, 0f, 0f), pitch = 15f, yaw = 72f, dist = 8.0f, shoulder = 0.75f,
                 freeOrbit = false, farClip = 250f, rendererIndex = -1
             },
             new MapTemplate {
-                envId = "desert-outpost", name = "Desert Outpost · Red Canyon",
+                envId = "desert-outpost", name = "Tiền Đồn Sa Mạc",
                 scenePath = "Assets/Environments/Desert/Scenes/Desert_Battle.unity",
-                desc = "Wind-swept Red Canyon outpost and sandstone cliffs.",
+                desc = "Tiền đồn giữa gió cát Hẻm Núi Đỏ và vách đá sa thạch.",
                 meleeBase = false, baseCredits = 1500, baseCores = 3,
                 origin = Vector3.zero, pitch = 11f, yaw = 74f, dist = 8.6f, shoulder = 0.75f,
                 freeOrbit = false, farClip = 650f, rendererIndex = -1
             },
             new MapTemplate {
-                envId = "sunken-harbor", name = "Sunken Harbor · Thalassa",
+                envId = "sunken-harbor", name = "Cảng Chìm Đáy Biển",
                 scenePath = "Assets/Environments/SunkenHarbor/Scenes/SunkenHarbor_Battle.unity",
-                desc = "42m deep sunken port amidst submerged cranes.",
+                desc = "Bến cảng chìm sâu 42m dưới đại dương cùng cần cẩu khổng lồ.",
                 meleeBase = true, baseCredits = 1900, baseCores = 4,
                 origin = Vector3.zero, pitch = 11f, yaw = 74f, dist = 8.6f, shoulder = 0.75f,
                 freeOrbit = false, farClip = 1500f, rendererIndex = 1
             },
             new MapTemplate {
-                envId = "volcanic-caldera", name = "Volcanic Caldera · Emberfall",
+                envId = "volcanic-caldera", name = "Miệng Núi Lửa",
                 scenePath = "Assets/Environments/Volcano/Scenes/Volcano_Battle.unity",
-                desc = "Basalt island encircled by flowing lava and ash clouds.",
+                desc = "Đảo đá bazan bao quanh bởi hồ dung nham nóng chảy.",
                 meleeBase = false, baseCredits = 2300, baseCores = 5,
                 origin = Vector3.zero, pitch = 9f, yaw = 74f, dist = 8.6f, shoulder = 0.75f,
                 freeOrbit = false, farClip = 800f, rendererIndex = -1
             },
             new MapTemplate {
-                envId = "orbital-frontier", name = "Orbital Frontier · Earthward",
+                envId = "orbital-frontier", name = "Vành Đai Quỹ Đạo",
                 scenePath = "Assets/Environments/OrbitalFrontier/Scenes/OrbitalFrontier_Battle.unity",
-                desc = "Zero-gravity orbital zone above rotating Earth & warships.",
+                desc = "Vùng không trọng lực ngoài quỹ đạo phía trên Trái Đất.",
                 meleeBase = true, baseCredits = 2800, baseCores = 6,
                 origin = Vector3.zero, pitch = 16f, yaw = 68f, dist = 9.4f, shoulder = 0.75f,
                 freeOrbit = true, farClip = 10000f, rendererIndex = 0
@@ -203,11 +203,11 @@ namespace GundamGame.Story
 
         static readonly string[] LevelTitles =
         {
-            "RECON SKIRMISH",
-            "VANGUARD PATROL",
-            "TACTICAL ASSAULT",
-            "ELITE INTERCEPT",
-            "SECTOR BOSS"
+            "TRINH SÁT KHỞI ĐẦU",
+            "TUẦN TRA TIÊN PHONG",
+            "ĐỘT KÍCH CHIẾN THUẬT",
+            "ĐÁNH CHẶN TINH NHUỆ",
+            "BOSS KHU VỰC"
         };
 
         static readonly float[] LevelHpMults = { 0.85f, 0.96f, 1.08f, 1.20f, 1.38f };
@@ -237,16 +237,16 @@ namespace GundamGame.Story
                     int credits = Mathf.RoundToInt(tpl.baseCredits * (1f + lv * 0.22f) + (isBoss ? 500 : 0));
                     int cores = tpl.baseCores + (lv >= 2 ? 1 : 0) + (isBoss ? 2 : 0);
                     string roleNote = isMap6FinalBoss
-                        ? $"1× FULL ARMOR UNICORN Final Boss · Deep AI LV {globalLv}."
+                        ? $"1× TRÙM CUỐI FULL ARMOR UNICORN · Deep AI Cấp {globalLv}."
                         : isBoss
-                            ? $"Boss Commander + {enemies - 1} escort units · Deep AI LV {globalLv}."
-                            : $"{enemies}× RX-78-2 {(mixed ? "Mixed" : (melee ? "Melee" : "Ranged"))} squad · Deep AI LV {globalLv}.";
+                            ? $"Chỉ huy Boss + {enemies - 1} hộ tống · Deep AI Cấp {globalLv}."
+                            : $"{enemies}× RX-78-2 {(mixed ? "Hỗn hợp" : (melee ? "Cận chiến" : "Tầm xa"))} · Deep AI Cấp {globalLv}.";
                     list[idx++] = new StoryStagePlan(
                         $"{m + 1}-{lv + 1}",
                         m,
                         lv + 1,
                         globalLv,
-                        isBoss ? (m == MapsCount - 1 ? "FINAL BOSS" : LevelTitles[lv]) : LevelTitles[lv],
+                        isBoss ? (m == MapsCount - 1 ? "TRÙM CUỐI" : LevelTitles[lv]) : LevelTitles[lv],
                         tpl.envId,
                         tpl.name,
                         tpl.scenePath,
@@ -271,7 +271,7 @@ namespace GundamGame.Story
             }
 
             // CHALLENGE MODE (6 Maps Easy -> Extreme + Map 6 SINGLE GIANT FINAL BOSS with Factory Audition Domain!)
-            string[] chTiers = { "EASY · CITY", "NORMAL · WAREHOUSE", "HARD · DESERT", "VERY HARD · HARBOR", "EXTREME · VOLCANO", "FINAL BOSS · ORBITAL" };
+            string[] chTiers = { "DỄ · THÀNH PHỐ", "THƯỜNG · NHÀ KHO", "KHÓ · SA MẠC", "RẤT KHÓ · CẢNG BIỂN", "CỰC KHÓ · NÚI LỬA", "TRÙM CUỐI · QUỸ ĐẠO" };
             int[] chEnemies = { 1, 2, 2, 3, 3, 1 };
             float[] chHp = { 0.95f, 1.12f, 1.28f, 1.44f, 1.62f, 4.60f };
             float[] chAtk = { 0.90f, 1.05f, 1.18f, 1.32f, 1.46f, 1.62f };
@@ -282,8 +282,8 @@ namespace GundamGame.Story
                 var tpl = MapTemplates[m];
                 bool isFinalBoss = m == MapsCount - 1;
                 string brief = isFinalBoss
-                    ? "1× GIANT FINAL BOSS (FULL ARMOR UNICORN // OVERLORD · Deep AI LV.30). At 50% HP on its turn, it drags you into the Factory Domain for a 15s Audition Rhythm Duel (>3 mistakes: -50% Player HP; Win: -50% Boss HP)!"
-                    : $"{tpl.desc} Challenge Tier {m + 1}/6 · {chEnemies[m]}× Deep AI LV.{chAiLv[m]} bots (HP ×{chHp[m]:0.00}, ATK ×{chAtk[m]:0.00}).";
+                    ? "1× TRÙM CUỐI KHỔNG LỒ (FULL ARMOR UNICORN // OVERLORD · Deep AI Cấp 30). Khi còn 50% HP ở lượt Boss, Boss kéo bạn vào Lãnh Địa Nhà Kho đấu nhịp Audition 30 giây (>3 lỗi: -50% HP bạn; Thắng: -50% HP Boss)!"
+                    : $"{tpl.desc} Thử Thách Bậc {m + 1}/6 · {chEnemies[m]}× Deep AI Cấp {chAiLv[m]} (HP ×{chHp[m]:0.00}, ATK ×{chAtk[m]:0.00}).";
 
                 list[idx++] = new StoryStagePlan(
                     $"CH-{m + 1}",
@@ -563,32 +563,35 @@ namespace GundamGame.Story
 
             if (!enemyAsset || !enemyAsset.prefab)
             {
-                ShowResult("Unable to start battle", "Enemy profile data is missing. Please launch from Home Lobby.");
+                ShowResult("Không thể bắt đầu trận chiến", "Thiếu dữ liệu kẻ địch. Vui lòng xuất kích từ Căn Cứ.");
                 yield break;
             }
 
-            bool isTraining = GundamLobby.SortieSession.Practice;
-            bool isPvp = GundamLobby.SortieSession.IsPvP;
-            bool isBossArena = plan.isFinalDomainBoss && !isTraining && !isPvp;
-            bool isMap6FinalBoss = !isTraining && !isPvp && (plan.isFinalDomainBoss || (plan.mapIndex == StoryCampaignCatalog.MapsCount - 1 && plan.isBoss));
+            bool isTutorial = GundamLobby.SortieSession.IsTutorialTrial;
+            bool isTraining = GundamLobby.SortieSession.Practice && !isTutorial;
+            bool isPvp = GundamLobby.SortieSession.IsPvP && !isTutorial;
+            bool isBossArena = plan.isFinalDomainBoss && !isTraining && !isPvp && !isTutorial;
+            bool isMap6FinalBoss = !isTraining && !isPvp && !isTutorial && (plan.isFinalDomainBoss || (plan.mapIndex == StoryCampaignCatalog.MapsCount - 1 && plan.isBoss));
             var bossConfig = isMap6FinalBoss ? Resources.Load<GundamGame.BossDomain.BossDomainConfig>("BossDomainConfig") : null;
             var customBossProfile = bossConfig && bossConfig.bossEnemyProfile && bossConfig.bossEnemyProfile.prefab
                 ? bossConfig.bossEnemyProfile
                 : null;
 
-            int enemyCount = isPvp ? StoryStage.FormationSize : (isTraining ? 2 : (customBossProfile ? 1 : Mathf.Clamp(plan.enemyCount, 1, StoryStage.FormationSize)));
+            int enemyCount = isTutorial ? 1 : (isPvp ? StoryStage.FormationSize : (isTraining ? 2 : (customBossProfile ? 1 : Mathf.Clamp(plan.enemyCount, 1, StoryStage.FormationSize))));
             var altEnemyAsset = plan.useMeleeEnemies
                 ? (assets.rangedEnemy ? assets.rangedEnemy : enemyAsset)
                 : (assets.meleeEnemy ? assets.meleeEnemy : enemyAsset);
 
             runtimeStage = ScriptableObject.CreateInstance<StoryStage>();
             runtimeStage.hideFlags = HideFlags.HideAndDontSave;
-            runtimeStage.stageId = isPvp ? "PVP" : (isTraining ? "TRN" : plan.stageId);
-            runtimeStage.locationName = isPvp
-                ? $"PVP ARENA · {plan.locationName}"
-                : (isTraining
-                    ? $"TRAINING · {plan.locationName}"
-                    : $"{plan.locationName} · LV {plan.levelInMap}");
+            runtimeStage.stageId = isTutorial ? "TUT" : (isPvp ? "PVP" : (isTraining ? "TRN" : plan.stageId));
+            runtimeStage.locationName = isTutorial
+                ? $"TẬP HUẤN · {plan.locationName}"
+                : (isPvp
+                    ? $"ĐẤU TRƯỜNG PVP · {plan.locationName}"
+                    : (isTraining
+                        ? $"TẬP LUYỆN · {plan.locationName}"
+                        : $"{plan.locationName} · CẤP {plan.levelInMap}"));
             runtimeStage.scenePath = plan.scenePath;
             runtimeStage.briefing = plan.briefing;
             runtimeStage.creditReward = plan.creditReward;
@@ -604,13 +607,13 @@ namespace GundamGame.Story
                     runtimeStage.opponents[e] = (plan.mixedSquad && e % 2 == 1) ? altEnemyAsset : enemyAsset;
             }
 
-            ShowResult("Loading", runtimeStage.locationName, showLobby: false);
+            ShowResult("ĐANG TẢI", runtimeStage.locationName, showLobby: false);
 
             var request = GameSessionManager.LoadEquippedGundamAsync();
             yield return request;
             if (request.asset is not CharacterCombatProfile profile || !profile.combatPrefab)
             {
-                ShowResult("Unable to start battle", "Equipped Gundam combat package was not found.");
+                ShowResult("Không thể bắt đầu trận chiến", "Không tìm thấy gói chiến đấu của Gundam đang dùng.");
                 yield break;
             }
 
@@ -760,7 +763,7 @@ namespace GundamGame.Story
                 skin.unitId = PlayerSelectionData.EquippedId;
 
                 var aiBridge = gameObject.AddComponent<TurnBasedBattle.AI.StoryBotAiBridge>();
-                aiBridge.Bind(package, opponents, plan.mapIndex, isTraining ? 15 : plan.globalLevel, runtimeStage.stageId);
+                aiBridge.Bind(package, opponents, plan.mapIndex, isTutorial ? 1 : (isTraining ? 15 : plan.globalLevel), runtimeStage.stageId);
 
                 activePackage = package;
                 root.SetActive(true);
@@ -785,6 +788,12 @@ namespace GundamGame.Story
                     GundamGame.BossDomain.BossVisualDecorator.Apply(opponents[0].gameObject, scale, recolorMaterials: false);
                 }
 
+                if (isTutorial && opponents.Length > 0)
+                {
+                    var coach = root.AddComponent<GundamLobby.BattleTutorialCoach>();
+                    coach.Bind(package, opponents[0], assets ? assets.bodyFont : null);
+                }
+
                 if (isTraining)
                 {
                     BuildTrainingToolbar(root.transform);
@@ -796,7 +805,7 @@ namespace GundamGame.Story
                 GundamLobby.PlayerProgress.ClearBattlePreparation();
                 Destroy(root);
                 Debug.LogException(exception, this);
-                ShowResult("Unable to start battle", "Unable to load the battle formation.");
+                ShowResult("Không thể bắt đầu trận chiến", "Không thể tải đội hình chiến đấu.");
             }
         }
 
@@ -827,10 +836,11 @@ namespace GundamGame.Story
             if (paused || resultShown || !activePackage || (bossDomain && bossDomain.IsDomainRunning)) return;
             if (activePackage.Victory)
             {
-                if ((GundamLobby.SortieSession.IsCampaign || GundamLobby.SortieSession.IsChallenge) && runtimeStage) runtimeStage.MarkCleared();
+                bool isTutorialTrial = GundamLobby.SortieSession.IsTutorialTrial;
+                if (!isTutorialTrial && (GundamLobby.SortieSession.IsCampaign || GundamLobby.SortieSession.IsChallenge) && runtimeStage) runtimeStage.MarkCleared();
                 int credits = GundamLobby.SortieSession.Reward(plan.creditReward);
                 int cores = GundamLobby.SortieSession.Reward(plan.fCoreReward);
-                bool rewarded = !GundamLobby.SortieSession.Practice &&
+                bool rewarded = !isTutorialTrial && !GundamLobby.SortieSession.Practice &&
                     GundamLobby.PlayerProgress.AwardVictory(credits, cores, rewardRunId);
                 if (rewarded)
                     GundamLobby.CloudSyncClient.ReportVictory(plan.stageId, credits, cores, rewardRunId);
@@ -838,16 +848,18 @@ namespace GundamGame.Story
                 int total = activePackage.Opponents.Length;
                 int normalLimit = StoryCampaignCatalog.MapsCount * StoryCampaignCatalog.LevelsPerMap;
                 bool inChallenge = stageIndex >= normalLimit;
-                int nextIdx = !GundamLobby.SortieSession.Practice && (inChallenge ? stageIndex + 1 < StoryCampaignCatalog.Stages.Length : stageIndex + 1 < normalLimit)
+                int nextIdx = !isTutorialTrial && !GundamLobby.SortieSession.Practice && (inChallenge ? stageIndex + 1 < StoryCampaignCatalog.Stages.Length : stageIndex + 1 < normalLimit)
                     ? stageIndex + 1 : -1;
                 string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
                 ShowResult(
-                    "VICTORY",
-                    stageHeader + $"\nTargets defeated   {total} / {total}" +
-                    (rewarded ? "\nREWARDS  +" + credits.ToString("N0") + " CREDITS  /  +" + cores + " F-CORE" : "\nFREE TRAINING · NO REWARDS"),
-                    nextIdx >= 0 ? (inChallenge ? "NEXT CHALLENGE" : "NEXT LEVEL") : null,
+                    "CHIẾN THẮNG",
+                    stageHeader + $"\nMục tiêu đã hạ   {total} / {total}" +
+                    (isTutorialTrial
+                        ? "\nHOÀN THÀNH ĐẤU THỬ TÂN THỦ (+2,000 CREDITS + 1 MÔ-ĐUN ASSAULT)\nNhấn VỀ SẢNH để tiếp tục mua đồ tại CỬA HÀNG & gán trang bị!"
+                        : (rewarded ? "\nPHẦN THƯỞNG  +" + credits.ToString("N0") + " CREDITS  /  +" + cores + " F-CORE" : "\nTẬP LUYỆN TỰ DO · KHÔNG THƯỞNG")),
+                    nextIdx >= 0 ? (inChallenge ? "THỬ THÁCH TIẾP" : "MÀN TIẾP THEO") : null,
                     nextIdx,
-                    showRetry: true);
+                    showRetry: !isTutorialTrial);
             }
             else if (activePackage.Defeat)
             {
@@ -855,7 +867,7 @@ namespace GundamGame.Story
                 int defeated = activePackage.Opponents.Count(enemy => !enemy.IsAlive);
                 int total = activePackage.Opponents.Length;
                 string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
-                ShowResult("DEFEAT", stageHeader + $"\nTargets defeated   {defeated} / {total}", showRetry: true);
+                ShowResult("THẤT BẠI", stageHeader + $"\nMục tiêu đã hạ   {defeated} / {total}", showRetry: true);
             }
         }
 
@@ -868,7 +880,7 @@ namespace GundamGame.Story
         void BuildTrainingToolbar(Transform parent)
         {
             var assets = StoryArenaSession.Assets;
-            var font = assets && assets.bodyFont ? assets.bodyFont : Resources.FindObjectsOfTypeAll<TMP_FontAsset>().FirstOrDefault();
+            var font = GundamLobby.AuthSession.FindVietnameseFont(assets && assets.bodyFont ? assets.bodyFont : null);
             if (!font) return;
 
             var canvasGo = new GameObject("Training Toolbar Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -887,18 +899,18 @@ namespace GundamGame.Story
                 new Color(.02f, .06f, .10f, .92f), new Color(.125f, .785f, .965f, .75f));
             bar.cut = 8f;
 
-            var tag = GundamLobby.ProgressionUi.Text("Mode Tag", "TRAINING", bar.transform, font, 14f, 0f, 118f, 42f, 17f, GundamLobby.ProgressionUi.Cyan);
+            var tag = GundamLobby.ProgressionUi.Text("Mode Tag", "TẬP LUYỆN", bar.transform, font, 14f, 0f, 118f, 42f, 17f, GundamLobby.ProgressionUi.Cyan);
             tag.alignment = TextAlignmentOptions.MidlineLeft;
             tag.enableAutoSizing = false;
 
             float x = 136f;
             AddToolbarButton(bar.transform, font, "+5 BURST", x, 130f, () => { if (activePackage) activePackage.FillBurst(); });
             x += 138f;
-            AddToolbarButton(bar.transform, font, "HEAL FULL", x, 134f, () => { if (activePackage) activePackage.HealPlayerFull(); });
+            AddToolbarButton(bar.transform, font, "HỒI ĐẦY HP", x, 134f, () => { if (activePackage) activePackage.HealPlayerFull(); });
             x += 142f;
-            AddToolbarButton(bar.transform, font, "RESET ENEMIES", x, 152f, () => { if (activePackage) activePackage.ResetOpponents(); });
+            AddToolbarButton(bar.transform, font, "HỒI LẠI ĐỊCH", x, 152f, () => { if (activePackage) activePackage.ResetOpponents(); });
             x += 160f;
-            AddToolbarButton(bar.transform, font, "NEXT MAP", x, 136f, () =>
+            AddToolbarButton(bar.transform, font, "ĐỔI BẢN ĐỒ", x, 136f, () =>
             {
                 int nextMap = (plan.mapIndex + 1) % StoryCampaignCatalog.MapsCount;
                 OpenStage(nextMap * StoryCampaignCatalog.LevelsPerMap);
@@ -918,15 +930,16 @@ namespace GundamGame.Story
                 activePackage.Victory || activePackage.Defeat) return;
             paused = !paused;
             activePackage.SetPaused(paused);
-            if (paused) ShowResult("PAUSED", plan.stageId + "  /  " + plan.locationName, showRetry: true, showResume: true);
+            if (paused) ShowResult("TẠM DỪNG", plan.stageId + "  /  " + plan.locationName, showRetry: true, showResume: true);
             else overlayRoot.SetActive(false);
         }
 
         void BuildOverlayUi()
         {
             var assets = StoryArenaSession.Assets;
-            var bodyFont = assets ? assets.bodyFont : null;
-            var displayFont = assets ? assets.displayFont : null;
+            var viFont = GundamLobby.AuthSession.FindVietnameseFont(assets ? assets.bodyFont : null);
+            var bodyFont = viFont ? viFont : (assets ? assets.bodyFont : null);
+            var displayFont = viFont ? viFont : (assets ? assets.displayFont : null);
 
             var canvasGo = new GameObject("Story Arena Overlay", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.transform.SetParent(transform, false);
@@ -950,10 +963,10 @@ namespace GundamGame.Story
             resultDetail = Text(card.transform, "Detail", "", bodyFont, .08f, .38f, .92f, .66f, 26, Muted, TextAlignmentOptions.Center);
             resultDetail.textWrappingMode = TextWrappingModes.Normal;
 
-            resumeButton = CreateDialogButton(card.transform, "RESUME", displayFont, Cyan, TogglePause, out _);
-            retryButton = CreateDialogButton(card.transform, "RETRY", displayFont, Line, () => OpenStage(stageIndex), out _);
-            primaryButton = CreateDialogButton(card.transform, "NEXT STAGE", displayFont, Cyan, () => OpenStage(primaryNextIndex), out primaryLabel);
-            lobbyButton = CreateDialogButton(card.transform, "LOBBY", displayFont, Line, ReturnToLobby, out _);
+            resumeButton = CreateDialogButton(card.transform, "TIẾP TỤC", displayFont, Cyan, TogglePause, out _);
+            retryButton = CreateDialogButton(card.transform, "CHƠI LẠI", displayFont, Line, () => OpenStage(stageIndex), out _);
+            primaryButton = CreateDialogButton(card.transform, "MÀN TIẾP THEO", displayFont, Cyan, () => OpenStage(primaryNextIndex), out primaryLabel);
+            lobbyButton = CreateDialogButton(card.transform, "VỀ SẢNH", displayFont, Line, ReturnToLobby, out _);
 
             overlayRoot.SetActive(false);
         }
@@ -998,7 +1011,7 @@ namespace GundamGame.Story
             if (changingScene || targetIndex < 0 || targetIndex >= StoryCampaignCatalog.Stages.Length) return;
             changingScene = true;
             SetButtonsInteractable(false);
-            resultTitle.text = "LOADING";
+            resultTitle.text = "ĐANG TẢI";
             resultDetail.text = StoryCampaignCatalog.Stages[targetIndex].locationName;
             StoryArenaSession.Launch(targetIndex);
         }
@@ -1008,8 +1021,8 @@ namespace GundamGame.Story
             if (changingScene) return;
             changingScene = true;
             SetButtonsInteractable(false);
-            resultTitle.text = "LOADING";
-            resultDetail.text = "HOME LOBBY";
+            resultTitle.text = "ĐANG TẢI";
+            resultDetail.text = "SẢNH CHÍNH";
             StoryArenaSession.Clear();
             Time.timeScale = 1f;
             SceneManager.LoadSceneAsync(StoryStage.LobbyScenePath);
@@ -1025,9 +1038,11 @@ namespace GundamGame.Story
 
         void OnDestroy()
         {
+            Time.timeScale = 1f;
             GundamLobby.PlayerProgress.ClearBattlePreparation();
             GundamLobby.SortieSession.OnlineRoomCode = "";
             GundamLobby.SortieSession.OnlineSquadCount = 1;
+            GundamLobby.SortieSession.IsTutorialTrial = false;
             foreach (var p in runtimeEnemyProfiles) if (p) Destroy(p);
             foreach (var cfg in runtimeBossConfigs) if (cfg) Destroy(cfg);
             if (runtimeStage) Destroy(runtimeStage);

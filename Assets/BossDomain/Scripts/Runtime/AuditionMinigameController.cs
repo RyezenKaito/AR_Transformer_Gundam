@@ -60,7 +60,7 @@ namespace GundamGame.BossDomain
             }
             if (!clipsOwned)
             {
-                beatLoopClip = cfg && cfg.customMusicLoop ? cfg.customMusicLoop : AuditionBeatSynth.CreateBeatLoop(cfg ? cfg.bpm : 124f, 4);
+                beatLoopClip = cfg && cfg.customMusicLoop ? cfg.customMusicLoop : AuditionBeatSynth.CreateBeatLoop(cfg ? cfg.bpm : 100f, 4);
                 arrowHitClip = AuditionBeatSynth.CreateCrystalShatterHit();
                 arrowWrongClip = AuditionBeatSynth.CreateGlassCrackMiss();
                 perfectClip = AuditionBeatSynth.CreatePerfectChord();
@@ -84,12 +84,13 @@ namespace GundamGame.BossDomain
             hud.HideOutcome();
             hud.SetVisible(true);
 
-            float bpm = cfg ? cfg.bpm : 124f;
-            float duration = cfg ? cfg.durationSeconds : 15f;
+            float bpm = cfg ? cfg.bpm : 100f;
+            float duration = cfg ? cfg.durationSeconds : 30f;
             int maxMistakes = cfg ? cfg.maxAllowedMistakes : 3;
             bool allowChance = cfg && cfg.enableChanceArrows;
-            float beatSec = 60f / Mathf.Clamp(bpm, 90f, 160f);
-            float barSec = beatSec * 4f; // 1.935s at 124 BPM
+            int beatsPerPhrase = cfg ? Mathf.Clamp(cfg.beatsPerPhrase, 4, 10) : 8;
+            float beatSec = 60f / Mathf.Clamp(bpm, 60f, 160f);
+            float barSec = beatSec * beatsPerPhrase; // ~4.80s at 100 BPM (8 beats / 2 bars)
             const float sweetSpotProgress = 0.80f;
 
             // Cache spotlight base colors & 3D ring base scales & camera base pose
@@ -114,14 +115,14 @@ namespace GundamGame.BossDomain
             hud.UpdateStats(duration, 0, maxMistakes, 0, 0);
             hud.SetSequence(Array.Empty<AuditionDir>(), Array.Empty<bool>(), 0, false);
             hud.SetPhraseMeta(1, false, false);
-            string[] counts = { "3", "2", "1", "SYNC!" };
+            string[] counts = { "3", "2", "1", "ĐỒNG BỘ!" };
             for (int c = 0; c < counts.Length; c++)
             {
                 hud.SetCountdown(counts[c]);
                 sfxSource.pitch = c == 3 ? 1f : (0.90f + c * 0.08f);
                 sfxSource.PlayOneShot(c == 3 ? perfectClip : arrowHitClip, 0.78f);
                 sfxSource.pitch = 1f;
-                yield return new WaitForSecondsRealtime(c == 3 ? 0.30f : 0.34f);
+                yield return new WaitForSecondsRealtime(c == 3 ? 0.35f : 0.44f);
             }
             hud.SetCountdown("");
 
@@ -323,7 +324,7 @@ namespace GundamGame.BossDomain
                             sfxSource.pitch = 1f;
                             hud.SetSequence(seq, chanceFlags, 0, false);
                             hud.OnArrowWrong(wrongIdx, mistakes, maxMistakes);
-                            hud.ShowJudgement("WRONG KEY!", new Color(1f, 0.20f, 0.28f), $"MISTAKES  {mistakes} / {maxMistakes}  ·  SHIELD SHATTERED!", isNegative: true);
+                            hud.ShowJudgement("SAI PHÍM!", new Color(1f, 0.20f, 0.28f), $"LỖI  {mistakes} / {maxMistakes}  ·  VỠ LÁ CHẮN!", isNegative: true);
                             Trigger3dNegative();
                             if (mistakes > maxMistakes) { failedEarly = true; break; }
                         }
@@ -338,7 +339,7 @@ namespace GundamGame.BossDomain
                             combo = 0;
                             barJudged = true;
                             sfxSource.PlayOneShot(missClip, 0.92f);
-                            hud.OnSpaceMiss("MISS!", $"SEQUENCE INCOMPLETE  ·  MISTAKES {mistakes}/{maxMistakes}", mistakes, maxMistakes);
+                            hud.OnSpaceMiss("TRƯỢT!", $"CHƯA ĐỦ CHUỖI  ·  LỖI {mistakes}/{maxMistakes}", mistakes, maxMistakes);
                             Trigger3dNegative();
                             if (mistakes > maxMistakes) { failedEarly = true; break; }
                         }
@@ -346,10 +347,10 @@ namespace GundamGame.BossDomain
                         {
                             barJudged = true;
                             float errSec = Mathf.Abs(barProg - sweetSpotProgress) * barSec;
-                            float pWin = cfg ? cfg.perfectWindow : 0.068f;
-                            float gWin = cfg ? cfg.greatWindow : 0.125f;
-                            float cWin = cfg ? cfg.coolWindow : 0.185f;
-                            float bWin = cfg ? cfg.badWindow : 0.250f;
+                            float pWin = cfg ? cfg.perfectWindow : 0.14f;
+                            float gWin = cfg ? cfg.greatWindow : 0.24f;
+                            float cWin = cfg ? cfg.coolWindow : 0.36f;
+                            float bWin = cfg ? cfg.badWindow : 0.48f;
 
                             if (errSec <= pWin)
                             {
@@ -359,9 +360,9 @@ namespace GundamGame.BossDomain
                                 perfectCount++;
                                 sfxSource.PlayOneShot(perfectClip, 0.95f);
                                 string pLabel = barNumber >= 6
-                                    ? (combo > 1 ? $"FINISH PERFECT!!  ×{combo}" : "FINISH PERFECT!!")
-                                    : (combo > 1 ? $"PERFECT!!  ×{combo}" : "PERFECT!!");
-                                hud.OnSpaceSuccess(3, pLabel, "CRYSTAL SYNC OVERDRIVE", new Color(1f, 0.88f, 0.24f));
+                                    ? (combo > 1 ? $"KẾT LIỄU HOÀN HẢO!!  x{combo}" : "KẾT LIỄU HOÀN HẢO!!")
+                                    : (combo > 1 ? $"HOÀN HẢO!!  x{combo}" : "HOÀN HẢO!!");
+                                hud.OnSpaceSuccess(3, pLabel, "ĐỒNG BỘ PHA LÊ QUÁ TẢI", new Color(1f, 0.88f, 0.24f));
                                 Trigger3dPositive(3);
                             }
                             else if (errSec <= gWin)
@@ -370,14 +371,14 @@ namespace GundamGame.BossDomain
                                 maxCombo = Mathf.Max(maxCombo, combo);
                                 phrasesCleared++;
                                 sfxSource.PlayOneShot(greatClip, 0.86f);
-                                hud.OnSpaceSuccess(2, combo > 1 ? $"GREAT!  ×{combo}" : "GREAT!", "CLEAN RHYTHM LOCK", new Color(0.28f, 0.96f, 1f));
+                                hud.OnSpaceSuccess(2, combo > 1 ? $"TUYỆT VỜI!  x{combo}" : "TUYỆT VỜI!", "BẮT NHỊP CHUẨN XÁC", new Color(0.28f, 0.96f, 1f));
                                 Trigger3dPositive(2);
                             }
                             else if (errSec <= cWin)
                             {
                                 phrasesCleared++;
                                 sfxSource.PlayOneShot(greatClip, 0.68f);
-                                hud.OnSpaceSuccess(1, "COOL", "ON BEAT", new Color(0.38f, 0.96f, 0.66f));
+                                hud.OnSpaceSuccess(1, "CHUẨN", "ĐÚNG NHỊP", new Color(0.38f, 0.96f, 0.66f));
                                 Trigger3dPositive(1);
                             }
                             else if (errSec <= bWin)
@@ -385,14 +386,14 @@ namespace GundamGame.BossDomain
                                 combo = 0;
                                 phrasesCleared++;
                                 sfxSource.PlayOneShot(arrowHitClip, 0.60f);
-                                hud.OnSpaceSuccess(1, "BAD", "ALMOST OFF-BEAT", new Color(1f, 0.66f, 0.26f));
+                                hud.OnSpaceSuccess(1, "HƠI CHẬM", "GẦN LỆCH NHỊP", new Color(1f, 0.66f, 0.26f));
                             }
                             else
                             {
                                 mistakes++;
                                 combo = 0;
                                 sfxSource.PlayOneShot(missClip, 0.92f);
-                                hud.OnSpaceMiss("MISS!", $"OFF-BEAT TIMING  ·  MISTAKES {mistakes}/{maxMistakes}", mistakes, maxMistakes);
+                                hud.OnSpaceMiss("TRƯỢT!", $"LỆCH NHỊP  ·  LỖI {mistakes}/{maxMistakes}", mistakes, maxMistakes);
                                 Trigger3dNegative();
                                 if (mistakes > maxMistakes) { failedEarly = true; break; }
                             }
@@ -408,7 +409,7 @@ namespace GundamGame.BossDomain
                         mistakes++;
                         combo = 0;
                         sfxSource.PlayOneShot(missClip, 0.92f);
-                        hud.OnSpaceMiss("MISS!", $"TOO LATE  ·  MISTAKES {mistakes}/{maxMistakes}", mistakes, maxMistakes);
+                        hud.OnSpaceMiss("TRƯỢT!", $"QUÁ TRỄ  ·  LỖI {mistakes}/{maxMistakes}", mistakes, maxMistakes);
                         Trigger3dNegative();
                         if (mistakes > maxMistakes) { failedEarly = true; break; }
                     }
@@ -442,8 +443,8 @@ namespace GundamGame.BossDomain
             hud.ShowOutcome(
                 playerWon,
                 playerWon
-                    ? $"SURVIVED 15.0s · MISTAKES {mistakes}/{maxMistakes} · CLEARED {phrasesCleared} PHRASES · MAX COMBO {maxCombo}"
-                    : $"EXCEEDED 3 MISTAKES ({mistakes} ERRORS) · BOSS OVERLOAD STRIKE EXECUTED!");
+                    ? $"SỐNG SÓT {duration:0.0}s · LỖI {mistakes}/{maxMistakes} · ĐẠT {phrasesCleared} CHUỖI · COMBO TỐI ĐA {maxCombo}"
+                    : $"VƯỢT QUÁ {maxMistakes} LỖI ({mistakes} LỖI) · BOSS KÍCH HOẠT ĐÒN QUÁ TẢI!");
             sfxSource.PlayOneShot(playerWon ? perfectClip : missClip, 1f);
 
             yield return new WaitForSecondsRealtime(1.65f);

@@ -45,8 +45,7 @@ namespace TurnBasedBattle
                 RenderSettings.ambientIntensity=1;
                 if(battle && battle.battleCamera)battle.battleCamera.backgroundColor=option.background;
             }
-            if(buttonLabel)buttonLabel.text="ĐỔI MÔI TRƯỜNG  ›\n"+(index+1)+" / "+Count+"   "+option.title;
-            if(nextButton)nextButton.interactable=Count>1;
+            if(nextButton)nextButton.gameObject.SetActive(false);
         }
     }
 }

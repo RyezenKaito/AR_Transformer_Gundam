@@ -19,11 +19,7 @@ namespace GundamGame.Story
         public EnemyProfile[] opponents = new EnemyProfile[FormationSize];
         public StoryStage nextStage;
 
-        public bool Cleared => PlayerPrefs.GetInt("Gundam.Story.Cleared." + stageId) != 0;
-        public void MarkCleared()
-        {
-            PlayerPrefs.SetInt("Gundam.Story.Cleared." + stageId, 1);
-            PlayerPrefs.Save();
-        }
+        public bool Cleared => GundamLobby.PlayerProgress.IsStageCleared(stageId);
+        public void MarkCleared() => GundamLobby.PlayerProgress.MarkStageCleared(stageId);
     }
 }

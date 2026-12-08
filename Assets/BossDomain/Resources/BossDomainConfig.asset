@@ -13,21 +13,22 @@ MonoBehaviour:
   m_Name: BossDomainConfig
   m_EditorClassIdentifier: Assembly-CSharp::GundamGame.BossDomain.BossDomainConfig
   bossDisplayName: FULL ARMOR UNICORN // OVERLORD
-  bossSubtitle: ORBITAL FINAL BOSS // DEEP AI LV.30
+  bossSubtitle: "TR\xD9M CU\u1ED0I QU\u1EF8 \u0110\u1EA0O // AI S\xC2U C\u1EA4P 30"
   bossEnemyProfile: {fileID: 11400000, guid: fb00cc4b97a4eb84bb42b66e8214f0c0, type: 2}
   customBossScale: 1.15
   bossScale: 1.58
   domainTriggerHpRatio: 0.5
   factoryDomainScenePath: Assets/BossDomain/Scenes/FactoryAuditionDomain.unity
   additiveSceneOffset: {x: 0, y: -200, z: 0}
-  bpm: 124
-  durationSeconds: 15
+  bpm: 100
+  beatsPerPhrase: 8
+  durationSeconds: 30
   maxAllowedMistakes: 3
   enableChanceArrows: 1
-  perfectWindow: 0.068
-  greatWindow: 0.125
-  coolWindow: 0.185
-  badWindow: 0.25
+  perfectWindow: 0.14
+  greatWindow: 0.24
+  coolWindow: 0.36
+  badWindow: 0.48
   hpPenaltyFraction: 0.5
   playerPenaltyMode: 0
   bossPenaltyMode: 0

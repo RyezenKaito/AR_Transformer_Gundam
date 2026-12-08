@@ -43,9 +43,10 @@ namespace GundamLobby
    if(modelPrefab&&modelMount){model=Instantiate(modelPrefab,modelMount);model.name="Inventory Gundam Preview";model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;var skin=model.AddComponent<GundamSkinBinding>();skin.dashboard=FindFirstObjectByType<HomeLobbyDashboard>();foreach(var t in model.GetComponentsInChildren<Transform>(true))t.gameObject.layer=30;}
    if(previewRig)previewRig.SetActive(false);if(inventoryCanvas)inventoryCanvas.SetActive(false);
    categories=new[]{"ALL","MATERIALS","MODULES","SUPPLIES"};
+   string[] categoryLabels={"TẤT CẢ","NGUYÊN LIỆU","MÔ-ĐUN","TIẾP TẾ"};
    for(int i=0;i<categoryButtons.Length;i++)categoryButtons[i].gameObject.SetActive(i<categories.Length);
    categoryButtons=categoryButtons.Take(categories.Length).ToArray();
-   for(int i=0;i<categoryButtons.Length;i++){int index=i;categoryButtons[i].GetComponentInChildren<TMP_Text>().text=categories[i];categoryButtons[i].onClick.AddListener(()=>SetCategory(categories[index]));}
+   for(int i=0;i<categoryButtons.Length;i++){int index=i;categoryButtons[i].GetComponentInChildren<TMP_Text>().text=categoryLabels[i];categoryButtons[i].onClick.AddListener(()=>SetCategory(categories[index]));}
   }
   void RefreshProgression()
   {
@@ -55,7 +56,7 @@ namespace GundamLobby
    for(int i=0;i<items.Length;i++)
    {
     if(i<definitions.Length){var t=definitions[i];items[i]=new InventoryItemData{id=t.id,itemName=t.name,category=t.category,rarity=t.rarity,description=t.description,quantity=PlayerProgress.Count(t.id),price=t.price,sellPrice=t.sell,rarityColor=t.color,icon=MechaItemVisuals.Icon(t.id)};}
-    else items[i]=new InventoryItemData{id="empty-"+i,itemName="EMPTY SLOT",category="ALL",empty=true,quantity=0};
+    else items[i]=new InventoryItemData{id="empty-"+i,itemName="Ô TRỐNG",category="ALL",empty=true,quantity=0};
     items[i].locked=i>=capacity;
    }
    selectedIndex=Mathf.Max(0,Array.FindIndex(items,t=>t.id==selected));
@@ -91,23 +92,23 @@ namespace GundamLobby
     var txt=categoryButtons[i].GetComponentInChildren<TMP_Text>();if(txt)txt.color=active?Color.white:new Color(.51f,.62f,.67f);
    }
    if(scroll)scroll.verticalNormalizedPosition=1;
-   if(!tiles.Any(t=>t.gameObject.activeSelf&&t.dataIndex==selectedIndex)){var first=tiles.FirstOrDefault(t=>t.gameObject.activeSelf&&!items[t.dataIndex].locked);if(first)Select(first.dataIndex);else{itemNameLabel.text="NO ITEMS";rarityLabel.text="STORAGE";descriptionLabel.text="Acquire items from campaign rewards or the Shop.";priceLabel.text=sellLabel.text="";var use=FindAction("Use Selected Item");var sell=FindAction("List on Marketplace");if(use)use.interactable=false;if(sell)sell.interactable=false;if(presentation)presentation.Empty();}}
+   if(!tiles.Any(t=>t.gameObject.activeSelf&&t.dataIndex==selectedIndex)){var first=tiles.FirstOrDefault(t=>t.gameObject.activeSelf&&!items[t.dataIndex].locked);if(first)Select(first.dataIndex);else{itemNameLabel.text="KHÔNG CÓ VẬT PHẨM";rarityLabel.text="KHO ĐỒ";descriptionLabel.text="Nhận thêm vật phẩm từ phần thưởng chiến đấu hoặc Cửa hàng.";priceLabel.text=sellLabel.text="";var use=FindAction("Use Selected Item");var sell=FindAction("List on Marketplace");if(use)use.interactable=false;if(sell)sell.interactable=false;if(presentation)presentation.Empty();}}
    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)content);
   }
   public void OnTileClick(int index)
   {
    if(items[index].locked){RequestUnlockSlot();return;}
-   if(bulkMode){string id=items[index].id;if(!PlayerProgress.CanSell(id)){Notify("Select tradable, unequipped items. F-Cores are protected.");return;}if(!bulk.Add(id))bulk.Remove(id);foreach(var t in tiles)t.SetSelected(bulk.Contains(items[t.dataIndex].id));UpdateActions();return;}
+   if(bulkMode){string id=items[index].id;if(!PlayerProgress.CanSell(id)){Notify("Hãy chọn vật phẩm chưa trang bị có thể bán. Lõi F-Core được bảo vệ.");return;}if(!bulk.Add(id))bulk.Remove(id);foreach(var t in tiles)t.SetSelected(bulk.Contains(items[t.dataIndex].id));UpdateActions();return;}
    Select(index);
   }
   public void Select(int index)
   {
    if(index<0||index>=items.Length||items[index].locked)return;selectedIndex=index;var item=items[index];
-   itemNameLabel.text=item.itemName;rarityLabel.text=item.empty?"AVAILABLE STORAGE":item.rarity;
+   itemNameLabel.text=item.itemName;rarityLabel.text=item.empty?"Ô KHO CÒN TRỐNG":item.rarity;
    descriptionLabel.textWrappingMode=TextWrappingModes.Normal;descriptionLabel.overflowMode=TextOverflowModes.Ellipsis;descriptionLabel.rectTransform.sizeDelta=new Vector2(470,80);
-   descriptionLabel.text=item.empty?"This unlocked slot is ready for loot.":item.description;
-   priceLabel.text=item.empty?"":"OWNED  "+item.quantity.ToString("N0")+"   /   "+(PlayerProgress.IsArmed(item.id)?"ARMED FOR NEXT SORTIE":PlayerProgress.IsEquipped(item.id)?"EQUIPPED":"IN STORAGE");
-   sellLabel.text=item.empty?"":item.sellPrice>0?"SELL VALUE  "+item.sellPrice.ToString("N0")+" CREDITS EACH":"PROTECTED UPGRADE MATERIAL";
+   descriptionLabel.text=item.empty?"Ô kho đã mở khóa, sẵn sàng chứa vật phẩm mới.":item.description;
+   priceLabel.text=item.empty?"":"SỞ HỮU  "+item.quantity.ToString("N0")+"   /   "+(PlayerProgress.IsArmed(item.id)?"ĐÃ CHUẨN BỊ XUẤT KÍCH":PlayerProgress.IsEquipped(item.id)?"ĐANG TRANG BỊ":"TRONG KHO");
+   sellLabel.text=item.empty?"":item.sellPrice>0?"GIÁ BÁN  "+item.sellPrice.ToString("N0")+" CREDITS / MÓN":"NGUYÊN LIỆU NÂNG CẤP ĐƯỢC BẢO VỆ";
    foreach(var t in tiles)t.SetSelected(t.dataIndex==index);UpdateActions();if(presentation)presentation.Show(item);
   }
   public void SortItems()
@@ -115,16 +116,16 @@ namespace GundamLobby
    sort=(sort+1)%3;IEnumerable<InventoryItemTile> list=tiles;
    if(sort==1)list=list.OrderBy(t=>items[t.dataIndex].itemName);else if(sort==2)list=list.OrderByDescending(t=>items[t.dataIndex].quantity);else list=list.OrderBy(t=>t.dataIndex);
    list=list.OrderBy(t=>items[t.dataIndex].locked?2:items[t.dataIndex].empty?1:0);
-   foreach(var t in list)t.transform.SetAsLastSibling();if(sortLabel)sortLabel.text=new[]{"TYPE","NAME","QUANTITY"}[sort];if(scroll)scroll.verticalNormalizedPosition=1;
+   foreach(var t in list)t.transform.SetAsLastSibling();if(sortLabel)sortLabel.text=new[]{"LOẠI","TÊN","SỐ LƯỢNG"}[sort];if(scroll)scroll.verticalNormalizedPosition=1;
   }
   Button FindAction(string name)=>inventoryCanvas.GetComponentsInChildren<Button>(true).FirstOrDefault(b=>b.name==name);
   void UpdateActions()
   {
    var item=GameItems.Find(items[selectedIndex].id);var use=FindAction("Use Selected Item");var sell=FindAction("List on Marketplace");
-   if(use){use.interactable=bulkMode||item!=null&&(item.effect==ItemEffect.Upgrade||PlayerProgress.Count(item.id)>0);use.GetComponentInChildren<TMP_Text>().text=bulkMode?"CANCEL SELECTION":item==null?"EMPTY SLOT":PlayerProgress.PreparedItem(FindFirstObjectByType<HomeLobbyDashboard>().ActiveUnit.id)==item.id?"CANCEL PREPARATION":item.Action;}
-   if(sell){sell.interactable=!bulkMode&&item!=null&&PlayerProgress.CanSell(item.id);sell.GetComponentInChildren<TMP_Text>().text="SELL SELECTED";}
-   var b=FindAction("BULK SELL");if(b)b.GetComponentInChildren<TMP_Text>().text=bulkMode&&!bulkDiscard?"SELL ("+bulk.Count+")":"BULK SELL";
-   b=FindAction("BULK DISCARD");if(b)b.GetComponentInChildren<TMP_Text>().text=bulkMode&&bulkDiscard?"DISCARD ("+bulk.Count+")":"BULK DISCARD";
+   if(use){use.interactable=bulkMode||item!=null&&(item.effect==ItemEffect.Upgrade||PlayerProgress.Count(item.id)>0);use.GetComponentInChildren<TMP_Text>().text=bulkMode?"HỦY CHỌN":item==null?"Ô TRỐNG":PlayerProgress.PreparedItem(FindFirstObjectByType<HomeLobbyDashboard>().ActiveUnit.id)==item.id?"HỦY CHUẨN BỊ":item.Action;}
+   if(sell){sell.interactable=!bulkMode&&item!=null&&PlayerProgress.CanSell(item.id);sell.GetComponentInChildren<TMP_Text>().text="BÁN ĐÃ CHỌN";}
+   var b=FindAction("BULK SELL");if(b)b.GetComponentInChildren<TMP_Text>().text=bulkMode&&!bulkDiscard?"BÁN ("+bulk.Count+")":"BÁN HÀNG LOẠT";
+   b=FindAction("BULK DISCARD");if(b)b.GetComponentInChildren<TMP_Text>().text=bulkMode&&bulkDiscard?"HỦY ("+bulk.Count+")":"HỦY HÀNG LOẠT";
   }
   public void UseSelected()
   {
@@ -139,29 +140,30 @@ namespace GundamLobby
   public void BeginBulkDiscard(){BeginBulk(true);}
   void BeginBulk(bool discard)
   {
-   if(bulkMode&&bulkDiscard==discard){if(bulk.Count==0){Notify("Select item stacks first.");return;}ConfirmStacks(bulk.ToArray(),discard);return;}
-   bulkMode=true;bulkDiscard=discard;bulk.Clear();foreach(var t in tiles)t.SetSelected(false);UpdateActions();Notify("Select item stacks, then press "+(discard?"DISCARD":"SELL")+" again. USE cancels selection.");
+   if(bulkMode&&bulkDiscard==discard){if(bulk.Count==0){Notify("Hãy chọn ít nhất 1 ô vật phẩm trước.");return;}ConfirmStacks(bulk.ToArray(),discard);return;}
+   bulkMode=true;bulkDiscard=discard;bulk.Clear();foreach(var t in tiles)t.SetSelected(false);UpdateActions();Notify("Chọn các ô vật phẩm rồi bấm "+(discard?"HỦY":"BÁN")+" thêm lần nữa. Bấm HỦY CHỌN để thoát.");
   }
   void ConfirmStacks(string[] ids,bool discard)
   {
    int total=ids.Sum(id=>(GameItems.Find(id)?.sell??0)*PlayerProgress.Count(id));
    string names=string.Join("\n",ids.Select(id=>PlayerProgress.Count(id)+" x "+GameItems.Find(id).name));
-   LobbyServices.For(FindFirstObjectByType<HomeLobbyDashboard>()).Confirm(discard?"DISCARD ITEM STACKS":"SELL ITEM STACKS",names+"\n\n"+(discard?"These items will be removed without a refund.":"Receive "+total.ToString("N0")+" Credits. This sells the full selected stacks."),()=>{PlayerProgress.SellItems(ids,discard,out var msg);bulkMode=false;bulk.Clear();RefreshProgression();Notify(msg);});
+   LobbyServices.For(FindFirstObjectByType<HomeLobbyDashboard>()).Confirm(discard?"HỦY HÀNG LOẠT":"BÁN HÀNG LOẠT",names+"\n\n"+(discard?"Các vật phẩm này sẽ bị xóa vĩnh viễn và không hoàn tiền.":"Nhận ngay "+total.ToString("N0")+" Credits khi bán toàn bộ các ô đã chọn."),()=>{PlayerProgress.SellItems(ids,discard,out var msg);bulkMode=false;bulk.Clear();RefreshProgression();Notify(msg);});
   }
   public void RequestUnlockSlot()
   {
-   if(PlayerProgress.InventorySlots>=PlayerProgress.Rules.maximumInventorySlots){Notify("All slots are unlocked.");return;}
+   if(PlayerProgress.InventorySlots>=PlayerProgress.Rules.maximumInventorySlots){Notify("Đã mở khóa toàn bộ ô kho đồ.");return;}
    if(!unlockDialog)
    {
+    var viFont=AuthSession.FindVietnameseFont(itemNameLabel.font);
     var root=ProgressionUi.Shape("Unlock Storage Confirmation",inventoryCanvas.transform,0,0,1920,1080,new Color(0,.02f,.035f,.84f),Color.clear);root.raycastTarget=true;unlockDialog=root.gameObject;
     var box=ProgressionUi.Shape("Dialog",root.transform,630,345,660,350,new Color(.025f,.065f,.10f,.99f),ProgressionUi.Cyan);
-    ProgressionUi.Text("Title","UNLOCK STORAGE SLOT",box.transform,itemNameLabel.font,30,28,600,53,32,Color.white);
-    unlockMessage=ProgressionUi.Text("Price","",box.transform,itemNameLabel.font,30,106,600,100,26,ProgressionUi.Muted);unlockMessage.textWrappingMode=TextWrappingModes.Normal;
-    unlockConfirm=ProgressionUi.Button("Confirm Unlock","UNLOCK",box.transform,itemNameLabel.font,30,250,285,61,ConfirmUnlock,true);
-    ProgressionUi.Button("Cancel Unlock","CANCEL",box.transform,itemNameLabel.font,345,250,285,61,()=>unlockDialog.SetActive(false));
+    ProgressionUi.Text("Title","MỞ RỘNG Ô KHO ĐỒ",box.transform,viFont,30,28,600,53,30,Color.white);
+    unlockMessage=ProgressionUi.Text("Price","",box.transform,viFont,30,106,600,100,24,ProgressionUi.Muted);unlockMessage.textWrappingMode=TextWrappingModes.Normal;
+    unlockConfirm=ProgressionUi.Button("Confirm Unlock","MỞ KHÓA",box.transform,viFont,30,250,285,61,ConfirmUnlock,true);
+    ProgressionUi.Button("Cancel Unlock","HỦY BỎ",box.transform,viFont,345,250,285,61,()=>unlockDialog.SetActive(false));
    }
    unlockDialog.transform.SetAsLastSibling();unlockDialog.SetActive(true);
-   unlockMessage.text="SLOT "+(PlayerProgress.InventorySlots+1)+" / "+PlayerProgress.Rules.maximumInventorySlots+"\nCOST "+PlayerProgress.NextSlotPrice.ToString("N0")+" CREDITS   ·   BALANCE "+PlayerProgress.Credits.ToString("N0");
+   unlockMessage.text="Ô KHO "+(PlayerProgress.InventorySlots+1)+" / "+PlayerProgress.Rules.maximumInventorySlots+"\nCHI PHÍ "+PlayerProgress.NextSlotPrice.ToString("N0")+" CREDITS   ·   SỐ DƯ "+PlayerProgress.Credits.ToString("N0");
    unlockConfirm.interactable=PlayerProgress.Credits>=PlayerProgress.NextSlotPrice;
   }
   public void ConfirmUnlock()

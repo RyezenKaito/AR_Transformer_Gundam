@@ -13,7 +13,7 @@ namespace GundamLobby
         StrikerDefinition shown;int version=-1;
         void OnEnable(){Refresh();}
         void LateUpdate(){if(shown!=dashboard.ActiveUnit||version!=PlayerProgress.Version)Refresh();}
-        public static string[] StatNames={"MAX HP","ATTACK","DEFENSE","SPEED","BREAK DMG","ARMOR"};
+        public static string[] StatNames={"HP TỐI ĐA","TẤN CÔNG","PHÒNG THỦ","TỐC ĐỘ","PHÁ GIÁP","GIÁP"};
         public static int[] Numbers(StrikerDefinition u)=>new[]{PlayerProgress.Scaled(u.id,u.hp,"hp"),PlayerProgress.Scaled(u.id,u.attack,"attack"),PlayerProgress.Scaled(u.id,u.defense,"defense"),PlayerProgress.Scaled(u.id,u.speed,"speed"),PlayerProgress.Scaled(u.id,u.breakDamage,"break"),PlayerProgress.Scaled(u.id,u.armor,"armor")};
         public static float[] Scores(StrikerDefinition u){var n=Numbers(u);return new[]{Mathf.InverseLerp(300,1000,n[0]),Mathf.InverseLerp(50,200,n[1]),Mathf.InverseLerp(50,180,n[2]),Mathf.InverseLerp(120,180,n[3]),Mathf.InverseLerp(20,130,n[4]),Mathf.InverseLerp(60,500,n[5])};}
         public static string Grade(float score)=>score>=.90f?"S":score>=.75f?"A":score>=.60f?"B":score>=.40f?"C":"D";

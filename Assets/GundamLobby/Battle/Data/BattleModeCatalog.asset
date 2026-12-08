@@ -13,38 +13,34 @@ MonoBehaviour:
   m_Name: BattleModeCatalog
   m_EditorClassIdentifier: 
   modes:
-  - title: ORBITAL FRONTIER
-    subtitle: "LV 26-30 \xB7 5 LEVELS"
-    description: Zero-gravity space sector above rotating Earth, warships, and asteroids.
-      5 endgame levels culminating in the LV.30 Final Boss.
-    code: "MAP 06 \xB7 LV 26-30"
+  - title: "V\xC0NH \u0110AI QU\u1EF8 \u0110\u1EA0O"
+    subtitle: "C\u1EA4P 26-30 \xB7 5 M\xC0N"
+    description: "Chi\u1EBFn tr\u01B0\u1EDDng kh\xF4ng tr\u1ECDng l\u1EF1c ph\xEDa tr\xEAn Tr\xE1i \u0110\u1EA5t c\xF9ng chi\u1EBFn h\u1EA1m v\xE0 thi\xEAn th\u1EA1ch. 5 m\xE0n cu\u1ED1i d\u1EABn t\u1EDBi Tr\xF9m Cu\u1ED1i C\u1EA5p 30."
+    code: "MAP 06 \xB7 C\u1EA4P 26-30"
     recommendedLevel: 30
     energyCost: 0
     icon: 2
-  - title: TRAINING
-    subtitle: "FREE PRACTICE \xB7 6 MAPS"
-    description: Select any of the 6 hologram maps and deploy with 5/5 Full Burst,
-      -35% enemy damage, and live practice tools (+5 Burst, Heal, Reset, Next Map).
-    code: TRAINING
+  - title: "T\u1EACP LUY\u1EC6N"
+    subtitle: "T\u1EACP T\u1EF0 DO \xB7 6 B\u1EA2N \u0110\u1ED2"
+    description: "Ch\u1ECDn b\u1EA5t k\u1EF3 b\u1EA3n \u0111\u1ED3 n\xE0o trong 6 b\u1EA3n \u0111\u1ED3 Hologram v\xE0 v\xE0o tr\u1EADn ngay v\u1EDBi 5/5 Burst, gi\u1EA3m 35% s\xE1t th\u01B0\u01A1ng \u0111\u1ECBch v\xE0 c\xF4ng c\u1EE5 h\u1ED3i m\xE1u, \u0111\u1ED5i map t\u1EE9c th\xEC."
+    code: "T\u1EACP LUY\u1EC6N"
     recommendedLevel: 1
     energyCost: 0
     icon: 3
-  - title: CHALLENGE
-    subtitle: "6 MAPS \xB7 FINAL BOSS"
-    description: "6-map gauntlet scaling Easy \u2192 Extreme with Deep Bot AI, ending
-      at Orbital Frontier against 1 Giant Final Boss with 50% HP Factory Audition
-      Domain!"
-    code: "CHALLENGE \xB7 1.5X"
+  - title: "TH\u1EEC TH\xC1CH"
+    subtitle: "6 B\u1EA2N \u0110\u1ED2 \xB7 BOSS CU\u1ED0I"
+    description: "Chu\u1ED7i 6 b\u1EA3n \u0111\u1ED3 t\u0103ng \u0111\u1ED9 kh\xF3 D\u1EC5 -> C\u1EF1c Kh\xF3 v\u1EDBi Deep Bot AI, k\u1EBFt th\xFAc t\u1EA1i V\xE0nh \u0110ai Qu\u1EF9 \u0110\u1EA1o \u0111\u1EA5u Tr\xF9m Cu\u1ED1i c\xF3 L\xE3nh \u0110\u1ECBa Audition khi c\xF2n 50% HP!"
+    code: "TH\u1EEC TH\xC1CH \xB7 1.5X"
     recommendedLevel: 30
     energyCost: 0
     icon: 2
   locationNames:
-  - CITY STREET
-  - WAREHOUSE SECTOR 09
-  - DESERT OUTPOST
-  - SUNKEN HARBOR
-  - VOLCANIC CALDERA
-  - ORBITAL FRONTIER
+  - "\u0110\u1EA0I L\u1ED8 TH\xC0NH PH\u1ED0"
+  - "NH\xC0 KHO KHU 09"
+  - "TI\u1EC0N \u0110\u1ED2N SA M\u1EA0C"
+  - "C\u1EA2NG CH\xCCM \u0110\xC1Y BI\u1EC2N"
+  - "MI\u1EC6NG N\xDAI L\u1EECA"
+  - "V\xC0NH \u0110AI QU\u1EF8 \u0110\u1EA0O"
   locationPoints:
   - {x: -5, y: 0.5622919, z: -2.6}
   - {x: 4.8, y: 0.8350572, z: -2.4}

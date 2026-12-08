@@ -346,6 +346,7 @@ namespace GundamLobby
 
         void BuildOnlineHud(TMP_FontAsset font)
         {
+            font = AuthSession.FindVietnameseFont(font);
             if (!font) font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>()[0];
             if (!font) return;
 
@@ -365,7 +366,7 @@ namespace GundamLobby
             panel.cut = 12f;
             panel.thickness = 1.2f;
 
-            hudHeader = ProgressionUi.Text("Header", $"{(isPvp ? "ONLINE PVP" : "ONLINE CO-OP")}  ·  ROOM {roomCode}",
+            hudHeader = ProgressionUi.Text("Header", $"{(isPvp ? "PVP TRỰC TUYẾN" : "CO-OP TRỰC TUYẾN")}  ·  PHÒNG {roomCode}",
                 panel.transform, font, 14, 10, 358, 24, 16, ProgressionUi.Cyan);
             hudHeader.enableAutoSizing = false;
 
@@ -395,7 +396,7 @@ namespace GundamLobby
             var feedRule = ProgressionUi.Shape("Feed Rule", panel.transform, 14, 212, 358, 1, new Color(.125f, .785f, .965f, .30f), Color.clear);
             feedRule.geometry = LobbyShape.Geometry.Box;
 
-            hudFeed = ProgressionUi.Text("Live Feed", "REAL-TIME CLOUD SYNC ACTIVE", panel.transform, font, 14, 218, 358, 44, 13, new Color(1f, .80f, .40f));
+            hudFeed = ProgressionUi.Text("Live Feed", "ĐỒNG BỘ CLOUD THỜI GIAN THỰC ĐANG BẬT", panel.transform, font, 14, 218, 358, 44, 13, new Color(1f, .80f, .40f));
             hudFeed.textWrappingMode = TextWrappingModes.Normal;
             hudFeed.enableAutoSizing = false;
         }
@@ -404,7 +405,7 @@ namespace GundamLobby
         {
             if (!hudHeader || state == null) return;
             int n = state.players != null ? state.players.Length : 1;
-            hudHeader.text = $"{(isPvp ? "ONLINE PVP" : "ONLINE CO-OP")}  ·  ROOM {roomCode}  ({n}/4 LIVE)";
+            hudHeader.text = $"{(isPvp ? "PVP TRỰC TUYẾN" : "CO-OP TRỰC TUYẾN")}  ·  PHÒNG {roomCode}  ({n}/4 TRỰC TUYẾN)";
 
             string myId = CloudSyncClient.PlayerId;
             for (int i = 0; i < 4; i++)
@@ -413,10 +414,10 @@ namespace GundamLobby
                 {
                     var p = state.players[i];
                     rowObjs[i].SetActive(true);
-                    string tag = p.playerId == myId ? " [YOU]" : "";
+                    string tag = p.playerId == myId ? " [BẠN]" : "";
                     rowNames[i].text = $"{p.commanderName}{tag}";
                     rowNames[i].color = p.alive ? Color.white : new Color(.55f, .45f, .45f);
-                    rowStats[i].text = p.alive ? $"HP {p.hp}  ·  DMG {p.totalDamage:N0}" : $"KO  ·  DMG {p.totalDamage:N0}";
+                    rowStats[i].text = p.alive ? $"HP {p.hp}  ·  ST {p.totalDamage:N0}" : $"HẠ GỤC  ·  ST {p.totalDamage:N0}";
                     float ratio = p.maxHp > 0 ? Mathf.Clamp01(p.hp / (float)p.maxHp) : 0f;
                     rowHpFills[i].sizeDelta = new Vector2(358f * ratio, 7f);
                 }

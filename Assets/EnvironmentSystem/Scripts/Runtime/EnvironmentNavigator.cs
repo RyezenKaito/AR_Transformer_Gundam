@@ -43,7 +43,7 @@ namespace ProjectEnvironments
         {
             if(Instance) return;
             var catalog = Resources.Load<EnvironmentCatalog>("EnvironmentCatalog");
-            if(!catalog || !Recognized(catalog,SceneManager.GetActiveScene().path)) return;
+            if(!catalog || SceneManager.GetActiveScene().path != catalog.hubScenePath) return;
             new GameObject("Environment Navigator").AddComponent<EnvironmentNavigator>();
         }
         public static EnvironmentNavigator Ensure()
@@ -189,6 +189,7 @@ namespace ProjectEnvironments
             if(GundamCampaign.CampaignFlow.Transitioning || (!Busy && (activePath==GundamCampaign.CampaignDefinition.MapPath || GundamCampaign.CampaignSession.Active || GundamGame.Story.StoryArenaSession.Active)))return;
             Styles(); var matrix=GUI.matrix; var originalColor=GUI.color; var originalEnabled=GUI.enabled;
             bool hub=Catalog && activePath==Catalog.hubScenePath;
+            if(!hub && !Busy) return;
             if(hub || Busy)
             { GUI.color=new Color(.035f,.065f,.095f); GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture); GUI.color=originalColor; }
             float scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
@@ -221,10 +222,6 @@ namespace ProjectEnvironments
                 }
                 else
                 {
-                    GUI.enabled=!Busy;
-                    if(GUI.Button(new Rect(825,12,180,42),"← SẢNH CHỜ",button)) OpenLobby();
-                    if(GUI.Button(new Rect(1015,12,250,42),"CHỌN MÔI TRƯỜNG",button)) OpenHub();
-                    GUI.enabled=originalEnabled;
                     if(!string.IsNullOrEmpty(Error)) GUI.Box(new Rect(280,64,720,65),Error,body);
                 }
             }

@@ -286,7 +286,7 @@ namespace GundamGame.BossDomain
             }
             // Clickable Demo button right beside AI HUD [B/F3] so presenter can test Factory Audition anytime!
             float w = 176f, h = 28f;
-            if (GUI.Button(new Rect((Screen.width * 0.5f) + 76f, 12f, w, h), "DEMO AUDITION [F8]", demoPillStyle))
+            if (GUI.Button(new Rect((Screen.width * 0.5f) + 76f, 12f, w, h), "THỬ AUDITION [F8]", demoPillStyle))
                 TriggerDemoDomainNow();
         }
     }

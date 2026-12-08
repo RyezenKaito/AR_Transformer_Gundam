@@ -45,35 +45,92 @@ namespace GundamLobby
             }
         }
 
+        static string sessionPlayerId;
+        static bool? secondaryInstanceCache;
+
+        public static string CurrentSessionId => sessionPlayerId ?? "";
+        public static bool HasExplicitAccount { get; private set; }
+        public static string AuthToken { get; private set; } = "";
+
+        public static bool IsSecondaryInstance
+        {
+            get
+            {
+                if (secondaryInstanceCache.HasValue) return secondaryInstanceCache.Value;
+                bool secondary = false;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+                try
+                {
+                    var cur = System.Diagnostics.Process.GetCurrentProcess();
+                    secondary = System.Diagnostics.Process.GetProcessesByName(cur.ProcessName).Length > 1;
+                }
+                catch { }
+#endif
+                secondaryInstanceCache = secondary;
+                return secondary;
+            }
+        }
+
         public static string PlayerId
         {
             get
             {
+                if (!string.IsNullOrEmpty(sessionPlayerId)) return sessionPlayerId;
+
+                // Optional CLI override: -player <id>
+                try
+                {
+                    var args = Environment.GetCommandLineArgs();
+                    for (int i = 0; i < args.Length - 1; i++)
+                    {
+                        if (string.Equals(args[i], "-player", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(args[i + 1]))
+                        {
+                            sessionPlayerId = args[i + 1].Trim();
+                            if (sessionPlayerId.Length > 32) sessionPlayerId = sessionPlayerId.Substring(0, 32);
+                            return sessionPlayerId;
+                        }
+                    }
+                }
+                catch { }
+
+                if (IsSecondaryInstance)
+                {
+                    int tag = 1000;
+                    try { tag = (Mathf.Abs(System.Diagnostics.Process.GetCurrentProcess().Id) % 9000) + 1000; }
+                    catch { tag = UnityEngine.Random.Range(1000, 9999); }
+                    sessionPlayerId = "pilot_" + tag;
+                    return sessionPlayerId;
+                }
+
                 string id = (PlayerPrefs.GetString(PlayerIdPrefKey, "") ?? "").Trim();
                 if (string.IsNullOrEmpty(id))
                 {
-                    // Auto-assign a unique pilot ID per device so friends on PC/Android never collide by default.
                     id = "pilot_" + UnityEngine.Random.Range(1000, 9999);
                     PlayerPrefs.SetString(PlayerIdPrefKey, id);
                     PlayerPrefs.Save();
                 }
-                return id;
+                sessionPlayerId = id;
+                return sessionPlayerId;
             }
             private set
             {
                 string clean = (value ?? "").Trim();
                 if (string.IsNullOrEmpty(clean)) clean = "pilot_" + UnityEngine.Random.Range(1000, 9999);
                 if (clean.Length > 32) clean = clean.Substring(0, 32);
-                PlayerPrefs.SetString(PlayerIdPrefKey, clean);
-                PlayerPrefs.Save();
+                sessionPlayerId = clean;
+                if (!IsSecondaryInstance)
+                {
+                    PlayerPrefs.SetString(PlayerIdPrefKey, clean);
+                    PlayerPrefs.Save();
+                }
             }
         }
 
         public static bool IsOnline { get; private set; }
         public static bool IsWebSocketLive { get; private set; }
         public static int ServerVersion { get; private set; }
-        public static string StatusText { get; private set; } = "CONNECTING...";
-        public static string LastSyncLabel { get; private set; } = "NEVER";
+        public static string StatusText { get; private set; } = "ĐANG KẾT NỐI...";
+        public static string LastSyncLabel { get; private set; } = "CHƯA ĐỒNG BỘ";
         public static string LiveEventTitle { get; private set; } = "";
         public static float CreditRewardMultiplier { get; private set; } = 1f;
 
@@ -132,8 +189,15 @@ namespace GundamLobby
         void Start()
         {
             CacheDockLabel();
-            StartCoroutine(InitialSyncRoutine());
-            StartWebSocketLoop();
+            if (AuthSession.IsAuthenticated || AuthSession.TryAuthenticateFromCli())
+            {
+                StartCoroutine(InitialSyncRoutine());
+                StartWebSocketLoop();
+            }
+            else
+            {
+                SetStatus(false, "ĐANG CHỜ ĐĂNG NHẬP...");
+            }
         }
 
         void OnDestroy()
@@ -165,6 +229,53 @@ namespace GundamLobby
             }
         }
 
+        public static void SetAuthenticatedIdentity(string playerId, string token, bool reconnectCloud = true)
+        {
+            string clean = (playerId ?? "").Trim();
+            if (string.IsNullOrEmpty(clean)) clean = "pilot_" + UnityEngine.Random.Range(1000, 9999);
+            if (clean.Length > 32) clean = clean.Substring(0, 32);
+            sessionPlayerId = clean;
+            HasExplicitAccount = true;
+            AuthToken = token ?? "";
+            if (!IsSecondaryInstance)
+            {
+                PlayerPrefs.SetString(PlayerIdPrefKey, clean);
+                PlayerPrefs.Save();
+            }
+            if (Instance != null)
+            {
+                if (reconnectCloud)
+                {
+                    Instance.ReconnectAndSync();
+                }
+                else
+                {
+                    Instance.StopWebSocketLoop();
+                    IsWebSocketLive = false;
+                    Instance.initialSyncDone = false;
+                    Instance.uploadQueued = false;
+                    Instance.SetStatus(false, "KHO CỤC BỘ · NGOẠI TUYẾN");
+                }
+            }
+        }
+
+        public static void DisconnectForLogout()
+        {
+            HasExplicitAccount = false;
+            AuthToken = "";
+            sessionPlayerId = null;
+            IsWebSocketLive = false;
+            if (Instance != null)
+            {
+                Instance.StopAllCoroutines();
+                Instance.StopWebSocketLoop();
+                Instance.initialSyncDone = false;
+                Instance.uploadQueued = false;
+                Instance.uploading = false;
+                Instance.SetStatus(false, "ĐÃ ĐĂNG XUẤT");
+            }
+        }
+
         public static void PullFromCloud()
         {
             if (Instance != null) Instance.StartCoroutine(Instance.InitialSyncRoutine());
@@ -187,7 +298,7 @@ namespace GundamLobby
             StopWebSocketLoop();
             IsWebSocketLive = false;
             initialSyncDone = false;
-            SetStatus(false, "RECONNECTING...");
+            SetStatus(false, "ĐANG KẾT NỐI LẠI...");
             StartCoroutine(InitialSyncRoutine());
             StartWebSocketLoop();
         }
@@ -222,7 +333,7 @@ namespace GundamLobby
 
         IEnumerator InitialSyncRoutine()
         {
-            SetStatus(false, "CONNECTING TO CLOUD...");
+            SetStatus(false, "ĐANG KẾT NỐI CLOUD...");
 
             // 1. Check /health
             using (var req = UnityWebRequest.Get(BaseUrl + "/health"))
@@ -232,7 +343,7 @@ namespace GundamLobby
                 if (req.result != UnityWebRequest.Result.Success)
                 {
                     initialSyncDone = true;
-                    SetStatus(false, "OFFLINE (LOCAL SAVE)");
+                    SetStatus(false, "NGOẠI TUYẾN (LƯU MÁY)");
                     yield break;
                 }
             }
@@ -258,7 +369,7 @@ namespace GundamLobby
                 if (req.result != UnityWebRequest.Result.Success)
                 {
                     initialSyncDone = true;
-                    SetStatus(false, "SYNC ERROR (LOCAL SAVE)");
+                    SetStatus(false, "LỖI ĐỒNG BỘ (LƯU MÁY)");
                     yield break;
                 }
 
@@ -274,7 +385,7 @@ namespace GundamLobby
                     ServerVersion = JsonExtractInt(body, "version", ServerVersion);
                     LastSyncLabel = DateTime.Now.ToString("HH:mm:ss");
                     initialSyncDone = true;
-                    SetStatus(true, $"ONLINE · CLOUD v{ServerVersion}");
+                    SetStatus(true, $"TRỰC TUYẾN · CLOUD v{ServerVersion}");
                 }
                 else
                 {
@@ -301,11 +412,11 @@ namespace GundamLobby
                 {
                     ServerVersion = JsonExtractInt(req.downloadHandler.text, "version", ServerVersion + 1);
                     LastSyncLabel = DateTime.Now.ToString("HH:mm:ss");
-                    SetStatus(true, $"ONLINE · CLOUD v{ServerVersion}");
+                    SetStatus(true, $"TRỰC TUYẾN · CLOUD v{ServerVersion}");
                 }
                 else
                 {
-                    SetStatus(false, "OFFLINE (LOCAL SAVED)");
+                    SetStatus(false, "NGOẠI TUYẾN (ĐÃ LƯU MÁY)");
                 }
             }
             uploading = false;
@@ -331,7 +442,7 @@ namespace GundamLobby
                         PlayerProgress.ImportFromCloud(saveObj);
                     ServerVersion = JsonExtractInt(body, "version", ServerVersion);
                     LastSyncLabel = DateTime.Now.ToString("HH:mm:ss");
-                    SetStatus(true, $"ONLINE · CLOUD v{ServerVersion}");
+                    SetStatus(true, $"TRỰC TUYẾN · CLOUD v{ServerVersion}");
                 }
             }
         }
@@ -412,7 +523,7 @@ namespace GundamLobby
             {
                 RoomEventReceived?.Invoke(evt, raw);
                 if (evt == "room_launched")
-                    ShowCloudToast("ONLINE SQUAD", "HOST DEPLOYED MATCH — LAUNCHING!");
+                    ShowCloudToast("ĐỘI HÌNH ONLINE", "CHỦ PHÒNG ĐÃ XUẤT KÍCH — ĐANG VÀO TRẬN!");
                 return;
             }
             if (evt == "cloud_gift")
@@ -424,8 +535,8 @@ namespace GundamLobby
                 LastSyncLabel = DateTime.Now.ToString("HH:mm:ss");
                 string note = JsonExtractString(raw, "note");
                 string detail = JsonExtractString(raw, "detail");
-                SetStatus(true, $"ONLINE · CLOUD v{ServerVersion}");
-                ShowCloudToast(string.IsNullOrEmpty(note) ? "CLOUD SUPPLY DROP" : note.ToUpperInvariant(), detail);
+                SetStatus(true, $"TRỰC TUYẾN · CLOUD v{ServerVersion}");
+                ShowCloudToast(string.IsNullOrEmpty(note) ? "GÓI TIẾP TẾ TỪ CLOUD" : note.ToUpperInvariant(), detail);
                 return;
             }
             if (evt == "player_updated")
@@ -435,7 +546,7 @@ namespace GundamLobby
                     PlayerProgress.ImportFromCloud(saveObj);
                 ServerVersion = JsonExtractInt(raw, "version", ServerVersion);
                 LastSyncLabel = DateTime.Now.ToString("HH:mm:ss");
-                SetStatus(true, $"ONLINE · CLOUD v{ServerVersion}");
+                SetStatus(true, $"TRỰC TUYẾN · CLOUD v{ServerVersion}");
                 return;
             }
             if (evt == "config_updated")
@@ -457,9 +568,9 @@ namespace GundamLobby
             if (notify)
             {
                 string detail = string.IsNullOrEmpty(banner)
-                    ? $"{LiveEventTitle} (x{CreditRewardMultiplier:0.0} REWARDS)"
-                    : $"{LiveEventTitle}  ·  {banner}";
-                ShowCloudToast("CLOUD LIVE CONFIG UPDATED", detail);
+                    ? $"{VietnameseLocalizer.Translate(LiveEventTitle)} (x{CreditRewardMultiplier:0.0} THƯỞNG)"
+                    : $"{VietnameseLocalizer.Translate(LiveEventTitle)}  ·  {banner}";
+                ShowCloudToast("CẬP NHẬT CẤU HÌNH CLOUD", detail);
             }
         }
 
@@ -469,8 +580,9 @@ namespace GundamLobby
             var dash = FindFirstObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
             if (dash)
             {
-                dash.eventTitle = LiveEventTitle;
-                if (dash.eventTitleLabel) dash.eventTitleLabel.text = LiveEventTitle;
+                string translated = VietnameseLocalizer.Translate(LiveEventTitle);
+                dash.eventTitle = translated;
+                if (dash.eventTitleLabel) dash.eventTitleLabel.text = translated;
             }
         }
 
@@ -497,19 +609,21 @@ namespace GundamLobby
         {
             CacheDockLabel();
             if (!dockStatusLabel) return;
+            var vf = AuthSession.FindVietnameseFont(dockStatusLabel.font);
+            if (vf && dockStatusLabel.font != vf) dockStatusLabel.font = vf;
             if (IsOnline && IsWebSocketLive)
             {
-                dockStatusLabel.text = $"CLOUD LIVE  ·  v{ServerVersion}";
+                dockStatusLabel.text = $"CLOUD TRỰC TUYẾN  ·  v{ServerVersion}";
                 dockStatusLabel.color = new Color(.24f, .90f, .62f, 1f);
             }
             else if (IsOnline)
             {
-                dockStatusLabel.text = $"CLOUD SYNCED  ·  v{ServerVersion}";
+                dockStatusLabel.text = $"ĐỒNG BỘ CLOUD  ·  v{ServerVersion}";
                 dockStatusLabel.color = ProgressionUi.Cyan;
             }
             else
             {
-                dockStatusLabel.text = "LOCAL MODE  ·  OFFLINE";
+                dockStatusLabel.text = "CHẾ ĐỘ MÁY  ·  NGOẠI TUYẾN";
                 dockStatusLabel.color = ProgressionUi.Muted;
             }
         }
@@ -527,7 +641,7 @@ namespace GundamLobby
         {
             if (toastGroup) return;
             var dash = FindFirstObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
-            var font = dash && dash.unitLabel ? dash.unitLabel.font : Resources.FindObjectsOfTypeAll<TMP_FontAsset>()[0];
+            var font = AuthSession.FindVietnameseFont(dash && dash.unitLabel ? dash.unitLabel.font : null);
             if (!font) return;
 
             var canvasGo = new GameObject("Cloud Toast Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));

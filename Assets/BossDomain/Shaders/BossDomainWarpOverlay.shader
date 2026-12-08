@@ -2,6 +2,7 @@ Shader "GundamBoss/DomainWarpOverlay"
 {
     Properties
     {
+        [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _WarpIntensity ("Warp Intensity", Range(0, 1)) = 0
         _FlashIntensity ("Flash Intensity", Range(0, 1)) = 0
         _RipplePhase ("Ripple Phase", Float) = 0

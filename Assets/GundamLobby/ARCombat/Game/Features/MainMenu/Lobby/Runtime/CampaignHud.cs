@@ -29,8 +29,9 @@ namespace GundamLobby
             GameObject rosterCanvas, StoryChapterPlan[] chapters, StoryStage[] stages, Action back, Action openStory,
             Action<int> openChapter, Action<int> selectStage, Action deployStage)
         {
-            this.font=font;
-            this.displayFont=displayFont;
+            var viFont = AuthSession.FindVietnameseFont(font);
+            this.font = viFont ? viFont : font;
+            this.displayFont = viFont ? viFont : displayFont;
             Root=Area("Campaign UI",parent,0,0,1,1);
             input=Root.gameObject.AddComponent<CanvasGroup>();
             curtain=ImageBox("Transition curtain",Root,0,0,1,1,Deep);
@@ -113,7 +114,7 @@ namespace GundamLobby
             for(int i=0;i<radarSweeps.Length;i++)radarSweeps[i].localRotation=Quaternion.Euler(0,0,phase+110f*i);
         }
 
-        public void ShowLoading(string location) => loadText.text = "Loading\n" + location;
+        public void ShowLoading(string location) => loadText.text = "Đang tải\n" + location;
 
         void BuildBattleHeader(RectTransform frame,RectTransform content,Sprite backdrop,Action back)
         {
@@ -128,12 +129,12 @@ namespace GundamLobby
                     .GetComponent<LobbyShape>().geometry=LobbyShape.Geometry.Grid;
             }
 
-            var heading=ChapterHeading("BATTLE",content,.048f,.843f,.436f,.963f,113,new Color(.52f,1,1));
+            var heading=ChapterHeading("CHIẾN ĐẤU",content,.048f,.843f,.436f,.963f,113,new Color(.52f,1,1));
             heading.characterSpacing=4;
-            var subtitle=Label("OP: CAMPAIGN LOG // STAGE-01",content,.05f,.804f,.47f,.853f,27,Cyan);
+            var subtitle=Label("NHẬT KÝ CHIẾN DỊCH // MÀN 01",content,.05f,.804f,.47f,.853f,27,Cyan);
             subtitle.characterSpacing=1.6f;
             ImageBox("Heading accent",content,.035f,.818f,.038f,.954f,new Color(.32f,.94f,.99f,.75f));
-            var backButton=MakeButton("ESC // BACK",content,.838f,.876f,.962f,.939f,back,28,true);
+            var backButton=MakeButton("ESC // QUAY LẠI",content,.838f,.876f,.962f,.939f,back,28,true);
             var backSurface=(LobbyShape)backButton.targetGraphic;
             backSurface.color=new Color(.63f,.89f,.91f,.98f);
             backSurface.gradient=backSurface.gradientVertical=true;
@@ -184,8 +185,8 @@ namespace GundamLobby
                 new Color(.39f,.94f,1,.62f),25);
             Banner("Battlefield thumbnail",storyCard,preview,.054f,.391f,.946f,.947f);
             Panel(Area("Preview edge",storyCard,.054f,.391f,.946f,.947f),Color.clear,Line,0);
-            ChapterHeading("STORY",storyCard,.06f,.205f,.94f,.388f,64,White,TextAlignmentOptions.Center);
-            var description=Label("Explore the story and conquer each outpost",storyCard,.075f,.065f,.925f,.21f,26,White,TextAlignmentOptions.Center);
+            ChapterHeading("CỐT TRUYỆN",storyCard,.06f,.205f,.94f,.388f,64,White,TextAlignmentOptions.Center);
+            var description=Label("Khám phá cốt truyện và chinh phục từng cứ điểm",storyCard,.075f,.065f,.925f,.21f,26,White,TextAlignmentOptions.Center);
             description.fontSizeMin=12;
 
             var rank=Panel(Area("RANK",parent,.614f,.276f,.779f,.691f),new Color(.04f,.055f,.07f,.98f),
@@ -194,11 +195,11 @@ namespace GundamLobby
             DrawLock(rank,.32f,.52f,.68f,.82f,Soft);
             var ribbon=ImageBox("Rank status ribbon",rank,-.025f,.408f,1.025f,.518f,Amber);
             ribbon.rectTransform.localRotation=Quaternion.Euler(0,0,5f);
-            var status=Label("IN DEVELOPMENT",ribbon.transform,.023f,0,.977f,1,19,Deep,TextAlignmentOptions.Center);
+            var status=Label("ĐANG PHÁT TRIỂN",ribbon.transform,.023f,0,.977f,1,19,Deep,TextAlignmentOptions.Center);
             status.fontStyle=FontStyles.Bold;
             status.fontSizeMin=11;
-            ChapterHeading("RANK",rank,.05f,.205f,.95f,.388f,61,new Color(.53f,.59f,.63f),TextAlignmentOptions.Center);
-            Label("Ranked battles",rank,.06f,.075f,.94f,.20f,25,new Color(.58f,.65f,.68f),TextAlignmentOptions.Center);
+            ChapterHeading("XẾP HẠNG",rank,.05f,.205f,.95f,.388f,61,new Color(.53f,.59f,.63f),TextAlignmentOptions.Center);
+            Label("Đấu trường xếp hạng",rank,.06f,.075f,.94f,.20f,25,new Color(.58f,.65f,.68f),TextAlignmentOptions.Center);
             return playable;
         }
 
@@ -220,7 +221,7 @@ namespace GundamLobby
         void Header(RectTransform parent,GameObject rosterCanvas,string heading,Action back)
         {
             var bar=Panel(Area("Campaign header",parent,0,.926f,1,1),new Color(.025f,.045f,.066f),Line,0);
-            MakeButton("ESC // BACK",bar,.015f,.12f,.147f,.88f,back,24,false);
+            MakeButton("ESC // QUAY LẠI",bar,.015f,.12f,.147f,.88f,back,24,false);
             ChapterHeading(heading,bar,.168f,.12f,.675f,.88f,30,White);
             var names=new[]{"CREDITS","CRYSTALS"};
             var symbols=new[]{LobbyHeaderIcon.Symbol.Credits,LobbyHeaderIcon.Symbol.Crystal};
