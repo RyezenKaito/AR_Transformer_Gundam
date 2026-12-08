@@ -25,6 +25,8 @@ namespace GundamGame.Story
         Action pause;
         int selectedSkill=-1;
         bool wasPlayerTurn;
+        TurnBasedBattle.AI.SkillAdviceResult currentAdvice;
+        bool advisorShown;
         Rect lastSafeArea;
         int screenWidth, screenHeight;
         float nextTelemetryRefresh;
@@ -68,11 +70,35 @@ namespace GundamGame.Story
             BuildStageIdentity();
             BuildTelemetry(profile);
             BuildSkills();
+            BuildAdvisor();
             BuildReaction();
             overhead=new StoryEnemyOverhead[battle.Opponents.Length];
             for(int i=0;i<overhead.Length;i++)
                 overhead[i]=new StoryEnemyOverhead(package.transform,battle.Opponents[i],battle.Camera,displayFont);
             battle.Subscribe(ShowReactionResult);
+            TurnBasedBattle.AI.BossSkillAdvisorController.AdviceChanged+=OnAdvisorChanged;
+            SyncAdvisorState();
+        }
+
+        void OnAdvisorChanged(TurnBasedBattle.AI.SkillAdviceResult advice,bool visible)
+        {
+            currentAdvice=advice;
+            advisorShown=visible && advice!=null;
+            RefreshAdvisorUi();
+            if(battle!=null && battle.PlayerTurn)RefreshSkills();
+        }
+
+        void SyncAdvisorState()
+        {
+            var ctrl=TurnBasedBattle.AI.BossSkillAdvisorController.Active;
+            if(!ctrl)return;
+            bool shouldShow=ctrl.ShouldDisplayToHud();
+            if(currentAdvice!=ctrl.LatestAdvice || advisorShown!=shouldShow)
+            {
+                currentAdvice=ctrl.LatestAdvice;
+                advisorShown=shouldShow && currentAdvice!=null;
+                RefreshAdvisorUi();
+            }
         }
 
         public bool TrySelectTargetAtScreenPoint(Vector2 position) => battle!=null && battle.PickTarget(position);
@@ -114,13 +140,20 @@ namespace GundamGame.Story
             bool fieldActive=battle.PlayerTurn;
             targetSurface.SetActive(fieldActive);
             var target=battle.Target;
+            SyncAdvisorState();
+            int livingCount=0;
+            for(int i=0;i<battle.Opponents.Length;i++)
+                if(battle.Opponents[i] && battle.Opponents[i].IsAlive)livingCount++;
+            bool showAiTarget=fieldActive && advisorShown && currentAdvice!=null && livingCount>=2;
             for(int i=0;i<overhead.Length;i++)
                 overhead[i].Refresh(battle.Camera,visible,fieldActive&&target==battle.Opponents[i],
-                    battle.Paused?0:Time.unscaledDeltaTime);
+                    battle.Paused?0:Time.unscaledDeltaTime,
+                    showAiTarget && i==currentAdvice.recommendedTargetIndex);
             if(!visible)return;
 
             UpdateSafeArea();
             skillsPanel.gameObject.SetActive(fieldActive);
+            UpdateAdvisorVisibility(fieldActive);
             defensePanel.gameObject.SetActive(battle.Incoming);
             bool turnChanged=battle.Actor!=timelineActor || fieldActive!=timelinePlayerTurn;
             bool refreshVitals=turnChanged || Time.unscaledTime>=nextTelemetryRefresh;
@@ -164,6 +197,7 @@ namespace GundamGame.Story
 
         void OnDestroy()
         {
+            TurnBasedBattle.AI.BossSkillAdvisorController.AdviceChanged-=OnAdvisorChanged;
             battle?.Unsubscribe(ShowReactionResult);
             if(overhead!=null)
                 foreach(var item in overhead)item?.Release();

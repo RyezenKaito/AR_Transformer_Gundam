@@ -788,6 +788,17 @@ namespace GundamGame.Story
                     GundamGame.BossDomain.BossVisualDecorator.Apply(opponents[0].gameObject, scale, recolorMaterials: false);
                 }
 
+                var skillAdvisor = gameObject.AddComponent<TurnBasedBattle.AI.BossSkillAdvisorController>();
+                skillAdvisor.Bind(
+                    package,
+                    profile,
+                    opponents,
+                    isTutorial ? 1 : (isTraining ? 15 : plan.globalLevel),
+                    !isTutorial && (plan.isBoss || isMap6FinalBoss),
+                    GundamLobby.SortieSession.IsChallenge,
+                    isBossArena,
+                    bossDomain);
+
                 if (isTutorial && opponents.Length > 0)
                 {
                     var coach = root.AddComponent<GundamLobby.BattleTutorialCoach>();

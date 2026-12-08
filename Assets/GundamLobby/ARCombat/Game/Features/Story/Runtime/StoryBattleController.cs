@@ -109,6 +109,16 @@ namespace GundamGame.Story
                 Instantiate(battleHudPrefab, root.transform).Bind(package,profile,stage,TogglePause);
                 var skin=package.player.gameObject.AddComponent<GundamLobby.GundamSkinBinding>();skin.unitId=GundamGame.CombatDemo.PlayerSelectionData.EquippedId;
                 gameObject.AddComponent<TurnBasedBattle.AI.StoryBotAiBridge>().Bind(package,opponents,stage.stageId=="1-2"?1:0,stage.stageId);
+                var skillAdvisor = gameObject.AddComponent<TurnBasedBattle.AI.BossSkillAdvisorController>();
+                skillAdvisor.Bind(
+                    package,
+                    profile,
+                    opponents,
+                    GundamLobby.SortieSession.IsTraining ? 15 : (stage.stageId == "1-2" ? 10 : 5),
+                    false,
+                    GundamLobby.SortieSession.IsChallenge,
+                    false,
+                    null);
                 ActivePackage = package;
                 root.SetActive(true);
                 GundamLobby.PlayerProgress.CommitSortie(PlayerSelectionData.EquippedId);

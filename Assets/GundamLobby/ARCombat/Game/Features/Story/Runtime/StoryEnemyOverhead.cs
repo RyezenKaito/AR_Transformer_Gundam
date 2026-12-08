@@ -10,9 +10,9 @@ namespace GundamGame.Story
     {
         readonly DemoFighter fighter;
         readonly RectTransform head, lockFrame;
-        readonly MechaPlateGraphic bars;
+        readonly MechaPlateGraphic bars, aiTargetBadge;
         readonly Image health, armor;
-        readonly TMP_Text armorLabel;
+        readonly TMP_Text armorLabel, aiTargetLabel;
         readonly HitNumber[] numbers=new HitNumber[6];
         int nextNumber;
 
@@ -25,6 +25,12 @@ namespace GundamGame.Story
             armorLabel=Text(bars.transform,"Enemy Armor label","ARM",font,.065f,.06f,.25f,.49f,15,Cyan,bold:true);
             health=Meter(bars.transform,"Enemy HP",.275f,.60f,.930f,.80f,Red);
             armor=Meter(bars.transform,"Enemy Armor",.275f,.21f,.930f,.38f,Cyan);
+            aiTargetBadge=Plate(head,"AI Recommended Target Badge",.04f,-.50f,.96f,-.06f,Amber,6);
+            aiTargetBadge.top=new Color(.18f,.13f,.03f,.94f);
+            aiTargetBadge.bottom=new Color(.05f,.08f,.12f,.96f);
+            aiTargetLabel=Text(aiTargetBadge.transform,"AI Target Text","[AI NHẮM]",font,.05f,.05f,.95f,.95f,15,Amber,
+                TextAlignmentOptions.Center,true);
+            aiTargetBadge.gameObject.SetActive(false);
             for(int i=0;i<numbers.Length;i++)
             {
                 var label=Text(head,"Floating Damage Text","",font,-.50f,1.06f,1.50f,1.86f,34,White,
@@ -50,7 +56,7 @@ namespace GundamGame.Story
             if(lockFrame)Object.Destroy(lockFrame.gameObject);
         }
 
-        public void Refresh(Camera camera,bool visible,bool selected,float dt)
+        public void Refresh(Camera camera,bool visible,bool selected,float dt,bool aiRecommended=false)
         {
             Vector3 foot=fighter.transform.position;
             Vector3 top=fighter.transform.TransformPoint(Vector3.up*fighter.height*1.01f);
@@ -68,7 +74,19 @@ namespace GundamGame.Story
             float scale=camera.pixelHeight/1080f;
             Place(head,camera,above,scale);
             bars.gameObject.SetActive(fighter.IsAlive);
-            bars.TintEdge(selected?Red:Line);
+            bars.TintEdge(selected?Red:(aiRecommended?Amber:Line));
+            if(aiTargetBadge)
+            {
+                bool showBadge=fighter.IsAlive && aiRecommended;
+                aiTargetBadge.gameObject.SetActive(showBadge);
+                if(showBadge)
+                {
+                    float pulse=.5f+.5f*Mathf.Sin(Time.unscaledTime*6.2f);
+                    Color badgeTint=Color.Lerp(Amber,Cyan,pulse*.45f);
+                    aiTargetBadge.TintEdge(badgeTint);
+                    aiTargetLabel.color=Color.Lerp(Amber,White,pulse*.35f);
+                }
+            }
             Fill(health,fighter.Health/(float)Mathf.Max(1,fighter.maxHealth));
             Fill(armor,fighter.Armor/Mathf.Max(1,fighter.maxArmor));
             armorLabel.color=fighter.ArmorBroken?Red:Cyan;

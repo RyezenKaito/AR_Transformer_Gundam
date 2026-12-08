@@ -107,7 +107,7 @@ namespace GundamGame.Story
             return order!=0?order:first.CompareTo(second);
         }
 
-        void SelectTarget(int index)
+        public void SelectTarget(int index)
         { if(Extreme)Extreme.SelectTarget(index); else if(Unicorn)Unicorn.SelectTarget(index); else Rouge.SelectTarget(index); }
 
         public int EstimateHealthDamage(int slot,DemoFighter target,bool splash=false)

@@ -1,0 +1,98 @@
+{
+  "export": {
+    "file_kb": 424.61,
+    "ort_cpu_ms": 0.3931,
+    "max_parity_errors": {
+      "skill_logits": 1.9073486328125e-06,
+      "q_values": 6.556510925292969e-07,
+      "win_prob": 5.960464477539062e-07,
+      "reason_logits": 4.76837158203125e-06
+    }
+  },
+  "calibration": {
+    "calibratedTemperature": 1.15,
+    "eceBefore": 0.1698,
+    "eceAfter": 0.0719
+  },
+  "benchmark_400_battles": {
+    "Random": {
+      "win_rate": 0.24,
+      "avg_turns": 19.25,
+      "avg_hp_left": 0.2058,
+      "by_gundam": {
+        "Unicorn": 0.1418,
+        "StrikeRouge": 0.3233,
+        "Extreme": 0.2556
+      },
+      "by_tier": {
+        "0": 0.6863,
+        "1": 0.05,
+        "2": 0.1313,
+        "3": 0.0808
+      }
+    },
+    "Greedy Max-DMG": {
+      "win_rate": 0.52,
+      "avg_turns": 18.15,
+      "avg_hp_left": 0.3911,
+      "by_gundam": {
+        "Unicorn": 0.3433,
+        "StrikeRouge": 0.6316,
+        "Extreme": 0.5865
+      },
+      "by_tier": {
+        "0": 0.8137,
+        "1": 0.45,
+        "2": 0.3939,
+        "3": 0.4141
+      }
+    },
+    "Rule-Based Heuristic": {
+      "win_rate": 0.4675,
+      "avg_turns": 19.04,
+      "avg_hp_left": 0.3947,
+      "by_gundam": {
+        "Unicorn": 0.3955,
+        "StrikeRouge": 0.5338,
+        "Extreme": 0.4737
+      },
+      "by_tier": {
+        "0": 0.9412,
+        "1": 0.29,
+        "2": 0.3737,
+        "3": 0.2525
+      }
+    },
+    "Deep PPO+GRU (ONNX)": {
+      "win_rate": 0.725,
+      "avg_turns": 18.77,
+      "avg_hp_left": 0.4201,
+      "by_gundam": {
+        "Unicorn": 0.4925,
+        "StrikeRouge": 0.8195,
+        "Extreme": 0.8647
+      },
+      "by_tier": {
+        "0": 0.9608,
+        "1": 0.72,
+        "2": 0.6768,
+        "3": 0.5354
+      }
+    },
+    "armor_skill_distribution": {
+      "Armored": [
+        0.3324239530759787,
+        0.31005319874505527,
+        0.2560360114581912,
+        0.1014868367207748
+      ],
+      "Broken": [
+        0.7681159420289855,
+        0.08695652173913043,
+        0.10144927536231885,
+        0.043478260869565216
+      ]
+    },
+    "xai_consistency_rate": 1.0
+  }
+}

@@ -19,6 +19,93 @@ namespace GundamLobby
         const string PrefCommander = "Gundam.Auth.CommanderName";
         const string PrefOffline = "Gundam.Auth.IsOffline";
         const string PrefRemember = "Gundam.Auth.Remember";
+        const string PrefServerIndex = "Gundam.Auth.ServerIndex";
+        const string PrefRecentUsers = "Gundam.Auth.RecentUsers";
+
+        public readonly struct ServerEntry
+        {
+            public readonly string Code;
+            public readonly string Label;
+            public readonly bool ForceOffline;
+            public ServerEntry(string code, string label, bool forceOffline)
+            {
+                Code = code;
+                Label = label;
+                ForceOffline = forceOffline;
+            }
+        }
+
+        public static readonly ServerEntry[] Servers =
+        {
+            new ServerEntry("S1", "S1 - Vành Đai Quỹ Đạo (OPEN)", false),
+            new ServerEntry("S2", "S2 - Đại Lộ Thành Phố (MỚI)", false),
+            new ServerEntry("S3", "S3 - Căn Cứ Cục Bộ (OFFLINE)", true)
+        };
+
+        public static int SelectedServerIndex
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt(PrefServerIndex, 0), 0, Servers.Length - 1);
+            set
+            {
+                PlayerPrefs.SetInt(PrefServerIndex, Mathf.Clamp(value, 0, Servers.Length - 1));
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool IsSelectedServerOffline => Servers[SelectedServerIndex].ForceOffline;
+
+        public static bool CanResumeRememberedUser(string username)
+        {
+            if (!HasRememberedSession || string.IsNullOrWhiteSpace(username)) return false;
+            return string.Equals(username.Trim(), RememberedUsername, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static List<string> GetSavedUsernames()
+        {
+            var result = new List<string>();
+            void TryAdd(string name)
+            {
+                string clean = (name ?? "").Trim();
+                if (string.IsNullOrEmpty(clean) || string.Equals(clean, "Guest", StringComparison.OrdinalIgnoreCase)) return;
+                if (!result.Exists(x => string.Equals(x, clean, StringComparison.OrdinalIgnoreCase)))
+                    result.Add(clean);
+            }
+
+            TryAdd(RememberedUsername);
+            string raw = PlayerPrefs.GetString(PrefRecentUsers, "");
+            if (!string.IsNullOrEmpty(raw))
+            {
+                var parts = raw.Split('|');
+                for (int i = 0; i < parts.Length; i++) TryAdd(parts[i]);
+            }
+
+            var vault = LoadVault();
+            if (vault != null && vault.accounts != null)
+            {
+                for (int i = vault.accounts.Count - 1; i >= 0; i--)
+                    TryAdd(vault.accounts[i].username);
+            }
+            return result;
+        }
+
+        static void RecordRecentUsername(string username)
+        {
+            string clean = (username ?? "").Trim();
+            if (string.IsNullOrEmpty(clean) || string.Equals(clean, "Guest", StringComparison.OrdinalIgnoreCase)) return;
+            var list = new List<string> { clean };
+            string raw = PlayerPrefs.GetString(PrefRecentUsers, "");
+            if (!string.IsNullOrEmpty(raw))
+            {
+                var parts = raw.Split('|');
+                for (int i = 0; i < parts.Length && list.Count < 6; i++)
+                {
+                    string p = (parts[i] ?? "").Trim();
+                    if (!string.IsNullOrEmpty(p) && !list.Exists(x => string.Equals(x, p, StringComparison.OrdinalIgnoreCase)))
+                        list.Add(p);
+                }
+            }
+            PlayerPrefs.SetString(PrefRecentUsers, string.Join("|", list));
+        }
 
         static readonly Regex UsernameRegex = new Regex("^[a-zA-Z0-9_.]{3,24}$", RegexOptions.Compiled);
 
@@ -214,6 +301,7 @@ namespace GundamLobby
             if (!CloudSyncClient.IsSecondaryInstance)
             {
                 PlayerPrefs.SetString(PrefUsername, cleanUser);
+                if (!isGuest) RecordRecentUsername(cleanUser);
                 PlayerPrefs.SetInt(PrefRemember, rememberMe ? 1 : 0);
                 if (rememberMe && !isGuest && !string.IsNullOrEmpty(AuthToken))
                 {

@@ -14,8 +14,10 @@ namespace GundamGame.Story
         readonly MechaPlateGraphic[] burstCells=new MechaPlateGraphic[CharacterCombatProfile.MaximumBurst];
         readonly Color[] skillColors={Cyan,new(.57f,.76f,1),new(.77f,.54f,1),Amber};
         RectTransform skillsPanel;
-        MechaPlateGraphic burstFrame;
+        MechaPlateGraphic burstFrame, advisorStrip, advisorShowPill;
+        Image advisorAccentBar;
         TMP_Text turnLabel, healthText, armorText, burstText, burstReadyText, fullLabel, previewText, inputHint;
+        TMP_Text advisorHeaderText, advisorReasonText, advisorWinText;
         Image healthFill, armorFill;
         StoryHudGraphic fullBurstHalo;
         float glow;
@@ -111,7 +113,13 @@ namespace GundamGame.Story
                 var name=Text(plate.transform,"Skill name",battle.SkillName(i).ToUpperInvariant(),displayFont,
                     .067f,.12f,.946f,.345f,26,White,bold:true);
                 Text(plate.transform,"Skill description",battle.SkillScope(i),displayFont,.068f,.033f,.938f,.146f,16,Muted,bold:true);
-                skills[i]=new SkillCard(plate,artwork,name);
+                var aiBadge=Plate(plate.transform,"AI Skill Badge",.035f,.735f,.758f,.928f,Amber,6);
+                aiBadge.top=new Color(.20f,.14f,.03f,.95f);
+                aiBadge.bottom=new Color(.05f,.08f,.13f,.97f);
+                var aiBadgeText=Text(aiBadge.transform,"AI Badge Label","AI GỢI Ý",displayFont,
+                    .06f,.04f,.94f,.96f,16,Amber,TextAlignmentOptions.Center,true);
+                aiBadge.gameObject.SetActive(false);
+                skills[i]=new SkillCard(plate,artwork,name,aiBadge,aiBadgeText);
             }
 
             var ultimateArea=Area(skillsPanel,"Full Burst Slot",.820f,0,1,.942f);
@@ -129,7 +137,96 @@ namespace GundamGame.Story
                 TextAlignmentOptions.Center,true);
             fullLabel=Text(ultimateArea,"Ultimate Status","",displayFont,-.038f,-.02f,1.038f,.102f,19,Amber,
                 TextAlignmentOptions.Center,true);
-            skills[3]=new SkillCard(full,fullPicture,fullTitle);
+            var ultAiBadge=Plate(ultimateArea,"AI Ultimate Badge",-.02f,.93f,1.02f,1.09f,Amber,6);
+            ultAiBadge.top=new Color(.22f,.14f,.03f,.95f);
+            ultAiBadge.bottom=new Color(.06f,.08f,.13f,.97f);
+            var ultAiBadgeText=Text(ultAiBadge.transform,"AI Ult Badge Label","AI MẠNH",displayFont,
+                .05f,.04f,.95f,.96f,16,Amber,TextAlignmentOptions.Center,true);
+            ultAiBadge.gameObject.SetActive(false);
+            skills[3]=new SkillCard(full,fullPicture,fullTitle,ultAiBadge,ultAiBadgeText);
+        }
+
+        void BuildAdvisor()
+        {
+            advisorStrip=Plate(safeRoot,"Deep Skill Advisor Strip",.426f,.312f,.982f,.394f,Cyan,12);
+            advisorStrip.top=new Color(.045f,.102f,.155f,.94f);
+            advisorStrip.bottom=new Color(.016f,.034f,.058f,.96f);
+            Button(advisorStrip,ApplyAdvisorSelection);
+            advisorAccentBar=Image(advisorStrip.transform,"Advisor Accent",.006f,.12f,.013f,.88f,Amber);
+            advisorHeaderText=Text(advisorStrip.transform,"Advisor Header","",displayFont,
+                .022f,.50f,.705f,.95f,22,White,bold:true);
+            advisorWinText=Text(advisorStrip.transform,"Advisor WinProb","",displayFont,
+                .708f,.50f,.842f,.95f,20,Green,TextAlignmentOptions.MidlineRight,true);
+            advisorReasonText=Text(advisorStrip.transform,"Advisor Reason","",bodyFont,
+                .022f,.07f,.842f,.49f,18,Muted);
+
+            var hideBtn=Plate(advisorStrip.transform,"Advisor Hide Button",.854f,.18f,.986f,.82f,Line,8);
+            hideBtn.top=new Color(.09f,.16f,.22f,.94f);
+            hideBtn.bottom=new Color(.03f,.06f,.10f,.96f);
+            Button(hideBtn,()=>TurnBasedBattle.AI.BossSkillAdvisorController.Active?.ToggleAdvisorVisible());
+            Text(hideBtn.transform,"Advisor Hide Text","[H] ẨN AI",displayFont,
+                .05f,.05f,.95f,.95f,17,Cyan,TextAlignmentOptions.Center,true);
+            advisorStrip.gameObject.SetActive(false);
+
+            advisorShowPill=Plate(safeRoot,"Advisor Toggle Pill",.842f,.312f,.982f,.354f,Line,8);
+            advisorShowPill.top=new Color(.05f,.11f,.16f,.88f);
+            advisorShowPill.bottom=new Color(.02f,.04f,.07f,.92f);
+            Button(advisorShowPill,()=>TurnBasedBattle.AI.BossSkillAdvisorController.Active?.ToggleAdvisorVisible());
+            Text(advisorShowPill.transform,"Advisor Show Text","[H] BẬT AI GỢI Ý",displayFont,
+                .06f,.05f,.94f,.95f,17,Cyan,TextAlignmentOptions.Center,true);
+            advisorShowPill.gameObject.SetActive(false);
+        }
+
+        void ApplyAdvisorSelection()
+        {
+            if(!battle.PlayerTurn || currentAdvice==null)return;
+            int tIdx=currentAdvice.recommendedTargetIndex;
+            if(tIdx>=0 && tIdx<battle.Opponents.Length && battle.Opponents[tIdx] && battle.Opponents[tIdx].IsAlive)
+                battle.SelectTarget(tIdx);
+            int sIdx=currentAdvice.recommendedSkillIndex;
+            if(sIdx>=0 && sIdx<skills.Length)
+                SelectSkill(sIdx,false);
+        }
+
+        void UpdateAdvisorVisibility(bool fieldActive)
+        {
+            bool hasCtrl=TurnBasedBattle.AI.BossSkillAdvisorController.Active!=null;
+            bool showStrip=fieldActive && advisorShown && currentAdvice!=null;
+            if(advisorStrip)advisorStrip.gameObject.SetActive(showStrip);
+            if(advisorShowPill)advisorShowPill.gameObject.SetActive(fieldActive && hasCtrl && !showStrip);
+        }
+
+        void RefreshAdvisorUi()
+        {
+            if(!advisorStrip || currentAdvice==null)return;
+            int sIdx=Mathf.Clamp(currentAdvice.recommendedSkillIndex,0,3);
+            int pct=Mathf.RoundToInt(Mathf.Clamp01(currentAdvice.skillProbabilities[sIdx])*100f);
+            int winPct=Mathf.RoundToInt(Mathf.Clamp01(currentAdvice.winProbability)*100f);
+            string tag=currentAdvice.usedOnnxModel?"DEEP AI · ONNX":"AI CHIẾN THUẬT";
+            string skillTitle=battle.SkillName(sIdx).ToUpperInvariant();
+            advisorHeaderText.text=$"[{tag}] KHUYÊN DÙNG: {skillTitle} [{sIdx+1}] ({pct}%)";
+            advisorWinText.text=$"THẮNG: {winPct}%";
+            advisorWinText.color=winPct>=60?Green:(winPct>=40?Amber:Red);
+
+            string reason=string.IsNullOrEmpty(currentAdvice.reasonHeadline)?currentAdvice.reasonDetail:currentAdvice.reasonHeadline;
+            if(currentAdvice.isCloseDecision && currentAdvice.secondSkillIndex>=0 && currentAdvice.secondSkillIndex<4)
+            {
+                int s2=currentAdvice.secondSkillIndex;
+                int pct2=Mathf.RoundToInt(Mathf.Clamp01(currentAdvice.skillProbabilities[s2])*100f);
+                reason+=$"  |  Cân nhắc: {battle.SkillName(s2)} [{s2+1}] ({pct2}%)";
+            }
+            else if(currentAdvice.recommendedTargetIndex>=0 && currentAdvice.recommendedTargetIndex<battle.Opponents.Length)
+            {
+                int living=0;
+                for(int i=0;i<battle.Opponents.Length;i++)
+                    if(battle.Opponents[i] && battle.Opponents[i].IsAlive)living++;
+                if(living>=2 && battle.Opponents[currentAdvice.recommendedTargetIndex])
+                    reason+=$"  |  Mục tiêu: {battle.Opponents[currentAdvice.recommendedTargetIndex].displayName}";
+            }
+            advisorReasonText.text=reason;
+            Color accent=currentAdvice.isCloseDecision?Cyan:Amber;
+            advisorAccentBar.color=accent;
+            advisorStrip.TintEdge(accent);
         }
 
         Sprite GetSkillIcon(int slot)
@@ -200,22 +297,47 @@ namespace GundamGame.Story
             burstFrame.TintEdge(full?Color.Lerp(Amber,White,glow*.62f):Line);
             burstReadyText.gameObject.SetActive(full);
             fullBurstHalo.SetEdge(full?new Color(Amber.r,Amber.g,Amber.b,.28f+.56f*glow):Color.clear);
+
+            if(battle.PlayerTurn && advisorShown && currentAdvice!=null)
+            {
+                int rec=currentAdvice.recommendedSkillIndex;
+                if(rec>=0 && rec<skills.Length && battle.Burst>=battle.Cost(rec))
+                {
+                    Color pulse=Color.Lerp(Amber,Cyan,glow*.55f);
+                    if(skills[rec].Surface is MechaPlateGraphic p)p.TintEdge(pulse);
+                    else if(skills[rec].Surface is StoryHudGraphic h)h.SetEdge(pulse);
+                    if(skills[rec].AiBadge)skills[rec].AiBadge.TintEdge(pulse);
+                }
+                if(advisorStrip)advisorStrip.TintEdge(Color.Lerp(currentAdvice.isCloseDecision?Cyan:Amber,White,glow*.25f));
+            }
         }
 
         void RefreshSkills()
         {
+            int aiRec=(advisorShown && currentAdvice!=null)?currentAdvice.recommendedSkillIndex:-1;
             for(int i=0;i<skills.Length;i++)
             {
                 var skill=skills[i];
                 bool enough=battle.Burst>=battle.Cost(i);
+                bool isAiRec=i==aiRec && enough;
                 float opacity=enough?1:.47f;
                 skill.Art.color=new Color(1,1,1,opacity);
                 skill.Name.color=enough?White:Muted;
-                Color edge=i==selectedSkill||i==3&&enough?skillColors[i]:Line;
+                Color edge=i==selectedSkill?skillColors[i]:(isAiRec?Amber:(i==3&&enough?skillColors[i]:Line));
                 if(skill.Surface is MechaPlateGraphic plate)plate.TintEdge(edge);
                 else if(skill.Surface is StoryHudGraphic hex)
                 {
                     hex.SetEdge(edge);hex.color=enough?new Color(.27f,.15f,.045f):Ink;
+                }
+                if(skill.AiBadge)
+                {
+                    skill.AiBadge.gameObject.SetActive(isAiRec);
+                    if(isAiRec && currentAdvice!=null)
+                    {
+                        int pct=Mathf.RoundToInt(Mathf.Clamp01(currentAdvice.skillProbabilities[i])*100f);
+                        skill.AiBadgeText.text=currentAdvice.isCloseDecision?$"AI GỢI Ý · {pct}%":$"AI MẠNH · {pct}%";
+                        skill.AiBadgeText.color=currentAdvice.isCloseDecision?Cyan:Amber;
+                    }
                 }
             }
             bool full=battle.Burst>=battle.Cost(3);
@@ -276,8 +398,10 @@ namespace GundamGame.Story
             public readonly Graphic Surface;
             public readonly Image Art;
             public readonly TMP_Text Name;
-            public SkillCard(Graphic surface,Image art,TMP_Text name)
-            { Surface=surface;Art=art;Name=name; }
+            public readonly MechaPlateGraphic AiBadge;
+            public readonly TMP_Text AiBadgeText;
+            public SkillCard(Graphic surface,Image art,TMP_Text name,MechaPlateGraphic aiBadge,TMP_Text aiBadgeText)
+            { Surface=surface;Art=art;Name=name;AiBadge=aiBadge;AiBadgeText=aiBadgeText; }
         }
     }
 }
