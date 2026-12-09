@@ -259,11 +259,15 @@ namespace GundamGame.Story
             fighter.ResetFighter();
             GundamLobby.GundamSkinBinding.EnsureUrpMaterials(fighter.gameObject);
 
-            // Attach authentic idle hover + real 4-slot skill animations so remote Gundams animate like local Gundams!
+            // Attach authentic idle hover + 100% authentic local VFX & 4-slot skill animations on remote Gundams!
             var idleMotion = fighter.gameObject.AddComponent<MechaIdleMotion>();
             idleMotion.unitId = cleanId;
             idleMotion.fighter = fighter;
             idleMotion.visualTarget = fighter.visual ? fighter.visual : fighter.transform;
+            var ufx = fighter.gameObject.AddComponent<GundamGame.Unicorn.UnicornCombatEffects>();
+            ufx.Initialize(idleMotion.visualTarget.gameObject);
+            idleMotion.unicornFx = ufx;
+
             if (pkg && pkg.unicorn && pkg.unicorn.clips != null)
             {
                 var clips = pkg.unicorn.clips;
@@ -291,7 +295,16 @@ namespace GundamGame.Story
             }
             else
             {
-                // Extreme already plays LobbyPreviewAnimation on its model; wire all 4 skill clips + gentle hover float!
+                // Extreme: attach real ExtremeSkillEffects + real hand bones + all 4 skill clips & durations!
+                var efx = fighter.gameObject.AddComponent<ExtremeSkillEffects>();
+                efx.Initialize();
+                idleMotion.extremeFx = efx;
+                var smr = idleMotion.visualTarget.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if (smr && smr.bones != null && smr.bones.Length > 38)
+                {
+                    idleMotion.leftHand = smr.bones[16];
+                    idleMotion.rightHand = smr.bones[38];
+                }
                 var previewAnim = fighter.GetComponentInChildren<GundamLobby.LobbyPreviewAnimation>(true);
                 if (previewAnim)
                 {
@@ -302,7 +315,10 @@ namespace GundamGame.Story
                 if (prof && prof.skills != null)
                 {
                     for (int s = 0; s < 4 && s < prof.skills.Length; s++)
+                    {
                         idleMotion.skillClips[s] = prof.skills[s].animation;
+                        idleMotion.skillDurations[s] = prof.skills[s].duration;
+                    }
                 }
                 idleMotion.hoverAmplitude = 0.11f;
                 idleMotion.swayDegrees = 1.8f;

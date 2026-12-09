@@ -694,15 +694,16 @@ namespace GundamLobby
             string unitId = !string.IsNullOrEmpty(act.actorUnitId) ? act.actorUnitId : (motion ? motion.unitId : "Unicorn");
             bool isRouge = string.Equals(unitId, "StrikeRouge", StringComparison.OrdinalIgnoreCase);
             bool isSelfBuff = act.skillSlot == 1 && !isRouge;
-            bool isMelee = act.skillSlot == 1 && isRouge;
 
-            float animDur = motion
-                ? motion.PlaySkillAnimation(act.skillSlot, isSelfBuff ? null : (target ? target.transform : null), isMelee)
-                : 1.0f;
+            DemoFighter[] allTargets = isPvp
+                ? (playerFighter ? new[] { playerFighter } : Array.Empty<DemoFighter>())
+                : opponents;
+
+            if (motion)
+                motion.PlayAuthenticSkill(act.skillSlot, isSelfBuff ? null : target, allTargets);
 
             string label = $"{(string.IsNullOrEmpty(act.actorName) ? "PILOT" : act.actorName.ToUpperInvariant())}  ·  {(string.IsNullOrEmpty(act.skillName) ? "SKILL" : act.skillName.ToUpperInvariant())}";
             ShowClashBanner(label, isPvp && !isSelfBuff);
-            StartCoroutine(PlayRemoteSkillVfx(attacker, target, unitId, act.skillSlot, isPvp, animDur));
         }
 
         IEnumerator PlayRemoteAttackVisual(DemoFighter attacker, DemoFighter target, string actorName, string skillName, int damage, bool hostile, int skillSlot = -1, string actorUnitId = "")
@@ -713,292 +714,17 @@ namespace GundamLobby
             var motion = attacker.GetComponent<MechaIdleMotion>();
             if (motion && motion.IsPlayingSkill)
             {
-                // Real skill animation & per-skill VFX are already playing from /battle/action — only spawn a crisp hit-impact ring!
-                Color hitCol = hostile ? new Color(1f, .32f, .38f, 1f) : new Color(.25f, .92f, 1f, 1f);
-                StartCoroutine(SpawnPulseRing(target.AimPoint, hitCol, 0.25f, 1.35f, 0.34f));
+                // 100% authentic local skill animation + authentic VFX are already playing from /battle/action!
                 yield break;
             }
 
-            // Fallback if hit arrived without an earlier /battle/action event: play real animation clip + per-skill VFX!
-            string unitId = !string.IsNullOrEmpty(actorUnitId) ? actorUnitId : (motion ? motion.unitId : "Unicorn");
+            // Fallback if hit arrived before /battle/action: trigger the exact same authentic local skill presentation!
             int resolvedSlot = skillSlot >= 0 ? skillSlot : (damage >= 240 ? 3 : (damage >= 140 ? 2 : 0));
-            bool isRouge = string.Equals(unitId, "StrikeRouge", StringComparison.OrdinalIgnoreCase);
-            bool isMelee = resolvedSlot == 1 && isRouge;
-            float dur = motion ? motion.PlaySkillAnimation(resolvedSlot, target.transform, isMelee) : 0.95f;
-            yield return StartCoroutine(PlayRemoteSkillVfx(attacker, target, unitId, resolvedSlot, hostile, dur));
-        }
-
-        IEnumerator PlayRemoteSkillVfx(DemoFighter attacker, DemoFighter target, string unitId, int skillSlot, bool hostile, float animDuration)
-        {
-            if (!attacker) yield break;
-            bool isRouge = string.Equals(unitId, "StrikeRouge", StringComparison.OrdinalIgnoreCase);
-            bool isExtreme = string.Equals(unitId, "Extreme", StringComparison.OrdinalIgnoreCase);
-            bool isSelfBuff = skillSlot == 1 && !isRouge;
-
-            Color primary = isExtreme
-                ? new Color(.56f, .36f, 1f, 1f)
-                : isRouge
-                    ? new Color(1f, .42f, .66f, 1f)
-                    : (hostile ? new Color(1f, .28f, .42f, 1f) : new Color(.22f, .92f, 1f, 1f));
-            Color accent = isExtreme
-                ? new Color(.14f, .94f, 1f, 1f)
-                : isRouge
-                    ? new Color(1f, .78f, .28f, 1f)
-                    : new Color(1f, .24f, .44f, 1f);
-
-            if (isSelfBuff)
-            {
-                // Unicorn Psycho-Frame Awakening (crimson NT-D rising streaks + ground rings) / Extreme Resonance Guard (cyan-violet)
-                Color aura = isExtreme ? new Color(.18f, .94f, 1f, 1f) : new Color(1f, .18f, .34f, 1f);
-                Vector3 groundPos = attacker.transform.position + Vector3.up * 0.08f;
-                for (int r = 0; r < 3; r++)
-                {
-                    StartCoroutine(SpawnPulseRing(groundPos + Vector3.up * (r * 0.25f), aura, 0.55f, 1.95f, 0.72f));
-                    for (int s = 0; s < 5; s++)
-                    {
-                        float ang = ((r * 5 + s) / 15f) * Mathf.PI * 2f + UnityEngine.Random.Range(-0.2f, 0.2f);
-                        float rad = UnityEngine.Random.Range(0.45f, 1.15f);
-                        Vector3 foot = attacker.transform.position + new Vector3(Mathf.Cos(ang) * rad, 0.08f, Mathf.Sin(ang) * rad);
-                        StartCoroutine(SpawnRisingAuraStreak(foot, aura, UnityEngine.Random.Range(1.6f, 2.5f), 0.55f));
-                    }
-                    yield return new WaitForSecondsRealtime(0.22f);
-                }
-                yield break;
-            }
-
-            if (!target) yield break;
-
-            if (skillSlot == 0)
-            {
-                // Slot 0: Rapid Twin Vulcan / V-Fin Pulse / EXA Pulse (4 fast twin pulse bolts)
-                yield return new WaitForSecondsRealtime(Mathf.Min(0.18f, animDuration * 0.2f));
-                for (int i = 0; i < 4; i++)
-                {
-                    if (!attacker || !target) yield break;
-                    Vector3 side = attacker.transform.right * (i % 2 == 0 ? 0.22f : -0.22f);
-                    StartCoroutine(SpawnEnergyBeam(attacker.MuzzlePoint + side, target.AimPoint + side * 0.5f, i % 2 == 0 ? primary : accent, 0.08f, 0.14f, 0.16f));
-                    yield return new WaitForSecondsRealtime(0.10f);
-                }
-            }
-            else if (skillSlot == 1 && isRouge)
-            {
-                // Slot 1 Strike Rouge: Anti-Ship Grand Slam Melee Saber Slash!
-                yield return new WaitForSecondsRealtime(Mathf.Min(0.32f, animDuration * 0.35f));
-                if (!attacker || !target) yield break;
-                StartCoroutine(SpawnSaberArc(target.AimPoint, attacker.transform.right, new Color(1f, .34f, .62f, 1f), 0.38f));
-                StartCoroutine(SpawnPulseRing(target.AimPoint, new Color(.25f, .92f, 1f, 1f), 0.3f, 1.8f, 0.40f));
-                yield return new WaitForSecondsRealtime(0.22f);
-                if (target) StartCoroutine(SpawnSaberArc(target.AimPoint + Vector3.up * 0.18f, -attacker.transform.right, new Color(.35f, .95f, 1f, 1f), 0.34f));
-            }
-            else if (skillSlot == 2)
-            {
-                if (isRouge)
-                {
-                    // Slot 2 Strike Rouge: Ootori 5-Missile Homing Volley!
-                    yield return new WaitForSecondsRealtime(Mathf.Min(0.24f, animDuration * 0.25f));
-                    for (int m = 0; m < 5; m++)
-                    {
-                        if (!attacker || !target) yield break;
-                        float spread = (m - 2) * 0.55f;
-                        StartCoroutine(SpawnMissileArc(attacker.MuzzlePoint + attacker.transform.right * (spread * 0.4f), target.AimPoint, spread, new Color(1f, .72f, .24f, 1f), 0.44f));
-                        yield return new WaitForSecondsRealtime(0.07f);
-                    }
-                }
-                else
-                {
-                    // Slot 2 Unicorn Beam Magnum / Extreme Prism Crossfire: Heavy charged mega beam + impact shockwave
-                    StartCoroutine(SpawnPulseRing(attacker.MuzzlePoint, accent, 0.15f, 0.95f, 0.28f));
-                    yield return new WaitForSecondsRealtime(Mathf.Min(0.28f, animDuration * 0.30f));
-                    if (!attacker || !target) yield break;
-                    StartCoroutine(SpawnEnergyBeam(attacker.MuzzlePoint, target.AimPoint, accent, 0.34f, 0.48f, 0.42f));
-                    if (isExtreme)
-                    {
-                        StartCoroutine(SpawnEnergyBeam(attacker.MuzzlePoint + attacker.transform.right * 0.45f, target.AimPoint, primary, 0.18f, 0.26f, 0.40f));
-                        StartCoroutine(SpawnEnergyBeam(attacker.MuzzlePoint - attacker.transform.right * 0.45f, target.AimPoint, primary, 0.18f, 0.26f, 0.40f));
-                    }
-                    StartCoroutine(SpawnPulseRing(target.AimPoint, accent, 0.35f, 2.25f, 0.45f));
-                }
-            }
-            else
-            {
-                // Slot 3 Ultimate: Full Burst / EXA Full Burst — dramatic charge aura + multi-beam barrage!
-                Vector3 casterPos = attacker.transform.position + Vector3.up * 1.0f;
-                StartCoroutine(SpawnPulseRing(casterPos, accent, 0.4f, 2.4f, 0.42f));
-                yield return new WaitForSecondsRealtime(Mathf.Min(0.32f, animDuration * 0.28f));
-                for (int b = 0; b < 5; b++)
-                {
-                    if (!attacker || !target) yield break;
-                    Vector3 offset = attacker.transform.right * ((b - 2) * 0.35f) + Vector3.up * (b % 2 == 0 ? 0.25f : -0.15f);
-                    Color c = b % 2 == 0 ? accent : primary;
-                    StartCoroutine(SpawnEnergyBeam(attacker.MuzzlePoint + offset, target.AimPoint + offset * 0.35f, c, 0.20f, 0.32f, 0.36f));
-                    if (b == 2 || b == 4)
-                        StartCoroutine(SpawnPulseRing(target.AimPoint, c, 0.4f, 2.6f, 0.45f));
-                    yield return new WaitForSecondsRealtime(0.11f);
-                }
-            }
-        }
-
-        IEnumerator SpawnRisingAuraStreak(Vector3 basePos, Color color, float riseHeight, float duration)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            var go = new GameObject("Online Aura Streak");
-            var lr = go.AddComponent<LineRenderer>();
-            lr.positionCount = 2;
-            lr.useWorldSpace = true;
-            var mat = new Material(shader);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
-            lr.material = mat;
-            lr.startColor = color;
-            lr.endColor = Color.white;
-
-            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
-            {
-                float p = t / Mathf.Max(0.01f, duration);
-                float bottomY = Mathf.Lerp(0f, riseHeight * 0.55f, p);
-                float topY = Mathf.Lerp(0.45f, riseHeight, p);
-                float w = Mathf.Sin(p * Mathf.PI) * 0.11f;
-                lr.startWidth = Mathf.Max(0.01f, w * 0.35f);
-                lr.endWidth = Mathf.Max(0.01f, w);
-                lr.SetPosition(0, basePos + Vector3.up * bottomY);
-                lr.SetPosition(1, basePos + Vector3.up * topY);
-                yield return null;
-            }
-            Destroy(go);
-            Destroy(mat);
-        }
-
-        IEnumerator SpawnEnergyBeam(Vector3 start, Vector3 end, Color color, float startWidth, float endWidth, float duration)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            var go = new GameObject("Online Skill Beam");
-            var lr = go.AddComponent<LineRenderer>();
-            lr.positionCount = 2;
-            lr.useWorldSpace = true;
-            var mat = new Material(shader);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
-            lr.material = mat;
-            lr.startColor = Color.white;
-            lr.endColor = color;
-            lr.SetPosition(0, start);
-            lr.SetPosition(1, end);
-
-            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
-            {
-                float p = t / Mathf.Max(0.01f, duration);
-                float fade = 1f - p;
-                lr.startWidth = Mathf.Max(0.01f, startWidth * fade);
-                lr.endWidth = Mathf.Max(0.01f, endWidth * fade);
-                yield return null;
-            }
-            Destroy(go);
-            Destroy(mat);
-        }
-
-        IEnumerator SpawnPulseRing(Vector3 center, Color color, float startRadius, float endRadius, float duration)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            var go = new GameObject("Online Skill Ring");
-            var lr = go.AddComponent<LineRenderer>();
-            const int segs = 28;
-            lr.positionCount = segs + 1;
-            lr.useWorldSpace = true;
-            lr.loop = true;
-            var mat = new Material(shader);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
-            lr.material = mat;
-            lr.startColor = color;
-            lr.endColor = Color.white;
-
-            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
-            {
-                float p = t / Mathf.Max(0.01f, duration);
-                float r = Mathf.Lerp(startRadius, endRadius, p);
-                float w = Mathf.Lerp(0.14f, 0.01f, p);
-                lr.startWidth = w;
-                lr.endWidth = w;
-                for (int i = 0; i <= segs; i++)
-                {
-                    float a = (i / (float)segs) * Mathf.PI * 2f;
-                    lr.SetPosition(i, center + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(p * Mathf.PI) * 0.12f, Mathf.Sin(a) * r));
-                }
-                yield return null;
-            }
-            Destroy(go);
-            Destroy(mat);
-        }
-
-        IEnumerator SpawnSaberArc(Vector3 center, Vector3 sweepAxis, Color color, float duration)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            var go = new GameObject("Online Saber Slash");
-            var lr = go.AddComponent<LineRenderer>();
-            const int pts = 16;
-            lr.positionCount = pts;
-            lr.useWorldSpace = true;
-            var mat = new Material(shader);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
-            lr.material = mat;
-            lr.startColor = Color.white;
-            lr.endColor = color;
-
-            Vector3 right = sweepAxis.sqrMagnitude > 0.01f ? sweepAxis.normalized : Vector3.right;
-            Vector3 up = Vector3.up;
-            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
-            {
-                float p = t / Mathf.Max(0.01f, duration);
-                float w = Mathf.Sin(p * Mathf.PI) * 0.28f;
-                lr.startWidth = Mathf.Max(0.01f, w * 0.3f);
-                lr.endWidth = Mathf.Max(0.01f, w);
-                for (int i = 0; i < pts; i++)
-                {
-                    float u = (i / (float)(pts - 1)) * Mathf.Lerp(0.25f, 1f, p);
-                    float ang = Mathf.Lerp(-1.2f, 1.2f, u);
-                    Vector3 pos = center + (right * Mathf.Sin(ang) + up * Mathf.Cos(ang) * 0.65f) * 1.45f;
-                    lr.SetPosition(i, pos);
-                }
-                yield return null;
-            }
-            Destroy(go);
-            Destroy(mat);
-        }
-
-        IEnumerator SpawnMissileArc(Vector3 start, Vector3 end, float lateralSpread, Color color, float duration)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            var go = new GameObject("Online Missile Trail");
-            var lr = go.AddComponent<LineRenderer>();
-            const int trailPts = 6;
-            lr.positionCount = trailPts;
-            lr.useWorldSpace = true;
-            lr.startWidth = 0.04f;
-            lr.endWidth = 0.16f;
-            var mat = new Material(shader);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
-            lr.material = mat;
-            lr.startColor = color;
-            lr.endColor = Color.white;
-
-            Vector3 mid = (start + end) * 0.5f + Vector3.up * (1.6f + Mathf.Abs(lateralSpread) * 0.45f) + Vector3.right * lateralSpread;
-            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
-            {
-                float head = Mathf.Clamp01(t / Mathf.Max(0.01f, duration));
-                for (int i = 0; i < trailPts; i++)
-                {
-                    float u = Mathf.Clamp01(head - (trailPts - 1 - i) * 0.055f);
-                    Vector3 a = Vector3.Lerp(start, mid, u);
-                    Vector3 b = Vector3.Lerp(mid, end, u);
-                    lr.SetPosition(i, Vector3.Lerp(a, b, u));
-                }
-                yield return null;
-            }
-            StartCoroutine(SpawnPulseRing(end, color, 0.12f, 0.85f, 0.24f));
-            Destroy(go);
-            Destroy(mat);
+            DemoFighter[] allTargets = isPvp
+                ? (playerFighter ? new[] { playerFighter } : Array.Empty<DemoFighter>())
+                : opponents;
+            if (motion)
+                motion.PlayAuthenticSkill(resolvedSlot, target, allTargets);
         }
 
         void ShowClashBanner(string text, bool hostile)
