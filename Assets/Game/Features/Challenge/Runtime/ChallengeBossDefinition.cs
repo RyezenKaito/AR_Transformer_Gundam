@@ -38,8 +38,9 @@ namespace GundamGame.Challenge
     public static class ChallengeProgress
     {
         public const string Key="Gundam.Challenge.HighestUnlocked";
-        public static int HighestUnlocked=>Mathf.Clamp(PlayerPrefs.GetInt(Key,0),0,4);
+        public static bool Cleared(int planet)=>GundamLobby.PlayerProgress.IsStageCleared("challenge:"+planet);
+        public static int HighestUnlocked {get {int n=0;while(n<4&&Cleared(n))n++;return n;}}
         public static void Complete(int planet)
-        {PlayerPrefs.SetInt("Gundam.Challenge.Cleared."+planet,1);PlayerPrefs.SetInt(Key,Mathf.Max(HighestUnlocked,Mathf.Min(4,planet+1)));PlayerPrefs.Save();}
+        {GundamLobby.PlayerProgress.MarkStageCleared("challenge:"+planet);}
     }
 }

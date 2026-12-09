@@ -25,19 +25,15 @@ namespace GundamGame.Story
         Action pause;
         int selectedSkill=-1;
         bool wasPlayerTurn;
+        TurnBasedBattle.AI.SkillAdviceResult currentAdvice;
+        bool advisorShown;
         Rect lastSafeArea;
         int screenWidth, screenHeight;
         float nextTelemetryRefresh;
         DemoFighter timelineActor;
         bool timelinePlayerTurn;
 
-        public void SetFonts(TMP_FontAsset body, TMP_FontAsset display)
-        {
-            var vi = GundamLobby.AuthSession.FindVietnameseFont(body);
-            if (vi) { bodyFont = vi; displayFont = vi; return; }
-            if (body) bodyFont = body;
-            if (display) displayFont = display;
-        }
+        public void SetFonts(TMP_FontAsset body,TMP_FontAsset display){bodyFont=body;displayFont=display;}
 
         public void Bind(CharacterBattlePackage package,CharacterCombatProfile profile,StoryStage stage,Action pause)
         {
@@ -68,11 +64,36 @@ namespace GundamGame.Story
             BuildStageIdentity();
             BuildTelemetry(profile);
             BuildSkills();
+            BuildAdvisor();
             BuildReaction();
             overhead=new StoryEnemyOverhead[battle.Opponents.Length];
             for(int i=0;i<overhead.Length;i++)
                 overhead[i]=new StoryEnemyOverhead(package.transform,battle.Opponents[i],battle.Camera,displayFont);
             battle.Subscribe(ShowReactionResult);
+            TurnBasedBattle.AI.BossSkillAdvisorController.AdviceChanged+=OnAdvisorChanged;
+            GundamLobby.GundamBgmManager.StateChanged+=RefreshMusicToggleLabel;
+            SyncAdvisorState();
+        }
+
+        void OnAdvisorChanged(TurnBasedBattle.AI.SkillAdviceResult advice,bool visible)
+        {
+            currentAdvice=advice;
+            advisorShown=visible && advice!=null;
+            RefreshAdvisorUi();
+            if(battle!=null && battle.PlayerTurn)RefreshSkills();
+        }
+
+        void SyncAdvisorState()
+        {
+            var ctrl=TurnBasedBattle.AI.BossSkillAdvisorController.Active;
+            if(!ctrl)return;
+            bool shouldShow=ctrl.ShouldDisplayToHud();
+            if(currentAdvice!=ctrl.LatestAdvice || advisorShown!=shouldShow)
+            {
+                currentAdvice=ctrl.LatestAdvice;
+                advisorShown=shouldShow && currentAdvice!=null;
+                RefreshAdvisorUi();
+            }
         }
 
         public bool TrySelectTargetAtScreenPoint(Vector2 position) => battle!=null && battle.PickTarget(position);
@@ -82,7 +103,7 @@ namespace GundamGame.Story
             if(battle==null)return;
             var keyboard=Keyboard.current;
             if(keyboard!=null && keyboard.pKey.wasPressedThisFrame)pause?.Invoke();
-            bool playerTurn=battle.PlayerTurn;
+            bool playerTurn=battle.PlayerTurn && !GundamLobby.OnlineBattleSync.IsPvpTurnLocked;
             if(!battle.Paused)
             {
                 if(playerTurn&&!wasPlayerTurn)selectedSkill=-1;
@@ -111,16 +132,23 @@ namespace GundamGame.Story
             if(battle==null)return;
             bool visible=battle.Visible;
             safeRoot.gameObject.SetActive(visible);
-            bool fieldActive=battle.PlayerTurn;
+            bool fieldActive=battle.PlayerTurn && !GundamLobby.OnlineBattleSync.IsPvpTurnLocked;
             targetSurface.SetActive(fieldActive);
             var target=battle.Target;
+            SyncAdvisorState();
+            int livingCount=0;
+            for(int i=0;i<battle.Opponents.Length;i++)
+                if(battle.Opponents[i] && battle.Opponents[i].IsAlive)livingCount++;
+            bool showAiTarget=fieldActive && advisorShown && currentAdvice!=null && livingCount>=2;
             for(int i=0;i<overhead.Length;i++)
                 overhead[i].Refresh(battle.Camera,visible,fieldActive&&target==battle.Opponents[i],
-                    battle.Paused?0:Time.unscaledDeltaTime);
+                    battle.Paused?0:Time.unscaledDeltaTime,
+                    showAiTarget && i==currentAdvice.recommendedTargetIndex);
             if(!visible)return;
 
             UpdateSafeArea();
             skillsPanel.gameObject.SetActive(fieldActive);
+            UpdateAdvisorVisibility(fieldActive);
             defensePanel.gameObject.SetActive(battle.Incoming);
             bool turnChanged=battle.Actor!=timelineActor || fieldActive!=timelinePlayerTurn;
             bool refreshVitals=turnChanged || Time.unscaledTime>=nextTelemetryRefresh;
@@ -128,7 +156,7 @@ namespace GundamGame.Story
             {
                 timelineActor=battle.Actor;
                 timelinePlayerTurn=fieldActive;
-                RefreshTimeline();
+                if(!timelinePanel || timelinePanel.gameObject.activeSelf) RefreshTimeline();
                 nextTelemetryRefresh=Time.unscaledTime+.06f;
                 RefreshTelemetry();
                 if(fieldActive)RefreshSkills();
@@ -150,7 +178,7 @@ namespace GundamGame.Story
 
         void SelectSkill(int index,bool confirm)
         {
-            if(!battle.PlayerTurn)return;
+            if(!battle.PlayerTurn || GundamLobby.OnlineBattleSync.IsPvpTurnLocked)return;
             if(confirm && selectedSkill==index){ConfirmSkill();return;}
             selectedSkill=index;
             RefreshSkills();
@@ -158,12 +186,18 @@ namespace GundamGame.Story
 
         void ConfirmSkill()
         {
-            if(selectedSkill<0 || !battle.Cast(selectedSkill))return;
+            if(GundamLobby.OnlineBattleSync.IsPvpTurnLocked)return;
+            int castSlot=selectedSkill;
+            if(castSlot<0 || !battle.Cast(castSlot))return;
+            string castName=battle.SkillName(castSlot);
             selectedSkill=-1;
+            GundamLobby.OnlineBattleSync.NotifyLocalActionStarted(castSlot,castName);
         }
 
         void OnDestroy()
         {
+            GundamLobby.GundamBgmManager.StateChanged-=RefreshMusicToggleLabel;
+            TurnBasedBattle.AI.BossSkillAdvisorController.AdviceChanged-=OnAdvisorChanged;
             battle?.Unsubscribe(ShowReactionResult);
             if(overhead!=null)
                 foreach(var item in overhead)item?.Release();

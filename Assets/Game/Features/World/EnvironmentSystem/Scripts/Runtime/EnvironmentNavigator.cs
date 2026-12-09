@@ -87,6 +87,7 @@ namespace ProjectEnvironments
             if(Busy || !Catalog) return false;
             var d=Catalog.Find(id);
             if(!d || !d.available) { Error="Môi trường chưa sẵn sàng."; return false; }
+            GundamGame.Story.StoryArenaSession.Clear();
             GundamCampaign.CampaignSession.Set(null);
             pendingEnemyCount = enemyCountOverride;
             pendingSkirmishReward = awardSkirmish;
@@ -95,6 +96,7 @@ namespace ProjectEnvironments
         public bool OpenHub()
         {
             if(Busy || !Catalog)return false;
+            GundamGame.Story.StoryArenaSession.Clear();
             GundamCampaign.CampaignSession.Set(null);
             pendingEnemyCount = 0; pendingSkirmishReward = false;
             return Begin(Catalog.hubScenePath,null);
@@ -102,17 +104,20 @@ namespace ProjectEnvironments
         public bool OpenLobby()
         {
             if(Busy) return false;
+            GundamGame.Story.StoryArenaSession.Clear();
             GundamCampaign.CampaignSession.Set(null);
             pendingEnemyCount = 0; pendingSkirmishReward = false;
             return Begin(LobbyScenePath, null);
         }
         public bool OpenCampaign()
         {
+            GundamGame.Story.StoryArenaSession.Clear();
             pendingEnemyCount = 0; pendingSkirmishReward = false;
             return Begin(GundamCampaign.CampaignDefinition.MapPath,null);
         }
         public bool LoadCampaignEnvironment(string id)
         {
+            GundamGame.Story.StoryArenaSession.Clear();
             pendingEnemyCount = 0; pendingSkirmishReward = false;
             var definition=Catalog?Catalog.Find(id):null;
             return definition && definition.available && Begin(definition.ScenePath,definition);
@@ -181,7 +186,7 @@ namespace ProjectEnvironments
             string activePath = SceneManager.GetActiveScene().path;
             bool recognized = Catalog && Recognized(Catalog, activePath);
             if(!recognized && !Busy) return;
-            if(GundamCampaign.CampaignFlow.Transitioning || (!Busy && (activePath==GundamCampaign.CampaignDefinition.MapPath || GundamCampaign.CampaignSession.Active)))return;
+            if(GundamCampaign.CampaignFlow.Transitioning || (!Busy && (activePath==GundamCampaign.CampaignDefinition.MapPath || GundamCampaign.CampaignSession.Active || GundamGame.Story.StoryArenaSession.Active)))return;
             Styles(); var matrix=GUI.matrix; var originalColor=GUI.color; var originalEnabled=GUI.enabled;
             bool hub=Catalog && activePath==Catalog.hubScenePath;
             if(!hub && !Busy) return;

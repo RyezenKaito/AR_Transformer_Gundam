@@ -324,7 +324,7 @@ namespace GundamLobby
         bool IsIncomingAttack()
         {
             if (!package || package.Cinematic || package.Victory || package.Defeat) return false;
-            if (package.extreme) return package.extreme.Incoming;
+            if (package.extreme) return package.extreme.Incoming && package.extreme.CanDefend;
             if (package.unicorn) return package.unicorn.IsIncomingAttack && package.unicorn.CanDefend;
             if (package.rouge) return package.rouge.Phase == RougeBattleDemo.BattlePhase.EnemyWindup && package.rouge.IncomingCanDefend && !package.rouge.DefenseConsumed;
             return false;

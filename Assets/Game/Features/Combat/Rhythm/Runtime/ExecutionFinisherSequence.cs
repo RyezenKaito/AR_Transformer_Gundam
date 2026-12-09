@@ -55,7 +55,7 @@ namespace GundamGame.Combat.Rhythm
             direction=Vector3.ProjectOnPlane(enemy.transform.position-package.player.transform.position,Vector3.up).normalized;
             if(direction.sqrMagnitude<.01f)direction=Vector3.forward;
             playerGrip=package.unicorn?package.unicorn.handRight:package.rouge&&package.rouge.presentation?
-                package.rouge.presentation.swordBase:package.player.rightArm;
+                package.rouge.presentation.swordBase:package.extreme?package.extreme.RightHand:package.player.rightArm;
             if(!enemyGrip)enemyGrip=rightArm;
             arms=new[]{package.player.rightArm,package.player.leftArm,rightArm,leftArm};
             armRest=Array.ConvertAll(arms,a=>a?a.localRotation:Quaternion.identity);
@@ -94,6 +94,7 @@ namespace GundamGame.Combat.Rhythm
             {
                 // Drop every remaining multi-hit Ultimate cue before the normal turn resumes.
                 if(package.unicorn)package.unicorn.CompleteChallengeExecution();
+                if(package.extreme)package.extreme.CompleteChallengeExecution();
                 if(package.rouge&&package.rouge.presentation)package.rouge.presentation.CompleteExecutionClash();
                 package.SetPaused(wasPaused);
             }
@@ -141,7 +142,7 @@ namespace GundamGame.Combat.Rhythm
             {lastSpark=Time.unscaledTime;clashSpark?.Invoke();}
             Vector3 focus=mid+Vector3.up*1.35f;
             Vector3 shake=Vector3.zero;
-            if(Time.unscaledTime<shakeUntil)
+            if(GameSettingsManager.Current.cameraShake&&Time.unscaledTime<shakeUntil)
             {float amount=Rhythm.Settings?Rhythm.Settings.perfectCameraShake:.018f;shake=side*Mathf.Sin(Time.unscaledTime*71)*amount;}
             package.battleCamera.fieldOfView=43;
             package.battleCamera.transform.position=focus+side*5.6f-direction*.75f+Vector3.up*.48f+shake;

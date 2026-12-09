@@ -97,8 +97,17 @@ def init_schema() -> None:
                     last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 );
 
+                ALTER TABLE accounts ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
+
                 CREATE INDEX IF NOT EXISTS idx_accounts_username_lower
                     ON accounts (username_lower);
+                CREATE TABLE IF NOT EXISTS feedback_reports (
+                    id SERIAL PRIMARY KEY,
+                    player_id TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    diagnostics TEXT NOT NULL,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                );
                 """
             )
             cur.execute(

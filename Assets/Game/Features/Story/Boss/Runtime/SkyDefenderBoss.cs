@@ -9,7 +9,6 @@ namespace GundamGame.Story.Boss
     public sealed class SkyDefenderBoss : MonoBehaviour
     {
         public SkyDefenderSettings settings;
-        public Func<DemoFighter,int[],bool,int> DecisionOverride;
         public DemoFighter fighter;
         public EnemyProfile profile;
         public Transform model,rightArm,leftArm,torso;
@@ -33,6 +32,7 @@ namespace GundamGame.Story.Boss
         public bool CastingUltimate => actionRunning && SkillIndex==4;
         public int LastHitDamage {get;set;}
         public event Action<bool> ClashResolved;
+        public bool NativeAuditionBound;
         public event Action ClashRequested;
         public readonly float[] stateVector=new float[20];
         public readonly float[] learnedBias=new float[5];
@@ -72,14 +72,32 @@ namespace GundamGame.Story.Boss
         {
             package=battle;if(depth)depth.view=package.battleCamera;
             if(package.unicorn)package.unicorn.ReactionResolved+=OnReaction;
+            if(package.extreme)package.extreme.ReactionResolved+=OnReaction;
             if(package.rouge)package.rouge.ReactionResolved+=OnReaction;
+            if(package.extreme)package.extreme.ReactionResolved+=OnReaction;
         }
         void OnReaction(BattleReactionResult result){if(result!=BattleReactionResult.Hit)defended++;}
+        void Update()
+        {
+            if (actionRunning || ClashActive || bakingPose || !model || !fighter || !fighter.IsAlive) return;
+            float t = Time.time;
+            float bob = Mathf.Sin(t * 1.9f) * 0.16f;
+            model.SetLocalPositionAndRotation(modelHome + new Vector3(0f, bob, 0f),
+                modelRotation * Quaternion.Euler(Mathf.Sin(t * 1.3f) * 2.2f, Mathf.Sin(t * 0.85f) * 3f, Mathf.Cos(t * 1.2f) * 1.8f));
+            if (wings != null && wingRest != null)
+            {
+                float flutter = Mathf.Sin(t * 2.4f) * 4.5f;
+                for (int i = 0; i < wings.Length && i < wingRest.Length; i++)
+                    if (wings[i]) wings[i].localRotation = wingRest[i] * Quaternion.Euler(0f, (i % 2 == 0 ? 1f : -1f) * flutter, 0f);
+            }
+        }
         void OnDestroy()
         {
             if(!package)return;
             if(package.unicorn)package.unicorn.ReactionResolved-=OnReaction;
+            if(package.extreme)package.extreme.ReactionResolved-=OnReaction;
             if(package.rouge)package.rouge.ReactionResolved-=OnReaction;
+            if(package.extreme)package.extreme.ReactionResolved-=OnReaction;
         }
         public void ResetBoss()
         {
@@ -96,6 +114,7 @@ namespace GundamGame.Story.Boss
             {guarding=false;if(guardAbsorbed<settings.guardThreshold)fighter.RestoreArmor(settings.maxShield*.1f);}
             if(fighter.Health<settings.maxHP*.5f&&!Overdrive)EnterOverdrive();
         }
+        public Func<DemoFighter,int[],bool,int> DecisionOverride;
         public void Begin(DemoFighter target)
         {
             Target=target;guarding=false;guardAbsorbed=0;cursor=hits=0;interrupted=false;damageBefore=target.Health;
@@ -106,7 +125,7 @@ namespace GundamGame.Story.Boss
             // Turn-based equivalents of the plan's continuous movement telemetry.
             stateVector[11]=0;stateVector[12]=stateVector[9];stateVector[13]=1;
             stateVector[14]=defended/Mathf.Max(1,completed);stateVector[15]=attacks/Mathf.Max(1,observedTime);
-            stateVector[16]=package&&(package.extreme?package.extreme.Burst:package.unicorn?package.unicorn.Burst:package.rouge.Burst)>=5?1:0;
+            stateVector[16]=package&&(package.unicorn?package.unicorn.Burst:package.rouge?package.rouge.Burst:package.extreme?package.extreme.Burst:0)>=5?1:0;
             stateVector[17]=fighter.Health/(float)settings.maxHP;stateVector[18]=fighter.Armor/settings.maxShield;stateVector[19]=Overdrive?1:0;
             SkillIndex=0;float best=float.NegativeInfinity;
             for(int i=0;i<5;i++)
@@ -119,8 +138,7 @@ namespace GundamGame.Story.Boss
                 if(score>best){best=score;SkillIndex=i;}
             }
             if(Time.unscaledTime<StunnedUntil)SkillIndex=0;
-            int overridden=DecisionOverride!=null?DecisionOverride(target,cooldown,Overdrive):-1;
-            if(overridden>=0&&overridden<5&&cooldown[overridden]==0&&(overridden!=4||Overdrive)&&Time.unscaledTime>=StunnedUntil)SkillIndex=overridden;
+            if(DecisionOverride!=null){int chosen=DecisionOverride(target,cooldown,Overdrive);if(chosen>=0)SkillIndex=Mathf.Clamp(chosen,0,4);}
             BeginSkill(SkillIndex);
             if(staggerNextAction)
             {
@@ -217,7 +235,7 @@ namespace GundamGame.Story.Boss
             int damage=Mathf.Max(0,Mathf.RoundToInt(effective));
             // Match Challenge: a connected Full Burst below half opens the execution.
             // The threshold is checked before this hit, so exactly 50% is not eligible.
-            if(PlayerUltimateActive&&fighter.Health<settings.maxHP*.5f&&raw>0&&scale>0&&lockoutClock>=LockoutUntil)
+            if(!NativeAuditionBound&&!GundamGame.Administration.BattleDebugSession.BlockExecutionAuto&&PlayerUltimateActive&&fighter.Health<settings.maxHP*.5f&&raw>0&&scale>0&&lockoutClock>=LockoutUntil)
             {
                 int held=Mathf.Max(1,fighter.Health-damage);
                 fighter.ApplyBossVitals(held,shield,Mathf.Min(damage,fighter.Health-1),broke);

@@ -32,7 +32,7 @@ namespace GundamGame.CombatDemo
         {
             fighter.displayName=displayName;
             var id=this==PlayerSelectionData.Load(PlayerSelectionData.RougeId)?PlayerSelectionData.RougeId:
-                this==PlayerSelectionData.Load(PlayerSelectionData.ExtremeId)?PlayerSelectionData.ExtremeId:PlayerSelectionData.DefaultId;
+                this==PlayerSelectionData.Load(PlayerSelectionData.ExtremeId)?PlayerSelectionData.ExtremeId:PlayerSelectionData.UnicornId;
             fighter.maxHealth=GundamLobby.PlayerProgress.Scaled(id,maxHealth,"hp");
             fighter.maxArmor=GundamLobby.PlayerProgress.Scaled(id,maxArmor,"armor");
             fighter.attack=GundamLobby.PlayerProgress.Scaled(id,attack,"attack");

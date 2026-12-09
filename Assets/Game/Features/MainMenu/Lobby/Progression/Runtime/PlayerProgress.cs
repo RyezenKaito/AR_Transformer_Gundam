@@ -8,10 +8,10 @@ namespace GundamLobby
   public const string SaveKey="Gundam.Progression.v1";
   [Serializable] public sealed class SaveData
   {
-   public int credits,crystals,fCores,inventorySlots,unicornSkin,rougeSkin;
+   public int credits,crystals,fCores,inventorySlots,unicornSkin,rougeSkin,extremeSkin;
    public int schema,purchases,uses,upgrades,victories;
    public int commanderLevel=1,commanderXp;
-   public string commanderName,activeGundam="Unicorn";
+   public string commanderName,activeGundam="Extreme",preferredLanguage="vi";
    public int tutorialStatus;
    public List<string> tutorialFlags=new List<string>();
    public List<string> clearedStages=new List<string>();
@@ -29,10 +29,10 @@ namespace GundamLobby
    s.credits=Mathf.Max(0,s.credits);s.crystals=Mathf.Max(0,s.crystals);s.fCores=Mathf.Max(0,s.fCores);
    s.commanderLevel=Mathf.Max(1,s.commanderLevel);s.commanderXp=Mathf.Max(0,s.commanderXp);
    s.inventorySlots=Mathf.Clamp(s.inventorySlots,Rules.initialInventorySlots,Rules.maximumInventorySlots);
-   if(!s.gundams.Contains("Unicorn"))s.gundams.Add("Unicorn");
    if(!s.gundams.Contains("Extreme"))s.gundams.Add("Extreme");
-   if(string.IsNullOrWhiteSpace(s.activeGundam)||!s.gundams.Contains(s.activeGundam))s.activeGundam="Unicorn";
+   if(string.IsNullOrWhiteSpace(s.activeGundam)||!s.gundams.Contains(s.activeGundam))s.activeGundam="Extreme";
    InitializeItems(s);
+   s.schema=Mathf.Max(4,s.schema);
   }
   static string ActiveSaveKey
   {
@@ -58,9 +58,8 @@ namespace GundamLobby
     if(data==null)
     {
      string cname=secondary?("Pilot_"+CloudSyncClient.PlayerId.Replace("pilot_","")):"";
-     data=new SaveData{credits=Rules.startingCredits,crystals=Rules.startingCrystals,inventorySlots=Rules.initialInventorySlots,commanderName=cname};
-     data.gundams.Add("Unicorn");
-     if(!secondary&&!CloudSyncClient.HasExplicitAccount&&PlayerPrefs.GetString(StrikerSelectionController.PreferenceKey,"")=="StrikeRouge")data.gundams.Add("StrikeRouge");
+     data=new SaveData{credits=Rules.startingCredits,crystals=Rules.startingCrystals,fCores=Rules.startingFCores,inventorySlots=Rules.initialInventorySlots,commanderName=cname};
+     data.gundams.Add("Extreme");
     }
     Normalize(data);return data;
    }
@@ -69,7 +68,7 @@ namespace GundamLobby
   public static int CommanderXp=>Mathf.Max(0,Data.commanderXp);
   public static int CommanderXpForNextLevel=>100*CommanderLevel;
   public static float CommanderProgress=>Mathf.Clamp01(CommanderXp/(float)Mathf.Max(1,CommanderXpForNextLevel));
-  public static string ActiveGundam=>string.IsNullOrWhiteSpace(Data.activeGundam)?"Unicorn":Data.activeGundam;
+  public static string ActiveGundam=>string.IsNullOrWhiteSpace(Data.activeGundam)?"Extreme":Data.activeGundam;
   public static void SetActiveGundam(string id)
   {
    if(string.IsNullOrWhiteSpace(id)||!OwnsGundam(id))return;
@@ -127,7 +126,13 @@ namespace GundamLobby
   public static void SwitchAccount(string playerId,string commanderName,string cloudSaveJson,bool isNewAccount)
   {
    data=null;
-   if(!string.IsNullOrWhiteSpace(cloudSaveJson)&&!isNewAccount)
+   if(!isNewAccount&&PlayerPrefs.GetInt("Gundam.Cloud.Pending."+playerId,0)>0)
+   {
+    string pending=PlayerPrefs.GetString(SaveKey+"."+playerId,"");
+    try{if(!string.IsNullOrEmpty(pending))data=JsonUtility.FromJson<SaveData>(pending);}catch(ArgumentException){data=null;}
+    if(data!=null&&!string.IsNullOrEmpty(cloudSaveJson))System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath,"login-cloud-backup-"+playerId+".json"),cloudSaveJson);
+   }
+   if(data==null&&!string.IsNullOrWhiteSpace(cloudSaveJson)&&!isNewAccount)
    {
     try{data=JsonUtility.FromJson<SaveData>(cloudSaveJson);}catch(ArgumentException){data=null;}
    }
@@ -142,15 +147,14 @@ namespace GundamLobby
     {
      credits=isNewAccount?1500:Rules.startingCredits,
      crystals=isNewAccount?100:Rules.startingCrystals,
-     fCores=0,
+     fCores=Rules.startingFCores,
      inventorySlots=Rules.initialInventorySlots,
      commanderLevel=1,
      commanderXp=0,
      commanderName=commanderName??"",
-     activeGundam="Unicorn",
+     activeGundam="Extreme",
      tutorialStatus=isNewAccount?0:3
     };
-    data.gundams.Add("Unicorn");
     data.gundams.Add("Extreme");
    }
    if(!string.IsNullOrWhiteSpace(commanderName)&&(isNewAccount||string.IsNullOrWhiteSpace(data.commanderName)))data.commanderName=commanderName.Trim();
@@ -165,13 +169,16 @@ namespace GundamLobby
    Version++;
   }
   public static int Credits=>Data.credits;
+  public static string PreferredLanguage=>Data.preferredLanguage=="en"?"en":"vi";
+  public static void SetPreferredLanguage(string value){value=value=="en"?"en":"vi";if(Data.preferredLanguage==value)return;Data.preferredLanguage=value;Save();}
   public static int Crystals=>Data.crystals;
   public static int FCores=>Data.fCores;
   public static int InventorySlots=>Data.inventorySlots;
   public static int NextSlotPrice=>Rules.slotBasePrice+(InventorySlots-Rules.initialInventorySlots)*Rules.slotPriceIncrement;
   public static bool OwnsGundam(string id)=>Data.gundams.Contains(id);
   public static bool OwnsSkin(string id,int skin)=>skin==0||Data.skins.Contains(id+":"+skin);
-  public static int EquippedSkin(string id)=>id=="Unicorn"?Data.unicornSkin:id=="StrikeRouge"?Data.rougeSkin:0;
+  public static int EquippedSkin(string id)=>id=="Unicorn"?Data.unicornSkin:id=="StrikeRouge"?Data.rougeSkin:id=="Extreme"?Data.extremeSkin:0;
+  public static void ClearSession(){data=null;Version++;}
   public static void Reload(){data=null;Version++;}
   public static string ExportJson()=>JsonUtility.ToJson(Data);
   public static bool ImportFromCloud(string saveDataJson)
@@ -204,34 +211,36 @@ namespace GundamLobby
   }
   public static bool BuyGundam(string id,out string message)
   {
-   if(!GundamGame.CombatDemo.PlayerSelectionData.Supports(id)){message="Gundam không khả dụng.";return false;}
-   if(OwnsGundam(id)){message="Bạn đã sở hữu Gundam này.";return false;}
-   int price=Rules.GundamPrice(id);if(Credits<price){message="Không đủ Credits.";return false;}
-   Data.credits-=price;Data.gundams.Add(id);Data.purchases++;Log("Đã mua "+id);Save();message="Đã mở khóa Gundam!";return true;
+   if(!GundamGame.CombatDemo.PlayerSelectionData.Supports(id)){message=GundamGame.Loc.Get("text.82722e465afe");return false;}
+   if(OwnsGundam(id)){message=GundamGame.Loc.Get("text.eff119b5db46");return false;}
+   int price=GundamGame.Administration.AdminAuthorizationService.FreePurchase?0:Rules.GundamPrice(id);if(Credits<price){message=GundamGame.Loc.Get("text.02a58a41b592");return false;}
+   Data.credits-=price;Data.gundams.Add(id);Data.purchases++;Log(GundamGame.Loc.Get("text.ffbac9fe7ae2")+id);Save();message=GundamGame.Loc.Get("text.8a7ed114d27a");return true;
   }
   public static bool BuySkin(string id,int skin,out string message)
   {
-   if(skin<0||skin>2||!OwnsGundam(id)){message="Hãy sở hữu Gundam này trước khi mở ngoại hình.";return false;}
-   if(OwnsSkin(id,skin)){message="Bạn đã sở hữu ngoại hình này.";return false;}
-   int price=Rules.SkinPrice(skin);if(Crystals<price){message="Không đủ Crystals.";return false;}
-   Data.crystals-=price;Data.skins.Add(id+":"+skin);Data.purchases++;Log("Đã mở ngoại hình cho "+id);Save();message="Đã mở khóa ngoại hình!";return true;
+   if(!SkinAvailability.CanUse(skin)){message=GundamGame.Loc.Get("cosmetic.comingSoon");return false;}
+   if(skin<0||skin>2||!OwnsGundam(id)){message=GundamGame.Loc.Get("text.6b25faa09a1f");return false;}
+   if(OwnsSkin(id,skin)){message=GundamGame.Loc.Get("text.be4224b37cb9");return false;}
+   int price=GundamGame.Administration.AdminAuthorizationService.FreePurchase?0:Rules.SkinPrice(skin);if(Crystals<price){message=GundamGame.Loc.Get("text.6ace342cb2e4");return false;}
+   Data.crystals-=price;Data.skins.Add(id+":"+skin);Data.purchases++;Log(GundamGame.Loc.Get("text.67060b0d6c3d")+id);Save();message=GundamGame.Loc.Get("text.53a7719c1f4d");return true;
   }
   public static bool EquipSkin(string id,int skin)
   {
-   if(!OwnsSkin(id,skin)||skin<0||skin>2)return false;
-   if(id=="Unicorn")Data.unicornSkin=skin;else if(id=="StrikeRouge")Data.rougeSkin=skin;else return false;
+   if(!SkinAvailability.CanUse(skin))return false;
+   if(!OwnsGundam(id)||!OwnsSkin(id,skin)||skin<0||skin>2)return false;
+   if(id=="Unicorn")Data.unicornSkin=skin;else if(id=="StrikeRouge")Data.rougeSkin=skin;else if(id=="Extreme")Data.extremeSkin=skin;else return false;
    Save();return true;
   }
   public static bool ExpandInventory(out string message)
   {
-   if(InventorySlots>=Rules.maximumInventorySlots){message="Toàn bộ ô kho đồ đã được mở khóa.";return false;}
-   int price=NextSlotPrice;if(Credits<price){message="Không đủ Credits để mở thêm ô kho.";return false;}
-   Data.credits-=price;Data.inventorySlots++;Save();message="Đã mở khóa ô kho số "+InventorySlots+".";return true;
+   if(InventorySlots>=Rules.maximumInventorySlots){message=GundamGame.Loc.Get("text.f101d5439426");return false;}
+   int price=GundamGame.Administration.AdminAuthorizationService.FreePurchase?0:NextSlotPrice;if(Credits<price){message=GundamGame.Loc.Get("text.5f7394995252");return false;}
+   Data.credits-=price;Data.inventorySlots++;Save();message=GundamGame.Loc.Get("text.c13e81c00357")+InventorySlots+".";return true;
   }
   public static bool AwardVictory(int credits,int cores,string claim)
   {
-   if(string.IsNullOrEmpty(claim)||Data.rewardClaims.Contains(claim))return false;
-   Data.credits+=Mathf.Clamp(credits,0,1000000);Data.fCores+=Mathf.Clamp(cores,0,10000);Data.rewardClaims.Add(claim);Data.victories++;AddCommanderXpInternal(100);Log("Chiến thắng: +"+credits+" Credits, +"+cores+" F-Core");
+   if(GundamGame.Administration.BattleDebugSession.SuppressRewards||string.IsNullOrEmpty(claim)||Data.rewardClaims.Contains(claim))return false;
+   Data.credits+=Mathf.Clamp(credits,0,1000000);Data.fCores+=Mathf.Clamp(cores,0,10000);Data.rewardClaims.Add(claim);Data.victories++;AddCommanderXpInternal(100);Log(GundamGame.Loc.Get("text.d968bd97a088")+credits+" Credits, +"+cores+" F-Core");
    if(Data.rewardClaims.Count>100)Data.rewardClaims.RemoveAt(0);Save();return true;
   }
  }

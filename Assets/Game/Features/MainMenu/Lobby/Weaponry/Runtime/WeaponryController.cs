@@ -148,7 +148,7 @@ namespace GundamLobby
             {
              var real=profile.skills[index];titleLabel.text=real.displayName;categoryLabel.text=new[]{"TẤN CÔNG CƠ BẢN","KỸ NĂNG I","KỸ NĂNG II","TOÀN LỰC BURST"}[index]+" / "+real.burstCost+" BURST";
              descriptionLabel.text="Hồ sơ chiến đấu: "+real.displayName+".\nHệ số sát thương: "+(real.damageMultiplier*100).ToString("0")+"% ATK. Phá giáp: "+real.armorMultiplier.ToString("0.0")+"x.\nTiêu hao Burst: "+real.burstCost+". Có thể thử nghiệm trong Tập Luyện.";
-             if(statNameLabels.Length>0){statNameLabels[0].text="ATK HIỆN TẠI";statValueLabels[0].text=EnglishLobbyStats.Numbers(unit)[1].ToString();}
+             if(statNameLabels.Length>0){statNameLabels[0].text="ATK HIỆN TẠI";statValueLabels[0].text=PlayerProgress.Scaled(unit.id,unit.attack,"attack").ToString();}
              for(int i=1;i<statNameLabels.Length;i++){statNameLabels[i].text="";statValueLabels[i].text="";}
             }
             else if(unit!=null&&index==4){var module=GameItems.Find(PlayerProgress.Module(unit.id));titleLabel.text=module!=null?module.name:"CHƯA GẮN MÔ-ĐUN";descriptionLabel.text=module!=null?module.description:"Mở Kho Đồ để trang bị Mạch Tấn Công, Giáp Phòng Hộ hoặc Động Cơ Đẩy. Chọn bộ phận 3D để lắp ráp.";categoryLabel.text="TRANG BỊ / TÁI SỬ DỤNG";}

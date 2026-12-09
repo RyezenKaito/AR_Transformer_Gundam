@@ -63,12 +63,12 @@ namespace GundamGame.Combat.Rhythm
             vitals.text=$"HP {boss.Health:N0} / {boss.maxHealth:N0}    ARMOR {boss.Armor:N0} / {boss.maxArmor:N0}";
             phase.text=status();header.SetActive(!Sequence||!Sequence.Active);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            var key=Keyboard.current;if(key!=null&&key.f8Key.wasPressedThisFrame)tools.SetActive(!tools.activeSelf);
-            package.player.InfiniteHealthForTest=UnlimitedHP;
-            if(FullBurst&&(!Sequence||!Sequence.Active))package.ChargeBurstForTest();
-            package.SetEnemiesFrozenForTest(FreezeBoss);
+            if(tools)tools.SetActive(false); // Replaced by the authenticated Admin DEV panel.
+
+
+
             qa.gameObject.SetActive(Autoplay&&Sequence&&Sequence.Active);
-            if(Autoplay&&Sequence&&Sequence.Running&&!Sequence.Rhythm.Suspended)
+            if(GundamGame.Administration.AdminAuthorizationService.IsAdmin&&Autoplay&&Sequence&&Sequence.Running&&!Sequence.Rhythm.Suspended)
             {
                 var round=Sequence.Round;double now=Sequence.Rhythm.Elapsed;
                 for(int i=0;i<round.Chart.Notes.Length;i++)

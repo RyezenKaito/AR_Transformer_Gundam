@@ -10,6 +10,7 @@ namespace GundamLobby
   public BoxCollider[] targets=new BoxCollider[7];
   public string unitId;
   public Bounds modelBounds;
+  public static bool ShowMountedVisuals=false;
   GameObject attachments;int version=-1;bool picking;
   public static Bounds BoundsOf(Transform root)
   {
@@ -59,8 +60,10 @@ namespace GundamLobby
   public void Refresh()
   {
    if(!anchors[0]||string.IsNullOrEmpty(unitId))return;
-   if(attachments){attachments.SetActive(false);Destroy(attachments);}
-   attachments=new GameObject("Loadout Add-ons");attachments.transform.SetParent(transform,false);version=PlayerProgress.Version;
+   if(attachments){attachments.SetActive(false);Destroy(attachments);attachments=null;}
+   version=PlayerProgress.Version;
+   if(!ShowMountedVisuals)return;
+   attachments=new GameObject("Loadout Add-ons");attachments.transform.SetParent(transform,false);
    for(int i=0;i<7;i++){
     string id=PlayerProgress.PartModule(unitId,(EquipmentSlot)i);var prefab=MechaItemVisuals.Prefab(id);if(!prefab)continue;
     var holder=new GameObject("Mounted / "+(EquipmentSlot)i);holder.transform.SetParent(attachments.transform,false);holder.AddComponent<PartAddon>();

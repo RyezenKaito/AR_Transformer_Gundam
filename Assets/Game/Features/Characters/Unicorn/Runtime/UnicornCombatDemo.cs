@@ -203,6 +203,7 @@ namespace GundamGame.Unicorn
             foreach(var enemy in enemies)enemy.SetPlayerUltimateActive(activeSkill==3);
             reactionClock=-1;
             cameraHome=battleCamera.transform.position;cameraRotation=battleCamera.transform.rotation;
+            GundamGame.AudioManager.Skill("Unicorn",activeSkill,"charge");
             State=Phase.Skill;Notice=skill.name.ToUpperInvariant();
             if(Cinematic)SetCinematicOccluders(true);
             ApplySkillPose();
@@ -379,8 +380,17 @@ namespace GundamGame.Unicorn
                 case Phase.Select:
                 case Phase.Victory:
                     Sample("Idle",idleClock,true);
+                    if(player&&player.visual)
+                    {
+                        float bob=Mathf.Sin(idleClock*2f)*.11f;
+                        float pitch=Mathf.Sin(idleClock*1.45f)*1.5f;
+                        float roll=Mathf.Cos(idleClock*1.22f)*1.3f;
+                        player.visual.localPosition=visualHome+new Vector3(0f,bob,0f);
+                        player.visual.localRotation=visualRotation*Quaternion.Euler(pitch,0f,roll);
+                    }
                     break;
                 case Phase.Defeat:
+                    player.visual.localPosition=visualHome;
                     player.visual.localRotation=visualRotation;
                     Sample("Defeat",clock);
                     break;
@@ -490,6 +500,7 @@ namespace GundamGame.Unicorn
 
         void OnCombatCue(int cue,bool feedback)
         {
+            if(feedback)GundamGame.AudioManager.Skill("Unicorn",activeSkill,"fire");
             switch(cue)
             {
                 case BuffCue:
@@ -523,6 +534,7 @@ namespace GundamGame.Unicorn
             // Keep the Ultra Beam as the finisher even against a low-HP target.
             int floor=activeSkill==3&&!finisher?1:0;
             int amount=Deal(player,lockedTarget,skill.hp*fraction,skill.armor*fraction,1,floor);
+            GundamGame.AudioManager.Skill("Unicorn",activeSkill,"impact");
             DamageEvents++;
             if(lockedTarget.ExecutionActive)return;
             bool broke=lockedTarget.ArmorBreakCount!=oldBreak;
@@ -578,7 +590,7 @@ namespace GundamGame.Unicorn
             if(!player.IsAlive){State=Phase.Defeat;Notice="RX-0 // TARGET DOWN";return;}
             if(!enemies.Any(e=>e.IsAlive)){State=Phase.Victory;Notice="MISSION COMPLETE";return;}
             if(!enemies[TargetIndex].IsAlive)TargetIndex=Array.FindIndex(enemies,e=>e.IsAlive);
-            do { acting=turns.TakeNext(); } while(EnemiesFrozenForTest && acting && acting!=player);
+            do { acting=turns.TakeNext(); } while((EnemiesFrozenForTest && acting && acting!=player)||GundamGame.Administration.BattleDebugSession.SkipEnemy(acting));
             if(acting&&acting!=player&&BeforeEnemyTurnIntercept!=null&&BeforeEnemyTurnIntercept(acting))return;
             enemyBrain=acting==player?null:acting.GetComponent<EnemyBrain>();
             State=acting==player?Phase.Select:Phase.Windup;
@@ -761,8 +773,8 @@ namespace GundamGame.Unicorn
             GUI.DrawTexture(new Rect(0,0,1280,66),Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(0,654,1280,66),Texture2D.whiteTexture);
             GUI.color=Color.white;
-            GUI.Label(new Rect(36,665,800,42),"RX-0    /    TOÀN LỰC PSYCHO-FRAME",heading);
-            if(GUI.Button(new Rect(1120,668,125,34),"BỎ QUA  ESC",button))SkipCinematic();
+            GUI.Label(new Rect(36,665,800,42),"RX-0    /    PSYCHO-FRAME FULL BURST",heading);
+            if(GUI.Button(new Rect(1120,668,125,34),"SKIP  ESC",button))SkipCinematic();
             GUI.matrix=old;
         }
     }

@@ -82,7 +82,10 @@ class AuthIntegrationTests(unittest.TestCase):
         a, b = self.register(), self.register("mergeqa_beta")
         self.assertNotEqual(a["playerId"], b["playerId"])
         self.assertEqual(1, a["saveData"]["commanderLevel"])
-        self.assertEqual("Unicorn", a["saveData"]["activeGundam"])
+        self.assertEqual("Extreme", a["saveData"]["activeGundam"])
+        self.assertEqual(["Extreme"], a["saveData"]["gundams"])
+        self.assertEqual(2, a["saveData"]["fCores"])
+        self.assertEqual(4, a["saveData"]["schema"])
         self.assertEqual("pending", a["tutorialStatus"])
         self.db.players[a["playerId"]]["save_data"]["credits"] = 9999
         self.assertEqual(1500, self.db.players[b["playerId"]]["save_data"]["credits"])

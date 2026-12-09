@@ -1,5 +1,7 @@
 using System.Collections;
+using System.Collections.Generic;
 using GundamGame;
+using GundamGame.CombatDemo;
 using GundamGame.Story;
 using TMPro;
 using UnityEngine;
@@ -20,20 +22,44 @@ namespace GundamLobby
         [SerializeField] StoryStage stageOne, stageTwo;
 
         CampaignHud hud;
+        StoryStage[] runtimeStages;
+        readonly List<Sprite> runtimeSprites = new();
         GameObject previousSelection;
-        int selectedStage;
-        bool transitioning, enteredAtChapters;
+        int selectedChapter, selectedStage;
+        bool transitioning, enteredAtChapters, enteredAtMapLevels;
         int closedAtFrame=-1;
         public Page CurrentPage { get; private set; }
         public bool IsOpen => CurrentPage!=Page.Closed || transitioning || closedAtFrame==Time.frameCount;
-        public StoryStage SelectedStage => selectedStage==0 ? stageOne : selectedStage==1?stageTwo:stageTwo.nextStage;
+        int SelectedGlobalStageIndex => StoryCampaignCatalog.Chapters[selectedChapter].firstStageIndex + selectedStage;
+        public StoryStage SelectedStage => runtimeStages[SelectedGlobalStageIndex];
 
-        void Awake()
+        void Awake() => EnsureInitialized();
+
+        void EnsureInitialized()
         {
+            if (hud != null && runtimeStages != null && runtimeStages.Length > 0) return;
+            var rangedEnemy = stageOne && stageOne.opponents != null && stageOne.opponents.Length > 0 ? stageOne.opponents[0] : null;
+            var meleeEnemy = stageTwo && stageTwo.opponents != null && stageTwo.opponents.Length > 0 ? stageTwo.opponents[0] : rangedEnemy;
+            StoryArenaSession.PrepareAssets(rangedEnemy, meleeEnemy, bodyFont, displayFont);
+            runtimeStages = StoryCampaignCatalog.BuildRuntimeStages(
+                rangedEnemy,
+                meleeEnemy,
+                stageOne ? stageOne.thumbnail : null,
+                stageTwo ? stageTwo.thumbnail : null,
+                runtimeSprites);
+
             var roster=FindAnyObjectByType<StrikerSelectionController>();
             hud=new CampaignHud(campaignCanvas,bodyFont,displayFont,battleBackdrop,storyBackdrop,roster?roster.selectionCanvas:null,
-                stageOne,stageTwo,Back,ShowChapters,ShowStages,SelectMission,Deploy);
+                StoryCampaignCatalog.Chapters,runtimeStages,Back,ShowChapters,ShowStages,SelectMission,Deploy);
             hud.Root.SetAsLastSibling();
+        }
+
+        void OnDestroy()
+        {
+            if(runtimeStages!=null)
+                foreach(var stage in runtimeStages) if(stage) Destroy(stage);
+            foreach(var sprite in runtimeSprites) if(sprite) Destroy(sprite);
+            runtimeSprites.Clear();
         }
 
         public void Open()
@@ -48,22 +74,60 @@ namespace GundamLobby
             if(IsOpen)return;
             if(EventSystem.current)previousSelection=EventSystem.current.currentSelectedGameObject;
             enteredAtChapters=true;
+            enteredAtMapLevels=false;
+            selectedChapter=0;
             selectedStage=0;
             hud.FinishDrawerTransition(false);
-            hud.SetProgress(stageOne,stageTwo);
+            hud.SetAllChapterProgress(StoryCampaignCatalog.Chapters,runtimeStages);
             StartCoroutine(ChangePage(Page.Chapters,1));
         }
 
-        public void DeployQuickSortie(int locationIndex)
+        public void OpenChallengeMode() => OpenMapLevels(StoryCampaignCatalog.ChallengeChapterIndex);
+
+        public void OpenMapLevels(int mapIndex)
         {
+            EnsureInitialized();
+            if(IsOpen)return;
+            if(EventSystem.current)previousSelection=EventSystem.current.currentSelectedGameObject;
+            enteredAtChapters=true;
+            enteredAtMapLevels=true;
+            selectedChapter=Mathf.Clamp(mapIndex,0,StoryCampaignCatalog.Chapters.Length-1);
+            selectedStage=0;
+            var chapter=StoryCampaignCatalog.Chapters[selectedChapter];
+            hud.SetAllChapterProgress(StoryCampaignCatalog.Chapters,runtimeStages);
+            hud.BindChapterDrawer(chapter,runtimeStages,directFromBattle:true);
+            hud.ShowMission(SelectedStage,selectedStage,GameSessionManager.EquippedGundam);
+            StartCoroutine(OpenDirectStages());
+        }
+
+        IEnumerator OpenDirectStages()
+        {
+            BeginTransition();
+            hud.SetCurtain(0);
+            hud.SetVisible(Page.Chapters);
+            hud.FinishDrawerTransition(true);
+            CurrentPage=Page.Stages;
+            yield return Animate(Page.Chapters,true,40f,.20f,true);
+            EndTransition(Page.Stages);
+        }
+
+        public void DeployQuickSortie(int mapIndex)
+        {
+            EnsureInitialized();
             if(IsOpen)return;
             if(!GameSessionManager.EquippedGundam)
             {
                 hud.ShowDeployError("Equipped Gundam data is unavailable.");
                 return;
             }
-            bool useSecondStage = locationIndex == 1 || locationIndex == 4;
-            var stage = useSecondStage && stageTwo ? stageTwo : stageOne;
+            if(runtimeStages==null||runtimeStages.Length==0)
+            {
+                hud.ShowDeployError("Battlefield stage asset is missing.");
+                return;
+            }
+            int clampedMap = Mathf.Abs(mapIndex) % StoryCampaignCatalog.MapsCount;
+            int globalIdx = Mathf.Clamp(clampedMap * StoryCampaignCatalog.LevelsPerMap, 0, runtimeStages.Length - 1);
+            var stage = runtimeStages[globalIdx];
             if(!stage)
             {
                 hud.ShowDeployError("Battlefield stage asset is missing.");
@@ -75,11 +139,13 @@ namespace GundamLobby
                 hud.ShowDeployError("Scene is not enabled in Build Settings.");
                 return;
             }
+            var squad=FindFirstObjectByType<OnlineSquadPanel>(FindObjectsInactive.Include);
+            if(squad)squad.NotifyExternalDeploy();
             string banner = string.IsNullOrEmpty(SortieSession.LocationName)
                 ? SortieSession.ModeTitle + "  /  " + stage.locationName
                 : SortieSession.ModeTitle + "  /  " + SortieSession.LocationName;
             hud.ShowLoading(banner);
-            StartCoroutine(LoadStage(scene));
+            StartCoroutine(LoadStage(globalIdx));
         }
 
         void Update()
@@ -97,22 +163,39 @@ namespace GundamLobby
             {
                 case Page.Modes: StartCoroutine(ChangePage(Page.Closed,-1)); break;
                 case Page.Chapters: StartCoroutine(ChangePage(enteredAtChapters?Page.Closed:Page.Modes,-1)); break;
-                case Page.Stages: StartCoroutine(ChangeDrawer(false)); break;
+                case Page.Stages:
+                    if(enteredAtMapLevels) StartCoroutine(CloseDirectStages());
+                    else StartCoroutine(ChangeDrawer(false));
+                    break;
             }
+        }
+
+        IEnumerator CloseDirectStages()
+        {
+            BeginTransition();
+            yield return Animate(Page.Chapters,false,-40f,.14f,true);
+            hud.FinishDrawerTransition(false);
+            hud.SetVisible(Page.Closed);
+            CurrentPage=Page.Closed;
+            enteredAtMapLevels=false;
+            EndTransition(Page.Closed);
         }
 
         void ShowChapters()
         {
             if(CurrentPage!=Page.Modes || transitioning)return;
-            hud.SetProgress(stageOne,stageTwo);
+            hud.SetAllChapterProgress(StoryCampaignCatalog.Chapters,runtimeStages);
             StartCoroutine(ChangePage(Page.Chapters,1));
         }
 
-        void ShowStages()
+        void ShowStages(int chapterIndex)
         {
             if(CurrentPage!=Page.Chapters || transitioning)return;
+            selectedChapter=Mathf.Clamp(chapterIndex,0,StoryCampaignCatalog.Chapters.Length-1);
             selectedStage=0;
-            hud.SetProgress(stageOne,stageTwo);
+            var chapter=StoryCampaignCatalog.Chapters[selectedChapter];
+            hud.SetAllChapterProgress(StoryCampaignCatalog.Chapters,runtimeStages);
+            hud.BindChapterDrawer(chapter,runtimeStages,directFromBattle:false);
             hud.ShowMission(SelectedStage,selectedStage,GameSessionManager.EquippedGundam);
             StartCoroutine(ChangeDrawer(true));
         }
@@ -120,9 +203,9 @@ namespace GundamLobby
         void SelectMission(int index)
         {
             if(CurrentPage!=Page.Stages || transitioning)return;
-            if(index<0||index>(stageTwo&&stageTwo.nextStage?2:1))return;
-            selectedStage=index;
-            hud.ShowMission(SelectedStage,index,GameSessionManager.EquippedGundam);
+            var chapter=StoryCampaignCatalog.Chapters[selectedChapter];
+            selectedStage=Mathf.Clamp(index,0,Mathf.Max(0,chapter.stageCount-1));
+            hud.ShowMission(SelectedStage,selectedStage,GameSessionManager.EquippedGundam);
         }
 
         void Deploy()
@@ -143,13 +226,14 @@ namespace GundamLobby
             var squad=FindFirstObjectByType<OnlineSquadPanel>(FindObjectsInactive.Include);
             if(squad)squad.NotifyExternalDeploy();
             hud.ShowLoading(stage.locationName);
-            StartCoroutine(LoadStage(scene));
+            StartCoroutine(LoadStage(SelectedGlobalStageIndex));
         }
 
-        IEnumerator LoadStage(int scene)
+        IEnumerator LoadStage(int globalStageIndex)
         {
             yield return ChangePage(Page.Loading,1);
-            SceneManager.LoadScene(scene);
+            if(!StoryArenaSession.Launch(globalStageIndex))
+                hud.ShowDeployError("Unable to launch arena scene.");
         }
 
         IEnumerator ChangeDrawer(bool open)

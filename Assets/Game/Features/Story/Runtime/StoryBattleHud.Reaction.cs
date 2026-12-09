@@ -30,13 +30,13 @@ namespace GundamGame.Story
             dodgeZone=Image(track.transform,"Dodge Sweet Spot",0,.04f,1,.46f,new Color(.08f,.88f,1,.83f));
             parryZone=Image(track.transform,"Parry Sweet Spot",0,.52f,1,.96f,new Color(1,.76f,.32f,.99f));
             timeNeedle=Image(track.transform,"Impact Needle",0,-.18f,.009f,1.18f,White);
-            Text(frame,"Dodge window legend","NHỊP NÉ ĐÒN",displayFont,.035f,.547f,.476f,.647f,21,Cyan,bold:true);
-            Text(frame,"Parry window legend","NHỊP ĐỠ ĐÒN",displayFont,.530f,.547f,.962f,.647f,21,Amber,
+            Text(frame,"Dodge window legend",GundamGame.Loc.Get("legacy.label306"),displayFont,.035f,.547f,.476f,.647f,21,Cyan,bold:true);
+            Text(frame,"Parry window legend",GundamGame.Loc.Get("legacy.label307"),displayFont,.530f,.547f,.962f,.647f,21,Amber,
                 TextAlignmentOptions.MidlineRight,true);
 
-            dodgePlate=BuildDefenseButton(frame,"NÉ ĐÒN","E / A",.030f,.486f,Cyan,StoryHudGraphic.Mark.Evade,false,
+            dodgePlate=BuildDefenseButton(frame,GundamGame.Loc.Get("legacy.label308"),"E / A",.030f,.486f,Cyan,StoryHudGraphic.Mark.Evade,false,
                 out dodgeButton,out dodgeDetail);
-            parryPlate=BuildDefenseButton(frame,"ĐỠ ĐÒN","Q / D",.514f,.970f,Amber,StoryHudGraphic.Mark.Shield,true,
+            parryPlate=BuildDefenseButton(frame,GundamGame.Loc.Get("legacy.label309"),"Q / D",.514f,.970f,Amber,StoryHudGraphic.Mark.Shield,true,
                 out parryButton,out parryDetail);
 
             resultPlate=Plate(safeRoot,"Reaction Feedback",.366f,.574f,.634f,.670f,Line,21);
@@ -45,10 +45,6 @@ namespace GundamGame.Story
                 TextAlignmentOptions.Center,true);
             resultPlate.gameObject.SetActive(false);
 
-            reactionAudio=gameObject.AddComponent<AudioSource>();
-            reactionAudio.playOnAwake=false;reactionAudio.spatialBlend=0;reactionAudio.volume=.42f;
-            reactionSounds=new[] { Tone("Tactical hit",150,60,.18f),Tone("Tactical evade",440,1080,.17f),
-                Tone("Tactical full block",760,420,.23f),Tone("Tactical reduced damage",430,150,.22f) };
         }
 
         MechaPlateGraphic BuildDefenseButton(Transform root,string title,string keys,float left,float right,Color accent,
@@ -75,9 +71,9 @@ namespace GundamGame.Story
             parryZone.rectTransform.anchorMin=new Vector2(Mathf.Clamp01(1-battle.ParryWindow/duration),.52f);
             timeNeedle.rectTransform.anchorMin=new Vector2(Mathf.Clamp01(progress-.006f),-.18f);
             timeNeedle.rectTransform.anchorMax=new Vector2(Mathf.Clamp01(progress+.006f),1.18f);
-            incomingText.text="ĐỊCH TẤN CÔNG // "+(battle.AttackName??"").ToUpperInvariant();
-            dodgeDetail.text=battle.GuaranteedEvade?"100% NÉ TRÁNH":"50% NÉ TRÁNH";
-            parryDetail.text=battle.FullBlock?"CHẶN 100% ST":"GIẢM 50% ST";
+            incomingText.text=GundamGame.Loc.Get("text.86c2792ae1a7")+(battle.AttackName??"").ToUpperInvariant();
+            dodgeDetail.text=battle.GuaranteedEvade?GundamGame.Loc.Get("legacy.label314"):GundamGame.Loc.Get("legacy.label315");
+            parryDetail.text=battle.FullBlock?GundamGame.Loc.Get("legacy.label316"):GundamGame.Loc.Get("legacy.label312");
             dodgeButton.interactable=parryButton.interactable=battle.CanDefend;
             dodgePlate.TintEdge(battle.CanDefend&&remaining<=battle.DodgeWindow?White:Cyan);
             parryPlate.TintEdge(battle.CanDefend&&remaining<=battle.ParryWindow?White:Amber);
@@ -87,10 +83,10 @@ namespace GundamGame.Story
         {
             (string caption,Color accent)=outcome switch
             {
-                BattleReactionResult.Dodge=>("NÉ ĐÒN!",Cyan),
-                BattleReactionResult.FullBlock=>("ĐỠ HOÀN HẢO!",Amber),
-                BattleReactionResult.HalfBlock=>("GIẢM 50% ST",Amber),
-                _=>("TRÚNG ĐÒN!",RedOrange)
+                BattleReactionResult.Dodge=>(GundamGame.Loc.Get("legacy.label310"),Cyan),
+                BattleReactionResult.FullBlock=>(GundamGame.Loc.Get("legacy.label311"),Amber),
+                BattleReactionResult.HalfBlock=>(GundamGame.Loc.Get("legacy.label312"),Amber),
+                _=>(GundamGame.Loc.Get("legacy.label313"),RedOrange)
             };
             reactionResult.text=caption;reactionResult.color=accent;
             resultPlate.TintEdge(accent);
@@ -98,7 +94,7 @@ namespace GundamGame.Story
             reactionEnd=Time.unscaledTime+1.12f;
             resultPlate.rectTransform.localScale=Vector3.one*1.12f;
             resultPlate.gameObject.SetActive(true);
-            reactionAudio.PlayOneShot(reactionSounds[(int)outcome]);
+            GundamGame.AudioManager.Play("combat/shared/"+(outcome==BattleReactionResult.Dodge?"dodge":outcome==BattleReactionResult.FullBlock||outcome==BattleReactionResult.HalfBlock?"parry":"hit"));
         }
 
         void RefreshReactionResult()

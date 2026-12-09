@@ -23,6 +23,7 @@ namespace GundamLobby
   public int selectedIndex,capacity=10,displayedOwned;
   [Header("UI")]
   public GameObject inventoryCanvas,lobbyCanvas,previewRig;
+  public GameObject PreviewModel=>model;
   public Transform content,modelMount;
   public Camera previewCamera;public ScrollRect scroll;
   public TMP_Text itemNameLabel,rarityLabel,descriptionLabel,priceLabel,sellLabel,capacityLabel,toastLabel,sortLabel;
@@ -34,7 +35,6 @@ namespace GundamLobby
   readonly HashSet<string> bulk=new HashSet<string>(); bool bulkMode,bulkDiscard;
   GameObject unlockDialog;TMP_Text unlockMessage;Button unlockConfirm;
   public bool IsOpen=>inventoryCanvas&&inventoryCanvas.activeSelf;
-  public GameObject PreviewModel=>model;
   public int VisibleItemCount=>tiles.Count(t=>t&&t.gameObject.activeSelf);
   public int UnlockedSlotCount=>PlayerProgress.InventorySlots;
   void Awake()

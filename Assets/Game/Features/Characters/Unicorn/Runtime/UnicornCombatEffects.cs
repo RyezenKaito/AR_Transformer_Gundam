@@ -57,7 +57,7 @@ namespace GundamGame.Unicorn
                         frameSlots.Add((r,i));
             audioSource=gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake=false;audioSource.volume=.68f;
-            for(int i=0;i<sounds.Length;i++)sounds[i]=BuildSound(i);
+            // Audio comes from the shared, offline-generated AudioCatalog.
         }
 
         LineRenderer NewLine(string label)
@@ -117,7 +117,7 @@ namespace GundamGame.Unicorn
             if(audioSource)audioSource.Stop();
         }
         public void SetPaused(bool paused) { if(audioSource){if(paused)audioSource.Pause();else audioSource.UnPause();} }
-        public void Play(int sound) { if(audioSource) audioSource.PlayOneShot(sounds[sound]); }
+        public void Play(int sound) { string[] keys={"boost","hit","saber_clash","warning","saber_ignite","armor_break"};GundamGame.AudioManager.Play("combat/shared/"+keys[Mathf.Clamp(sound,0,keys.Length-1)]); }
         public void Tracer(Vector3 origin,Vector3 target)
         {
             var dir=(target-origin).normalized;

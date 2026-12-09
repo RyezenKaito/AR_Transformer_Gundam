@@ -92,18 +92,57 @@ namespace GundamGame.Challenge
             hasSelection = true;
             if (view) view.Refresh(this, theme);
         }
-        public void DeployMercury() { SelectPlanet(0); DeploySelected(); }
-        public void DeploySelected()
+        public void OpenCoopInvite()
         {
             var stage = SelectedStage;
-            if (loading || !CanStartPlanet(SelectedPlanet)) return;
+            if (loading || !CanStartPlanet(SelectedPlanet) || !stage) return;
+            GundamLobby.SortieSession.Mode = 2;
+            GundamLobby.SortieSession.LocationIndex = SelectedPlanet;
+            GundamLobby.SortieSession.LocationName = stage.challengeBoss ? stage.challengeBoss.planetName : stage.locationName;
+            var dash = FindFirstObjectByType<GundamLobby.HomeLobbyDashboard>(FindObjectsInactive.Include);
+            GundamLobby.OnlineSquadPanel.For(dash).Open("CHALLENGE", stage.stageId, DeployFromOnlineRoom, 4);
+        }
+        public void DeployFromOnlineRoom()
+        {
+            var room = GundamLobby.OnlineSquadPanel.LastLaunchedRoom;
+            if (room != null && !string.IsNullOrEmpty(room.stageId))
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    var st = StageAt(i);
+                    if (st && string.Equals(st.stageId, room.stageId, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        SelectedPlanet = i;
+                        hasSelection = true;
+                        break;
+                    }
+                }
+            }
+            DeploySelectedInternal(false);
+        }
+        public void DeployMercury() { SelectPlanet(0); DeploySelected(); }
+        public void DeploySelected() => DeploySelectedInternal(true);
+        void DeploySelectedInternal(bool notifyRoomHost)
+        {
+            var stage = SelectedStage;
+            bool fromOnlineRoom = !notifyRoomHost && !string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode);
+            if (loading || !stage || (!fromOnlineRoom && !CanStartPlanet(SelectedPlanet))) return;
             if (!GameSessionManager.EquippedGundam)
-            { view.ShowMessage("Select a playable Gundam in the Lobby first."); return; }
+            { if (view) view.ShowMessage("Select a playable Gundam in the Lobby first."); return; }
             if (!Application.CanStreamedLevelBeLoaded(stage.scenePath))
-            { view.ShowMessage("Scene is not enabled in Build Settings."); return; }
+            { if (view) view.ShowMessage("Scene is not enabled in Build Settings."); return; }
+            GundamLobby.SortieSession.Mode = 2;
+            GundamLobby.SortieSession.LocationIndex = SelectedPlanet;
+            GundamLobby.SortieSession.LocationName = stage.challengeBoss ? stage.challengeBoss.planetName : stage.locationName;
+            if (notifyRoomHost)
+            {
+                var squad = FindFirstObjectByType<GundamLobby.OnlineSquadPanel>(FindObjectsInactive.Include);
+                if (squad) squad.NotifyExternalDeploy();
+            }
             loading = true;
             if (transition != null) { StopCoroutine(transition); transition = null; }
-            view.ShowLoading(stage.challengeBoss.planetName);
+            if (view && view.gameObject.activeInHierarchy && stage.challengeBoss)
+                view.ShowLoading(stage.challengeBoss.planetName);
             StartCoroutine(LoadStage(stage.scenePath));
         }
         IEnumerator LoadStage(string path)
@@ -115,19 +154,17 @@ namespace GundamGame.Challenge
             if (operation == null)
             {
                 loading = false;
-                view.Refresh(this, theme);
-                view.ShowMessage("Unable to start. Please try again.");
-                view.SetInput(true);
+                if (view) { view.Refresh(this, theme); view.ShowMessage("Unable to start. Please try again."); view.SetInput(true); }
                 yield break;
             }
-            while (!operation.isDone) { view.SetLoadingProgress(operation.progress); yield return null; }
+            while (!operation.isDone) { if (view) view.SetLoadingProgress(operation.progress); yield return null; }
         }
         void Update()
         {
             if (!view || !view.gameObject.activeSelf) return;
             view.ApplySafeArea();
             view.RefreshWallet();
-            if (!loading && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Close();
+            if (!loading && !GundamLobby.OnlineSquadPanel.BlocksInput && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Close();
         }
     }
 }

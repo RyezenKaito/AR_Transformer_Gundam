@@ -16,7 +16,7 @@ namespace GundamGame.BossDomain
     /// - Plays URP Gaussian Blur + Warp transition -> loads FactoryAuditionDomain Additive
     /// - Runs 15s Audition minigame -> applies -50% HP to Boss (Win) or Player (Fail >3 mistakes)
     /// - Plays Exit Blur transition -> restores Orbital Frontier with 100% battle state & Deep Bot AI intact!
-    /// - Includes [F8] / clickable Demo button for instant presentation testing!
+    /// - Includes [F9] / clickable Demo button for instant presentation testing!
     /// </summary>
     public sealed class BossDomainController : MonoBehaviour
     {
@@ -44,12 +44,17 @@ namespace GundamGame.BossDomain
             config = Resources.Load<BossDomainConfig>("BossDomainConfig");
             if (!config) config = BossDomainConfig.CreateRuntimeDefault();
 
-            bool isAuthoredBoss = boss.StoryBoss || boss.ChallengeBoss;
+            // Bind can happen before an inactive roster receives Awake.
+            var authoredStoryBoss=boss.GetComponent<GundamGame.Story.Boss.SkyDefenderBoss>();
+            var authoredChallengeBoss=boss.GetComponent<GundamGame.Challenge.ChallengeBossController>();
+            bool isAuthoredBoss = authoredStoryBoss || authoredChallengeBoss;
+            if(authoredStoryBoss)authoredStoryBoss.NativeAuditionBound=true;
+            if(authoredChallengeBoss)authoredChallengeBoss.NativeAuditionBound=true;
             float appliedScale = isAuthoredBoss ? config.customBossScale : config.bossScale;
             bossVisual = BossVisualDecorator.Apply(boss.gameObject, appliedScale, recolorMaterials: !isAuthoredBoss);
 
             bossHud = gameObject.AddComponent<BossHudBar>();
-            string hudName = !string.IsNullOrEmpty(config.bossDisplayName) ? config.bossDisplayName : boss.displayName;
+            string hudName = isAuthoredBoss ? boss.displayName : (!string.IsNullOrEmpty(config.bossDisplayName) ? config.bossDisplayName : boss.displayName);
             bossHud.Bind(boss, hudName, config.bossSubtitle, config.domainTriggerHpRatio, font);
 
             transitionFx = gameObject.AddComponent<BossDomainTransitionFX>();
@@ -66,13 +71,16 @@ namespace GundamGame.BossDomain
             if (!bossFighter || domainTriggered || domainRunning || !package || package.Victory || package.Defeat) return;
 
             var kb = Keyboard.current;
-            if (kb != null && kb.f8Key.wasPressedThisFrame)
+            if (kb != null && kb.f9Key.wasPressedThisFrame && GundamGame.Administration.AdminAuthorizationService.IsAdmin)
                 TriggerDemoDomainNow();
         }
 
+        public void StartAdminTest(){GundamGame.Administration.AdminAuthorizationService.Demand();if(domainRunning)return;domainTriggered=false;TriggerDemoDomainNow();}
+        public void ForceAdminResult(bool won){if(audition)audition.ForceResult(won);}
         public void TriggerDemoDomainNow()
         {
             if (domainTriggered || domainRunning || !bossFighter || !bossFighter.IsAlive) return;
+            if(GundamGame.Administration.BattleDebugSession.Current)GundamGame.Administration.BattleDebugSession.Current.Touch();
             // Bring Boss smoothly right to 49% HP if still above 50% so threshold rule is authentically honored!
             int targetHp = Mathf.Max(1, Mathf.FloorToInt(bossFighter.maxHealth * (config.domainTriggerHpRatio - 0.01f)));
             if (bossFighter.Health > targetHp)
@@ -276,6 +284,7 @@ namespace GundamGame.BossDomain
 
         void OnGUI()
         {
+            if(!GundamGame.Administration.AdminAuthorizationService.IsAdmin)return;
             if (domainTriggered || domainRunning || !bossFighter || !bossFighter.IsAlive || !package || package.Cinematic || package.Victory || package.Defeat)
                 return;
 
@@ -286,7 +295,7 @@ namespace GundamGame.BossDomain
             }
             // Clickable Demo button right beside AI HUD [B/F3] so presenter can test Factory Audition anytime!
             float w = 176f, h = 28f;
-            if (GUI.Button(new Rect((Screen.width * 0.5f) + 76f, 12f, w, h), "THỬ AUDITION [F8]", demoPillStyle))
+            if (GUI.Button(new Rect((Screen.width * 0.5f) + 76f, 12f, w, h), GundamGame.Loc.Text("THỬ AUDITION [F9]"), demoPillStyle))
                 TriggerDemoDomainNow();
         }
     }

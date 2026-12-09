@@ -157,7 +157,7 @@ namespace GundamLobby
    bool allowed=PlayerProgress.CanEquipPart(UnitId,SelectedPart,Candidate,out var reason);
    availability.text=Candidate==installed?"ĐANG ĐƯỢC GÁN SẴN":allowed?"SẴN SÀNG LẮP  /  MIỄN PHÍ":reason;
    availability.color=allowed?Muted:new Color(1,.69f,.36f);equip.interactable=allowed&&Candidate!=installed;equip.GetComponentInChildren<TMP_Text>().text=Candidate==installed?"ĐANG TRANG BỊ":Candidate==""?"GỠ VỀ MẶC ĐỊNH":"GÁN TRANG BỊ";remove.interactable=installed!="";
-   var u=owner.dashboard.ActiveUnit;int[] raw=EnglishLobbyStats.BaseNumbers(u);string[] keys={"hp","attack","defense","speed","break","armor"};
+   var u=owner.dashboard.ActiveUnit;int[] raw={u.hp,u.attack,u.defense,u.speed,u.breakDamage,u.armor};string[] keys={"hp","attack","defense","speed","break","armor"};
    for(int i=0;i<6;i++){int now=PlayerProgress.Scaled(UnitId,raw[i],keys[i]),next=PlayerProgress.PreviewPartStat(UnitId,raw[i],keys[i],SelectedPart,Candidate);string col=next>now?"76E7B1":next<now?"F29D73":"AEC7D1";statRows[i].text=EnglishLobbyStats.StatNames[i]+"<pos=230>"+now+"<pos=304><color=#"+col+">>  "+next+"</color>";}
    for(int i=0;i<7;i++){
     var id=PlayerProgress.PartModule(UnitId,(EquipmentSlot)i);partStates[i].text=GameItems.Find(id)?.name??"CẤU HÌNH MẶC ĐỊNH";partIcons[i].sprite=MechaItemVisuals.Icon(id);partIcons[i].enabled=partIcons[i].sprite;Style(partButtons[i].GetComponent<LobbyShape>(),SelectedPart==(EquipmentSlot)i);

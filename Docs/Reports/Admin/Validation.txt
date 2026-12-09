@@ -1,0 +1,107 @@
+PASS: Wrong Admin password is rejected
+PASS: Offline role requires matching Local Vault token, not username or role string
+PASS: Ordinary session cannot invoke Admin data command
+PASS: Ordinary session cannot open Admin UI
+PASS: Local Admin login button is visible
+PASS: Actual login UI enters offline Admin without contacting cloud
+PASS: Requested credentials authenticate against hashed Local Vault
+PASS: Provisioned local account has Admin permission
+PASS: Admin currency grant updates profile
+PASS: Admin crystal grant updates profile
+PASS: Admin item grant updates Inventory
+PASS: Admin free purchase succeeds
+PASS: Free purchase spends no Credits
+PASS: Logout clears Admin and free-purchase permission
+PASS: Requested credentials authenticate against hashed Local Vault
+PASS: Admin unlocks all three supported units
+PASS: Admin max-level command uses current progression cap
+PASS: Admin panel opens: 01_Lobby_VI
+PASS: Localized UI resolves: 01_Lobby_VI_Tab0
+PASS: Localized UI resolves: 01_Lobby_VI_Tab1
+PASS: Localized UI resolves: 01_Lobby_VI_Tab2
+PASS: Localized UI resolves: 01_Lobby_VI_Tab3
+PASS: Canonical battle and Admin adapter loaded
+PASS: Extreme skill-test preset gives Player control
+PASS: Extreme infinite HP and Armor prevent real incoming damage
+PASS: Extreme infinite Burst refills at runtime
+PASS: Extreme ready for skill 1
+PASS: Extreme DEV cast starts skill 1
+PASS: Extreme skill 1 completes
+PASS: Extreme ready for skill 2
+PASS: Extreme DEV cast starts skill 2
+PASS: Extreme skill 2 completes
+PASS: Extreme ready for skill 3
+PASS: Extreme DEV cast starts skill 3
+PASS: Extreme skill 3 completes
+PASS: Extreme ready for skill 4
+PASS: Extreme DEV cast starts skill 4
+PASS: Extreme skill 4 completes
+PASS: Extreme enemy immortality keeps targets available
+PASS: Extreme DEV battle suppresses rewards
+PASS: Admin panel opens: 02_Battle_VI
+PASS: Localized UI resolves: 02_Battle_VI_Tab0
+PASS: Localized UI resolves: 02_Battle_VI_Tab1
+PASS: Localized UI resolves: 02_Battle_VI_Tab2
+PASS: Localized UI resolves: 02_Battle_VI_Tab3
+PASS: Extreme reset clears immunity and restores speed
+PASS: Extreme clearing DEV flags cannot re-enable rewards for same battle
+PASS: DEV tools are disabled in online room context
+PASS: Blocked online DEV panel cannot pause online combat
+PASS: Canonical battle and Admin adapter loaded
+PASS: Unicorn skill-test preset gives Player control
+PASS: Unicorn infinite HP and Armor prevent real incoming damage
+PASS: Unicorn infinite Burst refills at runtime
+PASS: Unicorn ready for skill 1
+PASS: Unicorn DEV cast starts skill 1
+PASS: Unicorn skill 1 completes
+PASS: Unicorn ready for skill 2
+PASS: Unicorn DEV cast starts skill 2
+PASS: Unicorn skill 2 completes
+PASS: Unicorn ready for skill 3
+PASS: Unicorn DEV cast starts skill 3
+PASS: Unicorn skill 3 completes
+PASS: Unicorn ready for skill 4
+PASS: Unicorn DEV cast starts skill 4
+PASS: Unicorn skill 4 completes
+PASS: Unicorn enemy immortality keeps targets available
+PASS: Unicorn DEV battle suppresses rewards
+PASS: Unicorn reset clears immunity and restores speed
+PASS: Unicorn clearing DEV flags cannot re-enable rewards for same battle
+PASS: Canonical battle and Admin adapter loaded
+PASS: StrikeRouge skill-test preset gives Player control
+PASS: StrikeRouge infinite HP and Armor prevent real incoming damage
+PASS: StrikeRouge infinite Burst refills at runtime
+PASS: StrikeRouge ready for skill 1
+PASS: StrikeRouge DEV cast starts skill 1
+PASS: StrikeRouge skill 1 completes
+PASS: StrikeRouge ready for skill 2
+PASS: StrikeRouge DEV cast starts skill 2
+PASS: StrikeRouge skill 2 completes
+PASS: StrikeRouge ready for skill 3
+PASS: StrikeRouge DEV cast starts skill 3
+PASS: StrikeRouge skill 3 completes
+PASS: StrikeRouge ready for skill 4
+PASS: StrikeRouge DEV cast starts skill 4
+PASS: StrikeRouge skill 4 completes
+PASS: StrikeRouge enemy immortality keeps targets available
+PASS: StrikeRouge DEV battle suppresses rewards
+PASS: StrikeRouge reset clears immunity and restores speed
+PASS: StrikeRouge clearing DEV flags cannot re-enable rewards for same battle
+PASS: Canonical battle and Admin adapter loaded
+PASS: Boss test is ready
+PASS: Authored challenge boss exists
+PASS: DEV step executes one boss turn
+PASS: Single-step does not allow additional enemy turns
+PASS: DEV enters real execution rhythm pipeline
+PASS: Admin panel opens: 03_Execution_VI
+PASS: Localized UI resolves: 03_Execution_VI_Tab0
+PASS: Localized UI resolves: 03_Execution_VI_Tab1
+PASS: Localized UI resolves: 03_Execution_VI_Tab2
+PASS: Localized UI resolves: 03_Execution_VI_Tab3
+PASS: Forced execution loss restores 10% boss HP and full Armor
+PASS: Control returns after execution loss
+PASS: Execution can restart after loss
+PASS: Forced execution win ends fight without reward
+PASS: Logout revokes live DEV state and closes UI
+PASS: No Unity runtime errors during Admin validation
+RESTORED: original profile, selection and settings.

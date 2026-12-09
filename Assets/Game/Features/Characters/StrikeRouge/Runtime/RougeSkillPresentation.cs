@@ -34,6 +34,7 @@ namespace GundamGame.CombatDemo
         readonly Dictionary<Color,Material> glowMaterials = new Dictionary<Color,Material>();
         AudioSource audioSource;
         AudioClip shotSound, slashSound, impactSound, chargeSound;
+        int audioSkill;
         Material metal;
         Canvas cinemaCanvas;
         Text cinemaLabel;
@@ -57,10 +58,10 @@ namespace GundamGame.CombatDemo
             visualHome=Player.visual.localPosition; visualRotation=Player.visual.localRotation;
             animationRig.Initialize();
             audioSource=gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake=false; audioSource.volume=.3f; audioSource.spatialBlend=0;
-            shotSound=Tone("Antenna pulse",.16f,700,110,.12f);
-            slashSound=Tone("Blade sweep",.24f,160,45,.7f);
-            impactSound=Tone("Missile impact",.3f,100,28,.8f);
-            chargeSound=Tone("Core charging",.85f,120,800,.04f);
+            shotSound=Resources.Load<AudioClip>("AudioBank/combat/StrikeRouge/skill1_fire");
+            slashSound=Resources.Load<AudioClip>("AudioBank/combat/StrikeRouge/skill2_fire");
+            impactSound=Resources.Load<AudioClip>("AudioBank/combat/StrikeRouge/skill3_impact");
+            chargeSound=Resources.Load<AudioClip>("AudioBank/combat/StrikeRouge/skill4_charge");
             metal=new Material(solidShader!=null?solidShader:Shader.Find("Universal Render Pipeline/Unlit")); metal.color=new Color(.8f,.86f,.9f); materials.Add(metal);
             BuildCinemaHUD(); initialized=true;
             if(arenaCamera==null && virtualCamera!=null)
@@ -168,6 +169,7 @@ namespace GundamGame.CombatDemo
         }
         IEnumerator PerformAction(int skill, DemoFighter target, DemoFighter[] enemies, Action<DemoFighter,int> damage)
         {
+            audioSkill=skill;GundamGame.AudioManager.Skill("StrikeRouge",skill,"charge");
             EndDefense();
             if(skill==0) yield return AntennaPulse(target,damage);
             else if(skill==1) yield return Blade(target,damage);
@@ -470,7 +472,7 @@ namespace GundamGame.CombatDemo
             if(cinematicDirector!=null)cinematicDirector.End();
             CinematicActive=false;if(cinemaCanvas!=null)cinemaCanvas.gameObject.SetActive(false);
         }
-        void Sound(AudioClip clip){if(soundEnabled && clip!=null && audioSource!=null)audioSource.PlayOneShot(clip,.7f);}
+        void Sound(AudioClip clip){if(soundEnabled)GundamGame.AudioManager.Skill("StrikeRouge",audioSkill,clip==impactSound?"impact":clip==chargeSound?"charge":"fire");}
         static AudioClip Tone(string name,float seconds,float first,float last,float noise)
         {
             const int hz=22050;var samples=new float[Mathf.CeilToInt(seconds*hz)];var random=new System.Random(130);float phase=0;
@@ -480,7 +482,7 @@ namespace GundamGame.CombatDemo
         void OnDestroy()
         {
             ResetPresentation();foreach(var material in materials)if(material!=null)Destroy(material);
-            foreach(var clip in new[]{shotSound,slashSound,impactSound,chargeSound})if(clip!=null)Destroy(clip);
+            // Catalog owns shared audio assets.
         }
     }
 }

@@ -27,6 +27,11 @@ namespace GundamGame.BossDomain
     /// </summary>
     public sealed class AuditionMinigameController : MonoBehaviour
     {
+        bool Paused=>GundamGame.BattlePauseOverlay.IsPaused||GundamGame.Administration.AdminPanelUI.IsOpen;
+        IEnumerator WaitActive(float seconds){float elapsed=0;while(elapsed<seconds){if(!Paused)elapsed+=Time.unscaledDeltaTime;yield return null;}}
+        bool? forcedResult;
+        public bool Running {get;private set;}
+        public void ForceResult(bool won){GundamGame.Administration.AdminAuthorizationService.Demand();if(Running)forcedResult=won;}
         AuditionMinigameHud hud;
         AudioSource musicSource;
         AudioSource sfxSource;
@@ -51,12 +56,14 @@ namespace GundamGame.BossDomain
                 musicSource.loop = true;
                 musicSource.playOnAwake = false;
                 musicSource.volume = 0.62f;
+                var mixer=Resources.Load<UnityEngine.Audio.AudioMixer>("GundamMasterMixer");if(mixer){var groups=mixer.FindMatchingGroups("BGM");if(groups.Length>0)musicSource.outputAudioMixerGroup=groups[0];}
             }
             if (!sfxSource)
             {
                 sfxSource = gameObject.AddComponent<AudioSource>();
                 sfxSource.playOnAwake = false;
                 sfxSource.volume = 0.88f;
+                var mixer=Resources.Load<UnityEngine.Audio.AudioMixer>("GundamMasterMixer");if(mixer){var groups=mixer.FindMatchingGroups("SFX");if(groups.Length>0)sfxSource.outputAudioMixerGroup=groups[0];}
             }
             if (!clipsOwned)
             {
@@ -80,7 +87,7 @@ namespace GundamGame.BossDomain
             Camera domainCamera = null,
             Transform[] stageBeatRings = null)
         {
-            Initialize(cfg);
+            Initialize(cfg);Running=true;forcedResult=null;
             hud.HideOutcome();
             hud.SetVisible(true);
 
@@ -122,7 +129,7 @@ namespace GundamGame.BossDomain
                 sfxSource.pitch = c == 3 ? 1f : (0.90f + c * 0.08f);
                 sfxSource.PlayOneShot(c == 3 ? perfectClip : arrowHitClip, 0.78f);
                 sfxSource.pitch = 1f;
-                yield return new WaitForSecondsRealtime(c == 3 ? 0.35f : 0.44f);
+                yield return WaitActive(c == 3 ? 0.35f : 0.44f);
             }
             hud.SetCountdown("");
 
@@ -210,8 +217,9 @@ namespace GundamGame.BossDomain
             Quaternion bossBaseRot = bossVisual ? bossVisual.rotation : Quaternion.identity;
             bool failedEarly = false;
 
-            while (elapsedTotal < duration && !failedEarly)
+            while (elapsedTotal < duration && !failedEarly && !forcedResult.HasValue)
             {
+                if(Paused){musicSource.Pause();while(Paused)yield return null;musicSource.UnPause();yield return null;continue;}
                 float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
                 float tNow = Time.unscaledTime;
                 elapsedTotal += dt;
@@ -438,7 +446,7 @@ namespace GundamGame.BossDomain
             }
             musicSource.Stop();
 
-            bool playerWon = !failedEarly && mistakes <= maxMistakes;
+            bool playerWon = forcedResult ?? (!failedEarly && mistakes <= maxMistakes);
             hud.UpdateStats(Mathf.Max(0f, duration - elapsedTotal), mistakes, maxMistakes, combo, phrasesCleared);
             hud.ShowOutcome(
                 playerWon,
@@ -447,9 +455,10 @@ namespace GundamGame.BossDomain
                     : $"VƯỢT QUÁ {maxMistakes} LỖI ({mistakes} LỖI) · BOSS KÍCH HOẠT ĐÒN QUÁ TẢI!");
             sfxSource.PlayOneShot(playerWon ? perfectClip : missClip, 1f);
 
-            yield return new WaitForSecondsRealtime(1.65f);
+            yield return WaitActive(1.65f);
             hud.SetVisible(false);
 
+            Running=false;
             onComplete?.Invoke(new AuditionResult
             {
                 playerWon = playerWon,

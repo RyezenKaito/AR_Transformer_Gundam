@@ -101,7 +101,7 @@ namespace GundamLobby.Editor
             selector.Open();selector.Select(2);yield return Delay(.5f);
             Check(selector.PreviewModel.GetComponent<LobbyPreviewAnimation>()?.unitId=="Extreme","ONEX preview remains animated after auth switch");
             ScreenCapture.CaptureScreenshot(Folder+"/02_ONEX_Vietnamese.png");yield return Delay(.3f);selector.Close();
-            Check(VietnameseLocalizer.Translate("INVENTORY")!="INVENTORY","Vietnamese localizer translates core navigation");
+            Check(GundamGame.Loc.Text("INVENTORY")!="INVENTORY","Vietnamese localizer translates core navigation");
             dash.inventory.Open();yield return Delay(.4f);
             Check(dash.inventory.IsOpen&&dash.inventory.PreviewModel,"Account inventory opens with a valid Gundam model");
             dash.inventory.Close();dash.shopPanel.Open();yield return Delay(.4f);

@@ -75,7 +75,7 @@ namespace GundamGame.CombatDemo
             Vector2 position=mouse.position.ReadValue();
             if(mouse.rightButton.wasPressedThisFrame)mouseDragging=!OverUI(position);
             if(!mouse.rightButton.isPressed)mouseDragging=false;
-            if(mouseDragging){Vector2 delta=mouse.delta.ReadValue();Orbit(delta.x*mouseSensitivity,-delta.y*mouseSensitivity);}
+            if(mouseDragging){Vector2 delta=mouse.delta.ReadValue();var settings=GundamGame.GameSettingsManager.Current;Orbit(delta.x*mouseSensitivity*settings.cameraSensitivity,delta.y*mouseSensitivity*settings.cameraSensitivity*(settings.invertY?1:-1));}
             float scroll=mouse.scroll.ReadValue().y;
             if(Mathf.Abs(scroll)>.001f && !OverUI(position))ZoomByScroll(scroll);
         }

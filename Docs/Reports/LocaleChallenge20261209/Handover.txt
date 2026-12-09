@@ -1,0 +1,58 @@
+BÀN GIAO NGÔN NGỮ / NGOẠI TRANG / CHALLENGE — 09/12/2026
+
+1. Ngôn ngữ
+- Settings là nguồn chọn ngôn ngữ duy nhất. VietnameseLocalizer chỉ còn là compatibility bridge, không chạy bộ dịch và preference riêng nữa.
+- Đồng bộ Gundam.Settings.Language và Gundam.Language; tài khoản vẫn lưu preferredLanguage qua Settings hiện có.
+- UI tạo mới, đổi tab và nhãn động đều dùng bảng en/vi; bổ sung alias và template cho UI mới của Phúc/Duy, AI Advisor, Audition, Online, Shop, Campaign và phần chỉ số.
+- Sửa lỗi nhãn bị controller ghi đè lại bằng tiếng Việt nhưng binding thấy cùng key nên không dịch lại.
+- Cập nhật font ngoài Canvas rebuild để tránh tái phát lỗi UV/font cũ; bỏ việc quét/sửa mọi font ở mỗi frame của localizer nhập từ nhánh khác.
+- Chặn nhãn TMP chưa khởi tạo/null; không dịch nội dung đang nhập của người dùng.
+- Bộ bảng có 2.176 key ở mỗi ngôn ngữ, hai tập key trùng nhau, không key trùng trong từng bảng.
+- Tên Gundam, tên riêng, phím điều khiển và các thuật ngữ/viết tắt kỹ thuật vẫn giữ khi phù hợp. Không sửa text vẽ sẵn trong texture/artwork.
+
+2. Ngoại trang Coming Soon
+- SkinAvailability là cổng phát hành chung: chỉ ngoại hình mặc định (index 0) được sử dụng.
+- Card và chi tiết Shop hiện CHƯA MỞ BÁN / SẮP RA MẮT hoặc NOT FOR SALE / COMING SOON.
+- Khóa nút mua; Shop.Trade, PlayerProgress.BuySkin và EquipSkin đều chặn lại, kể cả tài khoản Admin có Free Purchase.
+- Không trừ Crystal, không ghi giao dịch. Không xóa quyền sở hữu cũ trong save; skin chưa phát hành không được áp dụng lên model hiện tại.
+
+3. Đội hình Challenge mới (chỉ số mỗi địch; chế độ Tiêu chuẩn)
+Màn | Cấp | Đội hình | HP | Giáp | ATK | DEF | SPD | Break
+CH-1 | 5 | 2 miniboss RX-78-2: Ranged + Melee | 400 | 75 | 70 | 55 | 125 | 60
+CH-2 | 10 | Blue Flame | 1050 | 200 | 88 | 72 | 132 | 85
+CH-3 | 15 | Hao Ling | 1400 | 280 | 102 | 90 | 136 | 105
+CH-4 | 20 | Justice Gundam | 1750 | 330 | 118 | 100 | 145 | 115
+CH-5 | 25 | Kamiki Burning | 2100 | 350 | 135 | 105 | 155 | 135
+CH-6 | 30 | Full Armor Unicorn | 2700 | 480 | 150 | 125 | 140 | 150
+
+- Mỗi boss giữ controller, 4 animation/VFX timeline và logic vũ khí đã xây dựng. Không thay thành một RX với chỉ số lớn.
+- Tái dùng 6 map native hiện tại: StreetCity / Warehouse / Desert / SunkenHarbor / Volcano / OrbitalFrontier.
+- Bảng thông tin địch trên màn chọn lấy tên, ảnh và số lượng từ profile thật, thêm cấp/HP/giáp/ATK của encounter.
+- Stat là cấu hình theo cấp hoàn chỉnh: không nhân lặp hệ số Challenge 1.25 cũ. Advanced chỉ tăng HP/giáp/ATK 15% ở bước này.
+- Clone cấu hình và profile lúc chạy; không sửa asset nguồn. Sát thương RX và lượng hồi giáp boss điều chỉnh tương ứng, giữ nguyên hit timing/VFX.
+- Boss cuối vẫn dùng Audition mới. Đây là vòng cân bằng đầu tiên; chưa đo tỷ lệ thắng bằng playtest dài hạn hay hai máy online.
+
+4. Kiểm thử và kết quả
+- Unity runtime/Editor compile thành công.
+- Combat/locale/cosmetic QA: 58 kiểm tra PASS, đủ 6 map, exact stats, model/controller thật, 4 timeline/boss, Audition vào/ra, đổi ngôn ngữ bằng nút Settings và lặp 4 chu kỳ.
+- Menu QA bổ sung: 16 kiểm tra PASS; đủ 5 tab Settings, Switch Gundam, Inventory, Shop, bảng Challenge cả 6 boss, Online PvP/Co-op, tiếng Việt và tiếng Anh.
+- Quét các nhãn TMP đang hoạt động trong lượt UI tiếng Anh: 0 nhãn Việt chưa dịch (ngoại trừ tên lựa chọn ngôn ngữ tự định danh Tiếng Việt).
+- Kiểm thử chặn mua gọi trực tiếp: số Crystal và save không đổi; mua/trang bị skin Coming Soon bị từ chối.
+- Không có Error/Exception runtime trong các lượt QA cuối. Đã khôi phục profile, Gundam và Settings sau test, trả Editor về HomeLobby ngoài Play Mode.
+- 12 file nguồn Settings vẫn giữ nguyên SHA-256 như trước sửa, chỉ cập nhật phần nối localization và UI game.
+- Chưa build lại .exe/APK, chưa thử online trên hai máy; chưa commit/push.
+
+5. Chỗ chỉnh sửa tiếp
+- Assets/Game/Features/Challenge/Resources/ChallengeEncounterCatalog.asset: đội hình và sáu chỉ số theo màn.
+- Assets/Game/Features/Challenge/Runtime/ChallengeEncounterCatalog.cs: áp dụng cấu hình vào clone runtime.
+- StoryArenaHost.cs: nạp roster mới cho preview và trận thật.
+- CampaignHud.Story.cs: enemy intel từ profile thực.
+- Assets/Game/Resources/Localization/en.json và vi.json: nguồn bản dịch chung.
+- LocalizationManager.cs / RuntimeTextCatalog.cs / VietnameseLocalizer.cs: binding và tương thích UI nhập từ hai branch.
+- SkinAvailability.cs / PlayerProgress.cs / ShopController.cs / ShopItemCard.cs / GundamSkinBinding.cs: khóa ngoại trang chưa phát hành.
+- Menu kiểm tra: Gundam > Integration > Run Language Cosmetics Challenge QA hoặc Run Full Menu Language QA.
+
+Báo cáo ảnh/test:
+- Docs/Reports/LocaleChallenge20261209/: 6 ảnh boss, Settings EN, Shop EN, Audition EN, PlayValidation.txt.
+- Docs/Reports/LocaleUiAudit20261209/: Settings VI, Shop VI, Online VI/EN, Challenge Intel EN và PlayValidation.txt.
+- Snapshot mã trước sửa: work/LocaleChallenge20261209/BeforeFix.zip.

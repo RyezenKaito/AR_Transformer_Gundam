@@ -19,10 +19,98 @@ namespace GundamLobby
         const string PrefCommander = "Gundam.Auth.CommanderName";
         const string PrefOffline = "Gundam.Auth.IsOffline";
         const string PrefRemember = "Gundam.Auth.Remember";
+        const string PrefServerIndex = "Gundam.Auth.ServerIndex";
+        const string PrefRecentUsers = "Gundam.Auth.RecentUsers";
+
+        public readonly struct ServerEntry
+        {
+            public readonly string Code;
+            public readonly string Label;
+            public readonly bool ForceOffline;
+            public ServerEntry(string code, string label, bool forceOffline)
+            {
+                Code = code;
+                Label = label;
+                ForceOffline = forceOffline;
+            }
+        }
+
+        public static readonly ServerEntry[] Servers =
+        {
+            new ServerEntry("S1", "S1 - Vành Đai Quỹ Đạo (OPEN)", false),
+            new ServerEntry("S2", "S2 - Đại Lộ Thành Phố (MỚI)", false),
+            new ServerEntry("S3", "S3 - Căn Cứ Cục Bộ (OFFLINE)", true)
+        };
+
+        public static int SelectedServerIndex
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt(PrefServerIndex, 0), 0, Servers.Length - 1);
+            set
+            {
+                PlayerPrefs.SetInt(PrefServerIndex, Mathf.Clamp(value, 0, Servers.Length - 1));
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static bool IsSelectedServerOffline => Servers[SelectedServerIndex].ForceOffline;
+
+        public static bool CanResumeRememberedUser(string username)
+        {
+            if (!HasRememberedSession || string.IsNullOrWhiteSpace(username)) return false;
+            return string.Equals(username.Trim(), RememberedUsername, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static List<string> GetSavedUsernames()
+        {
+            var result = new List<string>();
+            void TryAdd(string name)
+            {
+                string clean = (name ?? "").Trim();
+                if (string.IsNullOrEmpty(clean) || string.Equals(clean, "Guest", StringComparison.OrdinalIgnoreCase)) return;
+                if (!result.Exists(x => string.Equals(x, clean, StringComparison.OrdinalIgnoreCase)))
+                    result.Add(clean);
+            }
+
+            TryAdd(RememberedUsername);
+            string raw = PlayerPrefs.GetString(PrefRecentUsers, "");
+            if (!string.IsNullOrEmpty(raw))
+            {
+                var parts = raw.Split('|');
+                for (int i = 0; i < parts.Length; i++) TryAdd(parts[i]);
+            }
+
+            var vault = LoadVault();
+            if (vault != null && vault.accounts != null)
+            {
+                for (int i = vault.accounts.Count - 1; i >= 0; i--)
+                    TryAdd(vault.accounts[i].username);
+            }
+            return result;
+        }
+
+        static void RecordRecentUsername(string username)
+        {
+            string clean = (username ?? "").Trim();
+            if (string.IsNullOrEmpty(clean) || string.Equals(clean, "Guest", StringComparison.OrdinalIgnoreCase)) return;
+            var list = new List<string> { clean };
+            string raw = PlayerPrefs.GetString(PrefRecentUsers, "");
+            if (!string.IsNullOrEmpty(raw))
+            {
+                var parts = raw.Split('|');
+                for (int i = 0; i < parts.Length && list.Count < 6; i++)
+                {
+                    string p = (parts[i] ?? "").Trim();
+                    if (!string.IsNullOrEmpty(p) && !list.Exists(x => string.Equals(x, p, StringComparison.OrdinalIgnoreCase)))
+                        list.Add(p);
+                }
+            }
+            PlayerPrefs.SetString(PrefRecentUsers, string.Join("|", list));
+        }
 
         static readonly Regex UsernameRegex = new Regex("^[a-zA-Z0-9_.]{3,24}$", RegexOptions.Compiled);
 
         public static bool IsAuthenticated { get; private set; }
+        public static string Role {get;private set;}="user";
         public static string PlayerId { get; private set; } = "";
         public static string Username { get; private set; } = "";
         public static string CommanderName { get; private set; } = "";
@@ -49,6 +137,7 @@ namespace GundamLobby
             public string passwordHash;
             public int tutorialStatus;
             public string token;
+            public string role="user";
         }
 
         [Serializable]
@@ -61,6 +150,8 @@ namespace GundamLobby
         static void ResetStatic()
         {
             IsAuthenticated = false;
+            Role="user";
+            GundamGame.Administration.AdminAuthorizationService.Clear();
             PlayerId = "";
             Username = "";
             CommanderName = "";
@@ -154,12 +245,12 @@ namespace GundamLobby
             string u = (username ?? "").Trim();
             if (u.Length < 3 || u.Length > 24)
             {
-                error = "Tên đăng nhập phải từ 3 đến 24 ký tự.";
+                error = GundamGame.Loc.Get("text.2673b29e17ca");
                 return false;
             }
             if (!UsernameRegex.IsMatch(u))
             {
-                error = "Tên đăng nhập chỉ dùng chữ không dấu, số, dấu gạch dưới (_) hoặc dấu chấm (.).";
+                error = GundamGame.Loc.Get("text.fcfa1bcb42a5");
                 return false;
             }
             error = "";
@@ -170,12 +261,12 @@ namespace GundamLobby
         {
             if (string.IsNullOrEmpty(password) || password.Length < 4)
             {
-                error = "Mật khẩu phải có ít nhất 4 ký tự.";
+                error = GundamGame.Loc.Get("text.f58d228504d3");
                 return false;
             }
             if (password.Length > 64)
             {
-                error = "Mật khẩu tối đa 64 ký tự.";
+                error = GundamGame.Loc.Get("text.7147662728bb");
                 return false;
             }
             error = "";
@@ -192,7 +283,7 @@ namespace GundamLobby
             bool isNewAccount,
             bool isGuest,
             bool isOffline,
-            bool rememberMe)
+            bool rememberMe, string role="user")
         {
             string cleanPid = string.IsNullOrWhiteSpace(playerId)
                 ? ("pilot_" + UnityEngine.Random.Range(1000, 9999))
@@ -210,10 +301,13 @@ namespace GundamLobby
             IsGuest = isGuest;
             IsOfflineAccount = isOffline;
             IsAuthenticated = true;
+            Role=!isGuest&&!isOffline&&role=="admin"?"admin":"user";
+            if(isOffline&&!isGuest&&TryLocalResumeByToken(AuthToken,out var localProof)&&localProof.playerId==cleanPid&&localProof.role=="admin")Role="admin";
 
             if (!CloudSyncClient.IsSecondaryInstance)
             {
                 PlayerPrefs.SetString(PrefUsername, cleanUser);
+                if (!isGuest) RecordRecentUsername(cleanUser);
                 PlayerPrefs.SetInt(PrefRemember, rememberMe ? 1 : 0);
                 if (rememberMe && !isGuest && !string.IsNullOrEmpty(AuthToken))
                 {
@@ -232,6 +326,8 @@ namespace GundamLobby
 
             CloudSyncClient.SetAuthenticatedIdentity(cleanPid, AuthToken, reconnectCloud: !isOffline && !isGuest);
             PlayerProgress.SwitchAccount(cleanPid, cleanCmd, cloudSaveJson, isNewAccount);
+            GundamGame.GameSettingsManager.Current.language=PlayerProgress.PreferredLanguage=="en"?0:1;
+            GundamGame.GameSettingsManager.Apply(false);
 
             if (tutorialStatusFromServer > 0 && PlayerProgress.TutorialStatus == 0)
             {
@@ -250,6 +346,8 @@ namespace GundamLobby
         public static void Logout(HomeLobbyDashboard dashboard)
         {
             IsAuthenticated = false;
+            Role="user";
+            GundamGame.Administration.AdminAuthorizationService.Clear();
             PlayerId = "";
             Username = "";
             CommanderName = "";
@@ -260,6 +358,8 @@ namespace GundamLobby
 
             ClearRememberedSession();
             CloudSyncClient.DisconnectForLogout();
+            OnlineSquadPanel.ClearSession();
+            PlayerProgress.ClearSession();
             TutorialSpotlightUi.HideImmediate();
             TutorialDirector.ResetSessionUi();
 
@@ -370,6 +470,11 @@ namespace GundamLobby
 
         static string HashPassword(string salt, string password)
         {
+            if(salt!=null&&salt.StartsWith("pbkdf2:"))
+            {
+                string hex=salt.Substring(7);byte[] bytes=new byte[hex.Length/2];for(int i=0;i<bytes.Length;i++)bytes[i]=Convert.ToByte(hex.Substring(i*2,2),16);
+                using(var derive=new Rfc2898DeriveBytes(password??"",bytes,120000,HashAlgorithmName.SHA256))return BitConverter.ToString(derive.GetBytes(32)).Replace("-","").ToLowerInvariant();
+            }
             using (var sha = SHA256.Create())
             {
                 byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes((salt ?? "") + ":" + (password ?? "")));
@@ -377,6 +482,18 @@ namespace GundamLobby
                 for (int i = 0; i < hash.Length; i++) sb.Append(hash[i].ToString("x2"));
                 return sb.ToString();
             }
+        }
+
+        // Explicit provisioning, never grants privileges from a username alone.
+        public static bool HasProvisionedLocalAdmin=>LoadVault().accounts.Exists(a=>a.usernameLower=="admin"&&a.role=="admin");
+        public static void ProvisionLocalAdmin()
+        {
+            var vault=LoadVault();var account=vault.accounts.Find(a=>a.usernameLower=="admin");
+            if(File.Exists(VaultPath)&&!File.Exists(VaultPath+".before-admin"))File.Copy(VaultPath,VaultPath+".before-admin",false);
+            if(account==null){account=new LocalAccount{username="admin",usernameLower="admin",playerId="acc_"+Guid.NewGuid().ToString("N").Substring(0,12),commanderName="Admin"};vault.accounts.Add(account);}
+            account.salt="pbkdf2:b70f3de0857b84b9ac149b707ae5ff33";account.passwordHash="29097a0114e37397f9f2943b32f446da06100e646b98ebca212ff5b80e32bac2";account.role="admin";account.tutorialStatus=3;
+            // Invalidate earlier remembered sessions after this explicit password reset.
+            account.token="local_"+Guid.NewGuid().ToString("N");SaveVault(vault);
         }
 
         public static bool TryLocalRegister(string username, string commanderName, string password, out LocalAccount account, out string error)
@@ -393,7 +510,7 @@ namespace GundamLobby
             var vault = LoadVault();
             if (vault.accounts.Exists(a => string.Equals(a.usernameLower, lower, StringComparison.Ordinal)))
             {
-                error = "Tên đăng nhập này đã tồn tại trên máy. Hãy chọn tên khác hoặc chuyển sang Đăng nhập.";
+                error = GundamGame.Loc.Get("text.4c6d6e368332");
                 return false;
             }
 
@@ -422,7 +539,7 @@ namespace GundamLobby
             string lower = (username ?? "").Trim().ToLowerInvariant();
             if (string.IsNullOrEmpty(lower) || string.IsNullOrEmpty(password))
             {
-                error = "Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu.";
+                error = GundamGame.Loc.Get("text.e90ffcef431f");
                 return false;
             }
 
@@ -430,14 +547,14 @@ namespace GundamLobby
             var found = vault.accounts.Find(a => string.Equals(a.usernameLower, lower, StringComparison.Ordinal));
             if (found == null)
             {
-                error = "Tài khoản không tồn tại. Hãy nhấn tab ĐĂNG KÝ để tạo tài khoản mới.";
+                error = GundamGame.Loc.Get("text.85b192737ac8");
                 return false;
             }
 
             string computed = HashPassword(found.salt, password);
             if (!string.Equals(computed, found.passwordHash, StringComparison.Ordinal))
             {
-                error = "Mật khẩu không chính xác. Vui lòng kiểm tra lại.";
+                error = GundamGame.Loc.Get("text.e91dd2547b91");
                 return false;
             }
 

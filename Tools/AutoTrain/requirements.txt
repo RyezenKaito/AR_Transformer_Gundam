@@ -1,0 +1,6 @@
+# CPU build is enough: the networks have < 100k parameters and training is simulator-bound.
+torch>=2.4
+numpy>=1.26
+onnx>=1.16
+onnxruntime>=1.18
+matplotlib>=3.8

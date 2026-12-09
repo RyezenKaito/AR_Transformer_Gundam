@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using GundamGame.CombatDemo;
 
 namespace GundamLobby
 {
@@ -14,18 +13,8 @@ namespace GundamLobby
         StrikerDefinition shown;int version=-1;
         void OnEnable(){Refresh();}
         void LateUpdate(){if(shown!=dashboard.ActiveUnit||version!=PlayerProgress.Version)Refresh();}
-        public static string[] StatNames={"MAX HP","ATTACK","DEFENSE","SPEED","BREAK DMG","ARMOR"};
-        public static int[] BaseNumbers(StrikerDefinition u)
-        {
-            var profile=PlayerSelectionData.Supports(u.id)?PlayerSelectionData.Load(u.id):null;
-            return profile?new[]{profile.maxHealth,profile.attack,profile.defense,profile.speed,profile.breakDamage,profile.maxArmor}:new[]{u.hp,u.attack,u.defense,u.speed,u.breakDamage,u.armor};
-        }
-        public static int[] Numbers(StrikerDefinition u)
-        {
-            var raw=BaseNumbers(u);string[] keys={"hp","attack","defense","speed","break","armor"};
-            for(int i=0;i<raw.Length;i++)raw[i]=PlayerProgress.Scaled(u.id,raw[i],keys[i]);
-            return raw;
-        }
+        public static string[] StatNames={"HP TỐI ĐA","TẤN CÔNG","PHÒNG THỦ","TỐC ĐỘ","PHÁ GIÁP","GIÁP"};
+        public static int[] Numbers(StrikerDefinition u)=>new[]{PlayerProgress.Scaled(u.id,u.hp,"hp"),PlayerProgress.Scaled(u.id,u.attack,"attack"),PlayerProgress.Scaled(u.id,u.defense,"defense"),PlayerProgress.Scaled(u.id,u.speed,"speed"),PlayerProgress.Scaled(u.id,u.breakDamage,"break"),PlayerProgress.Scaled(u.id,u.armor,"armor")};
         public static float[] Scores(StrikerDefinition u){var n=Numbers(u);return new[]{Mathf.InverseLerp(300,1000,n[0]),Mathf.InverseLerp(50,200,n[1]),Mathf.InverseLerp(50,180,n[2]),Mathf.InverseLerp(120,180,n[3]),Mathf.InverseLerp(20,130,n[4]),Mathf.InverseLerp(60,500,n[5])};}
         public static string Grade(float score)=>score>=.90f?"S":score>=.75f?"A":score>=.60f?"B":score>=.40f?"C":"D";
         public void Refresh()
@@ -46,8 +35,7 @@ namespace GundamLobby
         {
             var v=new System.Collections.Generic.List<string>();
             foreach(var n in Numbers(u))v.Add(n.ToString("N0"));
-            var profile=PlayerSelectionData.Supports(u.id)?PlayerSelectionData.Load(u.id):null;
-            for(int i=0;i<4;i++)v.Add(profile&&i<profile.skills.Length?profile.skills[i].displayName+"  /  "+profile.skills[i].burstCost+" BURST":u.skillNames[i]+"  /  "+u.burstCosts[i]+" BURST");
+            for(int i=0;i<4;i++)v.Add(u.skillNames[i]+"  /  "+u.burstCosts[i]+" BURST");
             v.Add("5  /  START 2");v.Add("0 / 1 / 2 BURST");v.Add("+1 BURST / TURN");v.Add("5 BURST / FULL BURST");
             return v.ToArray();
         }

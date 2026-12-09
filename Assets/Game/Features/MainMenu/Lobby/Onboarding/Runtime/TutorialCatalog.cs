@@ -103,24 +103,14 @@ namespace GundamLobby
 
         public static TutorialIntel GetMapIntel(int mapIndex)
         {
-            // The primary lobby has four mode beacons; the six imported environments remain a separate asset catalog.
-            return GetModeIntel(mapIndex);
+            if (mapIndex < 0 || mapIndex >= MapIntels.Length) return MapIntels[0];
+            return MapIntels[mapIndex];
         }
 
         public static TutorialIntel GetModeIntel(int modeIndex)
         {
-            return modeIndex switch
-            {
-                0 => new TutorialIntel("CHẾ ĐỘ 01 · CHIẾN DỊCH", "CHAPTER 1 · CỐT TRUYỆN",
-                    "Chọn màn 1-1, 1-2 hoặc 1-3 trong Chapter 1.",
-                    "Đội RX-78-2 tầm xa, cận chiến và boss Sky Defender.", "Chơi trận tập huấn để làm quen tấn công, phản xạ và Burst."),
-                1 => ModeIntels[3],
-                2 => new TutorialIntel("CHẾ ĐỘ 03 · THỬ THÁCH", "NĂM BOSS HÀNH TINH",
-                    "Sao Thủy, Sao Kim, Sao Hỏa, Sao Mộc và Sao Thổ đều có thể chọn.",
-                    "Blue Flame, Hao Ling, Kamiki Burning, Justice và Full Armor Unicorn.", "Canh Dodge/Parry và hoàn thành minigame execution."),
-                3 => ModeIntels[1],
-                _ => ModeIntels[0]
-            };
+            if (modeIndex < 0 || modeIndex >= ModeIntels.Length) return ModeIntels[0];
+            return ModeIntels[modeIndex];
         }
     }
 }

@@ -12,7 +12,8 @@ namespace GundamGame.Challenge
     {
         public RectTransform safeArea, frame, content;
         public CanvasGroup contentGroup;
-        public Button backButton, deployButton;
+        public Button backButton, deployButton, inviteButton;
+        public TMP_Text inviteLabel;
         public Button[] planetButtons = new Button[5], skillButtons = new Button[4];
         public Image[] planetImages = new Image[5];
         public ChallengeMapGraphic[] rings = new ChallengeMapGraphic[5];
@@ -38,6 +39,10 @@ namespace GundamGame.Challenge
             owner = controller; theme = presentation;
             backButton.onClick.RemoveAllListeners();backButton.onClick.AddListener(owner.Close);
             deployButton.onClick.RemoveAllListeners();deployButton.onClick.AddListener(owner.DeploySelected);
+            EnsureInviteButton();
+            GundamLobby.OnlineSquadPanel.SquadChanged -= RefreshInviteBadge;
+            GundamLobby.OnlineSquadPanel.SquadChanged += RefreshInviteBadge;
+            RefreshInviteBadge();
             for(int i=0;i<5;i++)
             {
                 int id=i;planetButtons[i].onClick.RemoveAllListeners();planetButtons[i].onClick.AddListener(()=>owner.SelectPlanet(id));
@@ -60,7 +65,7 @@ namespace GundamGame.Challenge
             int clears=0;
             for(int i=0;i<5;i++)
             {
-                bool clear=PlayerPrefs.GetInt("Gundam.Challenge.Cleared."+i,0)>0;
+                bool clear=ChallengeProgress.Cleared(i);
                 if(clear)clears++;
                 bool available=controller.CanStartPlanet(i);
                 planetStates[i].text=(i==selected?"[ SELECTED ]  ":"")+(clear?"CLEAR":available?"READY":"UNAVAILABLE");
@@ -98,14 +103,46 @@ namespace GundamGame.Challenge
             deployPlate.TintEdge(ready?Amber:Line);
             deployPlate.top=ready?new Color(.30f,.19f,.07f):new Color(.08f,.11f,.14f);
             deployPlate.SetVerticesDirty();
-            missionState.text=ready?"BOSS ENCOUNTER  /  "+(PlayerPrefs.GetInt("Gundam.Challenge.Cleared."+selected,0)>0?"CLEARED":"READY TO START"):"BATTLEFIELD UNAVAILABLE";
+            missionState.text=ready?"BOSS ENCOUNTER  /  "+(ChallengeProgress.Cleared(selected)?"CLEARED":"READY TO START"):"BATTLEFIELD UNAVAILABLE";
             missionState.color=ready?accent:Muted;
             message.text=ready?"Inspect boss skills before starting.":"Battlefield data or Build Settings entry is unavailable.";
             var unit=GameSessionManager.EquippedGundam;
             unitName.text=unit?unit.displayName:"NO UNIT EQUIPPED";
             string id=PlayerSelectionData.EquippedId;
             unitStats.text=unit?$"ATK {GundamLobby.PlayerProgress.Scaled(id,unit.attack,"attack")}   DEF {GundamLobby.PlayerProgress.Scaled(id,unit.defense,"defense")}   SPD {GundamLobby.PlayerProgress.Scaled(id,unit.speed,"speed")}  /  BURST 2/5":"Return to the Lobby to select a playable unit.";
-            DismissSkill();RefreshWallet();
+            DismissSkill();RefreshWallet();RefreshInviteBadge();
+        }
+
+        void OnDestroy()
+        {
+            GundamLobby.OnlineSquadPanel.SquadChanged -= RefreshInviteBadge;
+        }
+
+        void EnsureInviteButton()
+        {
+            if (inviteButton || !deployPlate) return;
+            var deployRt = deployPlate.rectTransform;
+            deployRt.anchorMin = new Vector2(.505f, .022f);
+            deployRt.anchorMax = new Vector2(.945f, .095f);
+            deployRt.offsetMin = deployRt.offsetMax = Vector2.zero;
+
+            var card = deployPlate.transform.parent;
+            var invPlate = Plate(card, "Invite Co-op", .055f, .022f, .485f, .095f, Cyan, 12);
+            invPlate.top = new Color(.04f, .19f, .27f);
+            invPlate.SetVerticesDirty();
+            inviteButton = Button(invPlate, () => { if (owner) owner.OpenCoopInvite(); });
+            var f = deployLabel ? deployLabel.font : Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            inviteLabel = Text(invPlate.transform, "Invite label", "+ INVITE CO-OP", f, .04f, 0, .96f, 1, 18, White, TextAlignmentOptions.Center, true);
+        }
+
+        public void RefreshInviteBadge()
+        {
+            if (!inviteLabel) return;
+            string code = GundamLobby.OnlineSquadPanel.ActiveRoomCode;
+            int count = GundamLobby.OnlineSquadPanel.ActivePlayerCount;
+            inviteLabel.text = string.IsNullOrEmpty(code)
+                ? "+ INVITE CO-OP"
+                : $"SQUAD {count}/4 [{code}]";
         }
 
         public void RefreshWallet()

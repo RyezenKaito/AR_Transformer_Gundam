@@ -33,7 +33,6 @@ namespace GundamLobby
         void Awake()
         {
             if (!dashboard) dashboard = FindFirstObjectByType<HomeLobbyDashboard>();
-            BindLegacySceneReferences();
             for (int i = 0; i < plusButtons.Length && i < StatKeys.Length; i++)
             {
                 if (!plusButtons[i]) continue;
@@ -48,39 +47,12 @@ namespace GundamLobby
 
         void OnEnable()
         {
-            AuthSession.Authenticated += AccountChanged;
             Refresh();
         }
 
         void OnDisable()
         {
-            AuthSession.Authenticated -= AccountChanged;
             ClearPending();
-        }
-
-        void AccountChanged(){ClearPending();Refresh();}
-        T Child<T>(string name) where T:Component
-        {
-            var child=transform.Find(name);return child?child.GetComponent<T>():null;
-        }
-        void BindLegacySceneReferences()
-        {
-            // Older merged scenes contain the upgrade UI but no serialized component bindings.
-            if(!pointsLabel)pointsLabel=Child<TMP_Text>("Stat Points");
-            if(!applyButton)applyButton=Child<Button>("Apply Points");
-            if(!resetButton)resetButton=Child<Button>("Reset Points");
-            if(!costLabel)costLabel=Child<TMP_Text>("Upgrade Cost");
-            if(!ownedLabel)ownedLabel=Child<TMP_Text>("Owned Materials");
-            if(!levelUpButton)levelUpButton=Child<Button>("Level Up Button");
-            if(!levelUpLabel&&levelUpButton)levelUpLabel=levelUpButton.GetComponentInChildren<TMP_Text>(true);
-            if(!materialsButton)materialsButton=Child<Button>("Get Materials Button");
-            if(!feedbackLabel)feedbackLabel=Child<TMP_Text>("Upgrade Feedback");
-            string[] labels={"HP","ATK","DEF","SPD"};
-            for(int i=0;i<4;i++)
-            {
-                if(!statNameLabels[i])statNameLabels[i]=Child<TMP_Text>("Stat "+labels[i]);
-                if(!plusButtons[i])plusButtons[i]=Child<Button>("Add "+labels[i]);
-            }
         }
 
         void LateUpdate()
@@ -148,8 +120,7 @@ namespace GundamLobby
                     new Color(.025f, .07f, .10f, .92f), new Color(.14f, .28f, .35f, .80f));
             }
 
-            var allStats=EnglishLobbyStats.BaseNumbers(shown);
-            int[] rawStats = { allStats[0], allStats[1], allStats[2], allStats[3] };
+            int[] rawStats = { shown.hp, shown.attack, shown.defense, shown.speed };
             for (int i = 0; i < StatKeys.Length; i++)
             {
                 int savedPts = PlayerProgress.StatPoints(id, StatKeys[i]);

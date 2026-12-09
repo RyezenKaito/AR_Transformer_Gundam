@@ -28,6 +28,11 @@ namespace GundamLobby
    if(!currencyIcon){var t=transform.Find("Credits icon");if(t)currencyIcon=t.GetComponent<LobbyHeaderIcon>();}
    if(currencyIcon){currencyIcon.symbol=skin?LobbyHeaderIcon.Symbol.Crystal:LobbyHeaderIcon.Symbol.Credits;currencyIcon.color=priceLabel.color;currencyIcon.SetVerticesDirty();}
    var hover=GetComponent<LobbyHover>();if(hover){hover.normal=new Color(.025f,.047f,.071f,.98f);hover.hover=new Color(.035f,.10f,.145f,.99f);hover.pressed=new Color(.04f,.17f,.23f,.99f);}
+   if(owner.IsComingSoon(item))
+   {
+    priceLabel.text=GundamGame.Loc.Get("cosmetic.notForSale");
+    tradeLabel.text=GundamGame.Loc.Get("cosmetic.comingSoon");unitPriceLabel.text=GundamGame.Loc.Get("cosmetic.comingSoon");
+   }
   }
  }
 }

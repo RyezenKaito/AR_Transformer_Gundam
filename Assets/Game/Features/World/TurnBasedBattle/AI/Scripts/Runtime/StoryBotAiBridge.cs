@@ -406,7 +406,7 @@ namespace TurnBasedBattle.AI
 
         void OnGUI()
         {
-            if (package == null || package.Cinematic) return;
+            if (package == null || package.Cinematic || package.IsPaused || GundamGame.SettingsPanelUI.IsOpen || GundamGame.Administration.AdminPanelUI.IsOpen) return;
             EnsurePolicies();
             EnsureStyles();
 
@@ -435,7 +435,7 @@ namespace TurnBasedBattle.AI
             float y = rect.y + 8f;
             float w = panelW - 24f;
 
-            GUI.Label(new Rect(x, y, w, 22f), "THÔNG SỐ AI CHIẾN THUẬT  [B / F3]", titleStyle);
+            GUI.Label(new Rect(x, y, w, 22f), GundamGame.Loc.Text("THÔNG SỐ AI CHIẾN THUẬT  [B / F3]"), titleStyle);
             y += 24f;
 
             string[] names = { "Modulo", "Greedy", "PPO+GRU", "AlphaZero" };
@@ -451,18 +451,18 @@ namespace TurnBasedBattle.AI
             float tau = BattleStateExtractor.TemperatureForLevel(levelGlobal, telemetry.DdaTemperatureOffset);
             float alpha = BattleStateExtractor.OpponentAwarenessAlpha(levelGlobal);
             int sims = BattleStateExtractor.MctsSimulationsForLevel(levelGlobal);
-            GUI.Label(new Rect(x, y, w, 18f), $"Cấp AI: {levelGlobal}/30  |  τ={tau:F2}  |  α(GRU)={alpha:F2}  |  MCTS={sims}", labelStyle);
+            GUI.Label(new Rect(x, y, w, 18f), GundamGame.Loc.Text($"Cấp AI: {levelGlobal}/30  |  τ={tau:F2}  |  α(GRU)={alpha:F2}  |  MCTS={sims}"), labelStyle);
             y += 20f;
             levelGlobal = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(x, y, w, 16f), levelGlobal, 1f, 30f));
             y += 20f;
 
             string ppoStatus = ppoPolicy.IsModelLoaded ? "ONNX OK" : "FALLBACK";
             string azStatus = alphaZeroPolicy.IsModelLoaded ? "ONNX OK" : "FALLBACK";
-            GUI.Label(new Rect(x, y, w, 18f), $"Mô hình: PPO [{ppoStatus}]  |  AlphaZero [{azStatus}]", smallStyle);
+            GUI.Label(new Rect(x, y, w, 18f), GundamGame.Loc.Text($"Mô hình: PPO [{ppoStatus}]  |  AlphaZero [{azStatus}]"), smallStyle);
             y += 20f;
 
             GUI.Label(new Rect(x, y, w, 18f),
-                $"Đòn đánh địch: {(string.IsNullOrEmpty(lastMoveLabel) ? "Đang chờ lượt kẻ địch..." : lastMoveLabel)}", smallStyle);
+                GundamGame.Loc.Text($"Đòn đánh địch: {(string.IsNullOrEmpty(lastMoveLabel) ? "Đang chờ lượt kẻ địch..." : lastMoveLabel)}"), smallStyle);
             y += 22f;
 
             if (telemetry.HasDecision)
@@ -477,7 +477,7 @@ namespace TurnBasedBattle.AI
                     for (int i = 0; i < d.probabilities.Length && i < BattleStateExtractor.ActionLabels.Length; i++)
                     {
                         float p = Mathf.Clamp01(d.probabilities[i]);
-                        GUI.Label(new Rect(x, y, 125f, 18f), BattleStateExtractor.ActionLabels[i], smallStyle);
+                        GUI.Label(new Rect(x, y, 125f, 18f), GundamGame.Loc.Text(BattleStateExtractor.ActionLabels[i]), smallStyle);
                         var barBg = new Rect(x + 126f, y + 3f, w - 172f, 12f);
                         GUI.color = new Color(0.12f, 0.20f, 0.28f, 1f);
                         GUI.DrawTexture(barBg, Texture2D.whiteTexture);
@@ -491,7 +491,7 @@ namespace TurnBasedBattle.AI
             }
             else
             {
-                GUI.Label(new Rect(x, y, w, 24f), "Đang chờ lượt RX-78-2 suy luận ONNX...", smallStyle);
+                GUI.Label(new Rect(x, y, w, 24f), GundamGame.Loc.Text("Đang chờ lượt RX-78-2 suy luận ONNX..."), smallStyle);
             }
         }
     }

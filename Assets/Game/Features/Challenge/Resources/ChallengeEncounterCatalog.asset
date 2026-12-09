@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33aac0c351782c241ae59e5987c0d3d1, type: 3}
+  m_Name: ChallengeEncounterCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Challenge.ChallengeEncounterCatalog
+  encounters:
+  - stageId: CH-1
+    level: 5
+    opponents:
+    - {fileID: 11400000, guid: d2f8fa9d17ee78b4f94a9b029ed89674, type: 2}
+    - {fileID: 11400000, guid: a214c1e16d455814190fdb502e5217cd, type: 2}
+    hp: 400
+    armor: 75
+    attack: 70
+    defense: 55
+    speed: 125
+    breakDamage: 60
+  - stageId: CH-2
+    level: 10
+    opponents:
+    - {fileID: 11400000, guid: 0b579767801fcd941b62063ca8c8eeba, type: 2}
+    hp: 1050
+    armor: 200
+    attack: 88
+    defense: 72
+    speed: 132
+    breakDamage: 85
+  - stageId: CH-3
+    level: 15
+    opponents:
+    - {fileID: 11400000, guid: 5ab745a7e88a825409d6ae11000a3f08, type: 2}
+    hp: 1400
+    armor: 280
+    attack: 102
+    defense: 90
+    speed: 136
+    breakDamage: 105
+  - stageId: CH-4
+    level: 20
+    opponents:
+    - {fileID: 11400000, guid: 291ad4c0fe4461647848d81597f9d640, type: 2}
+    hp: 1750
+    armor: 330
+    attack: 118
+    defense: 100
+    speed: 145
+    breakDamage: 115
+  - stageId: CH-5
+    level: 25
+    opponents:
+    - {fileID: 11400000, guid: 297d050e10adbcb46a8467a86ca404ec, type: 2}
+    hp: 2100
+    armor: 350
+    attack: 135
+    defense: 105
+    speed: 155
+    breakDamage: 135
+  - stageId: CH-6
+    level: 30
+    opponents:
+    - {fileID: 11400000, guid: fb00cc4b97a4eb84bb42b66e8214f0c0, type: 2}
+    hp: 2700
+    armor: 480
+    attack: 150
+    defense: 125
+    speed: 140
+    breakDamage: 150

@@ -19,11 +19,16 @@ namespace GundamGame.CombatDemo
         public int SelectedSkill { get; private set; }
         public int GuardTurns => guardTurns;
         public bool IsCasting => casting;
+        public bool IsStoryBattle { get; set; }
+        public event System.Action<BattleReactionResult> ReactionResolved;
         public bool EnemiesFrozen { get; private set; }
         public string Notice { get; private set; } = "SELECT TARGET AND SKILL";
-        public bool Incoming => actor && actor!=Player;
-        public float IncomingProgress => Mathf.Clamp01(elapsed/1.1f);
-        public float IncomingRemaining => Mathf.Max(0,1.1f-elapsed);
+        public bool Incoming => !casting && actor && actor!=Player && (!enemyBrain||enemyBrain.Move.hits>0) && enemyHits==0;
+        public float IncomingDuration=>enemyBrain?enemyBrain.FirstHitTime:1.1f;
+        public string IncomingMove=>enemyBrain?enemyBrain.Move.label:"BEAM RIFLE";
+        public bool CanDefend=>Incoming&&!reacted&&!Paused;
+        public float IncomingProgress => Mathf.Clamp01(elapsed/IncomingDuration);
+        public float IncomingRemaining => IncomingDuration-elapsed;
         public bool CanExecute => Ready && !Paused && Burst>=Profile.skills[SelectedSkill].burstCost;
         RougeArenaCamera orbit;
         CombatTestScene testScene;
@@ -37,6 +42,7 @@ namespace GundamGame.CombatDemo
         public bool Cinematic => casting && skill == 3;
         public bool Ready => !casting && actor == Player && Player && Player.IsAlive && Enemies.Any(e => e.IsAlive);
         public bool Paused { get; set; }
+        public bool UseExternalHud { get; set; }
         readonly RougeTurnOrder turns = new();
         LobbyPreviewAnimation motion;
         UnicornCombatEffects fx;
@@ -58,6 +64,10 @@ namespace GundamGame.CombatDemo
         public ExtremeSkillEffects Energy => energy;
         float elapsed, duration, reaction;
         bool casting, reacted;
+        EnemyBrain enemyBrain;int enemyHits;
+        public Transform RightHand=>rightHand;
+        public int DrainBurst(int amount){int spent=Mathf.Min(Burst,Mathf.Max(0,amount));Burst-=spent;return spent;}
+        public void RefreshTurnSpeed(DemoFighter fighter,int previousSpeed)=>turns.SpeedChanged(fighter,previousSpeed);
         AnimationClip idle;
         Vector3 cameraHome;
         Quaternion cameraRotation;
@@ -90,6 +100,8 @@ namespace GundamGame.CombatDemo
             Player.visual = model.transform;
             Player.height = 2;
             Player.lowerImportedArmsAtRest = false;
+            Player.rightArm=rightHand.parent?rightHand.parent:rightHand;
+            Player.leftArm=leftHand.parent?leftHand.parent:leftHand;
             profile.ApplyStats(Player);
             baselineDefense = Player.defense;
             Player.ResetFighter();
@@ -117,13 +129,15 @@ namespace GundamGame.CombatDemo
             energy=gameObject.AddComponent<ExtremeSkillEffects>();
             energy.Initialize();
             turns.Reset(Player,enemies);
-            Advance();
+            actor=Player; // Opponent Awake/Bind must finish before the first AI turn.
         }
 
         void Start()
         {
+            Advance();
             testScene=GetComponentInParent<CombatTestScene>();
-            Hud=ExtremeBattleHud.Create(this,hudPrefab,hudArt);
+            if(!IsStoryBattle)
+                Hud=ExtremeBattleHud.Create(this,hudPrefab,hudArt);
         }
 
         public void PreviewTurns(List<DemoFighter> output,int count)
@@ -148,6 +162,7 @@ namespace GundamGame.CombatDemo
         public bool ExecuteSelected() => Cast(SelectedSkill);
 
         public void ChargeForTest() => Burst=5;
+        public void SetBurstForAdmin(int value){GundamGame.Administration.AdminAuthorizationService.Demand();Burst=Mathf.Clamp(value,0,5);}
 
         public void SetEnemiesFrozen(bool value)
         {
@@ -198,25 +213,30 @@ namespace GundamGame.CombatDemo
         public void ResumeAfterExternalDomain()=>Advance();
         void Advance()
         {
+            if(enemyBrain){enemyBrain.Finish();enemyBrain=null;}
             casting = false;
             if(!Player.IsAlive || Enemies.All(e=>!e.IsAlive)) {actor=null;return;}
             if(!target.IsAlive) target=Enemies.First(e=>e.IsAlive);
-            do { actor=turns.TakeNext(); } while(EnemiesFrozen && actor && actor!=Player);
+            do { actor=turns.TakeNext(); } while((EnemiesFrozen && actor && actor!=Player)||GundamGame.Administration.BattleDebugSession.SkipEnemy(actor));
             if(actor&&actor!=Player&&BeforeEnemyTurnIntercept!=null&&BeforeEnemyTurnIntercept(actor))return;
             Notice=actor==Player?"SELECT TARGET AND SKILL":actor.displayName+" / PREPARING ATTACK";
             elapsed=0; reacted=false; reaction=1;
+            enemyHits=0;
             if(actor!=Player)
             {
-                var attacker=actor;
-                fx.EnemyWarning(()=>attacker.MuzzlePoint,Player.AimPoint,0,1.1f);
+                enemyBrain=actor.GetComponent<EnemyBrain>();
+                if(enemyBrain){enemyBrain.Begin(Player);Notice=enemyBrain.Move.label;}
+                else {var attacker=actor;fx.EnemyWarning(()=>attacker.MuzzlePoint,Player.AimPoint,0,1.1f);}
             }
         }
 
         public bool Cast(int index)
         {
-            if(Paused || !Ready || index<0 || index>=4 || Burst<Profile.skills[index].burstCost) return false;
+            if(Paused || !Ready || GundamLobby.OnlineBattleSync.IsPvpTurnLocked || index<0 || index>=4 || Burst<Profile.skills[index].burstCost) return false;
             SelectedSkill=index;
             skill=index;casting=true;nextCue=0;elapsed=0;
+            foreach(var enemy in Enemies)enemy.SetPlayerUltimateActive(index==3);
+            GundamGame.AudioManager.Skill("Extreme",index,"charge");
             resolvedCues.Clear();
             energy.Clear();
             var data=Profile.skills[index];
@@ -284,29 +304,55 @@ namespace GundamGame.CombatDemo
                 }
                 if(t>=1)
                 {
-                    if(skill==3)RestoreCamera();
-                    LastUltimatePunches=skill==3?energy.PunchRingCount:LastUltimatePunches;
-                    SkillCompletions++;
-                    energy.Clear();
-                    Player.visual.localRotation=visualRestRotation;
-                    motion.PlayCombatClip(idle,false);
-                    Burst=Mathf.Min(5,Burst+1+(skill==0?1:0));
-                    if(skill!=1 && guardTurns>0 && --guardTurns==0)Player.defense=baselineDefense;
-                    if(skill!=0 && lockTurns>0 && --lockTurns==0)locked=null;
-                    Advance();
+                    FinishPlayerAction();
                 }
+            }
+            else if(actor!=Player && enemyBrain)
+            {
+                enemyBrain.Evaluate(elapsed,EnemyCue);
+                fx.SetEnemyJavelin(enemyBrain.IsMelee&&enemyBrain.Slot==2&&enemyBrain.BladeLit,enemyBrain.BladeBase,enemyBrain.BladeTip);
+                if(elapsed>=enemyBrain.Duration)Advance();
             }
             else if(actor!=Player && elapsed>=1.1f)
             {
+                if(!reacted) ReactionResolved?.Invoke(BattleReactionResult.Hit);
                 fx.Beam(actor.MuzzlePoint,Player.AimPoint,true);
                 Player.ReceiveCombatHit(actor.attack,(actor.attack+actor.breakDamage)*.5f,reaction);
                 Advance();
             }
         }
+        void FinishPlayerAction()
+        {
+            if(!casting)return;
+            if(skill==3)RestoreCamera();
+            LastUltimatePunches=skill==3?energy.PunchRingCount:LastUltimatePunches;SkillCompletions++;
+            energy.Clear();Player.visual.localRotation=visualRestRotation;motion.PlayCombatClip(idle,false);
+            Burst=Mathf.Min(5,Burst+1+(skill==0?1:0));
+            foreach(var enemy in Enemies){enemy.SetPlayerUltimateActive(false);if(enemy.TryGetComponent<EnemyBrain>(out var brain)&&skill!=1)brain.EndGuard();if(enemy.ChallengeBoss)enemy.ChallengeBoss.CompletePlayerTurn();}
+            if(skill!=1&&guardTurns>0&&--guardTurns==0)Player.defense=baselineDefense;
+            if(skill!=0&&lockTurns>0&&--lockTurns==0)locked=null;
+            GundamGame.AudioManager.Skill("Extreme",skill,"recovery");Advance();
+        }
+        public void CompleteChallengeExecution(){if(casting)FinishPlayerAction();}
+        void EnemyCue(EnemyProfile.Cue cue)
+        {
+            EnemyAttackPresentation.Play(cue,enemyBrain,Player,fx,()=>elapsed,enemyHits,reacted&&reaction==0);
+            if(cue!=EnemyProfile.Cue.Hit)return;
+            if(enemyHits==0&&!reacted)ReactionResolved?.Invoke(BattleReactionResult.Hit);
+            float contact=EnemyAttackPresentation.Contacts(enemyBrain,Player)?reaction:0;
+            int hit=enemyHits++;
+            if(enemyBrain.ChallengeBoss)enemyBrain.ChallengeBoss.ResolveHit(Player,hit,contact,Player.defense);
+            else
+            {
+                var move=enemyBrain.Move;float raw=move.damage/(float)Mathf.Max(1,move.hits)*100f/(100+Player.defense);
+                float armor=(actor.attack+actor.breakDamage)*.5f*move.armorMultiplier/Mathf.Max(1,move.hits);
+                Player.ReceivePreciseCombatHit(raw,armor,contact,0);
+            }
+        }
 
         void ReadInput()
         {
-            if(Cinematic || Paused)return;
+            if(IsStoryBattle || Cinematic || Paused || GundamLobby.OnlineBattleSync.IsPvpTurnLocked)return;
             var key=Keyboard.current;
             if(key!=null)
             {
@@ -336,6 +382,7 @@ namespace GundamGame.CombatDemo
                 (id>=30&&id<=32)||id==40||id==50;
             if(!valid)return;
             resolvedCues.Add(id);
+            GundamGame.AudioManager.Skill("Extreme",skill,"fire");
             Vector3 forward=(EnemyCenter-HandsCenter).normalized;
             if(id==10)
             {
@@ -399,6 +446,7 @@ namespace GundamGame.CombatDemo
                     }
                 }
                 if(id==0)energy.Beam(rightHand.position,enemy.AimPoint,Cyan,.11f,.25f);
+                GundamGame.AudioManager.Skill("Extreme",skill,"impact");
                 float hpDamage=Player.attack*hp*share;
                 float armorDamage=(Player.attack+Player.breakDamage)*.5f*armor*share;
                 enemy.ReceiveCombatHit(Mathf.RoundToInt(hpDamage),armorDamage);
@@ -419,18 +467,27 @@ namespace GundamGame.CombatDemo
         }
 
         public bool ReactionWindowOpen => !casting && actor && actor!=Player && !reacted && elapsed>=.76f;
-        public event System.Action<BattleReactionResult> ReactionResolved;
 
         public void Defend(bool parry)
         {
-            if(Paused || reacted || actor==Player || !actor)return;
+            if(!CanDefend)return;
             reacted=true;
             Notice=elapsed<.76f?"TOO EARLY":parry?"PARRY":"DODGE";
-            if(elapsed<.76f){ReactionResolved?.Invoke(BattleReactionResult.Hit);return;}
-            reaction=parry?(Player.defense*1.25f>actor.attack?0:.5f):
-                (Player.speed>actor.speed || UnityEngine.Random.value<.5f?0:1);
-            ReactionResolved?.Invoke(!parry?(reaction==0?BattleReactionResult.Dodge:BattleReactionResult.Hit):
-                reaction==0?BattleReactionResult.FullBlock:BattleReactionResult.HalfBlock);
+            if(elapsed<.76f)
+            {
+                ReactionResolved?.Invoke(BattleReactionResult.Hit);
+                return;
+            }
+            if(parry)
+            {
+                reaction=Player.defense*1.25f>actor.attack?0:.5f;
+                ReactionResolved?.Invoke(reaction<=.01f?BattleReactionResult.FullBlock:BattleReactionResult.HalfBlock);
+            }
+            else
+            {
+                reaction=(Player.speed>actor.speed || UnityEngine.Random.value<.5f)?0:1;
+                ReactionResolved?.Invoke(reaction<=.01f?BattleReactionResult.Dodge:BattleReactionResult.Hit);
+            }
         }
 
         public void SetCameraHome(Vector3 position,Quaternion rotation,Vector3 focus)
@@ -444,3 +501,4 @@ namespace GundamGame.CombatDemo
 
     }
 }
+

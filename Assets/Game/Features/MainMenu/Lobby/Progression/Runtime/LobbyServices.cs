@@ -10,11 +10,11 @@ namespace GundamLobby
  {
   public HomeLobbyDashboard dashboard;
   static LobbyServices instance; static int closedFrame=-1;
-  public static bool BlocksInput=>OnlineSquadPanel.BlocksInput||GundamStoryJournal.BlocksInput||AuthOverlayUi.IsBlocking||TutorialSpotlightUi.IsModalBlocking||instance&&instance.root&&instance.root.activeSelf||closedFrame==Time.frameCount;
+  public static bool BlocksInput=>GundamGame.SettingsPanelUI.IsOpen||GundamGame.Administration.AdminPanelUI.IsOpen||OnlineSquadPanel.BlocksInput||GundamStoryJournal.BlocksInput||AuthOverlayUi.IsBlocking||TutorialSpotlightUi.IsModalBlocking||instance&&instance.root&&instance.root.activeSelf||closedFrame==Time.frameCount;
   public static bool IsStoryOpen=>GundamStoryJournal.IsOpen;
   GameObject root;RectTransform box;TMP_FontAsset font;TMP_Text title,notice,cloudStatus;string page;int version=-1;TMP_InputField nameInput,urlInput,playerIdInput;
   public static LobbyServices For(HomeLobbyDashboard d){if(!instance){instance=d.gameObject.GetComponent<LobbyServices>();if(!instance)instance=d.gameObject.AddComponent<LobbyServices>();instance.dashboard=d;}return instance;}
-  void Awake(){instance=this;AudioListener.volume=PlayerPrefs.GetFloat("Gundam.AudioVolume",.8f);if(!Application.isEditor&&PlayerPrefs.HasKey("Gundam.Fullscreen"))Screen.fullScreen=PlayerPrefs.GetInt("Gundam.Fullscreen")==1;}
+  void Awake(){instance=this;}
   void Start()
   {
    if(!dashboard)dashboard=FindFirstObjectByType<HomeLobbyDashboard>();
@@ -27,10 +27,12 @@ namespace GundamLobby
    }
    var selection=dashboard.striker.selectionCanvas;
    foreach(var b in selection.GetComponentsInChildren<Button>(true))if(b.name.Contains("Comms"))Bind(b,()=>Open("ACTIVITY"));
+   if(!AuthOverlayUi.IsBlocking)GundamBgmManager.SetState(BgmState.Lobby,1.0f);
   }
   static void Bind(Button b,UnityEngine.Events.UnityAction action){b.onClick=new Button.ButtonClickedEvent();b.onClick.AddListener(action);}
   public void Open(string section)
   {
+   if(section=="SETTINGS"){Close();GundamGame.SettingsPanelUI.Open();return;}
    if(section=="STORY"||section=="UPDATE"){Close();GundamStoryJournal.For(dashboard).Open();return;}
    page=section;
    BuildRoot();root.SetActive(true);Render();
@@ -53,19 +55,21 @@ namespace GundamLobby
    page="CONFIRM";BuildRoot();root.SetActive(true);Base(heading);Text(description,40,146,920,290,26,ProgressionUi.Muted);
    Button("XÁC NHẬN",40,594,440,()=>{Close();action();},true);Button("HỦY BỎ",520,594,440,Close);
   }
-  static string SectionTitle(string key)=>key switch
-  {
-   "COMMANDER PROFILE"=>"HỒ SƠ CHỈ HUY",
-   "SETTINGS"=>"CÀI ĐẶT HỆ THỐNG",
-   "MAIL"=>"HỘP THƯ TIẾP TẾ",
-   "MISSIONS"=>"NHIỆM VỤ CHIẾN DỊCH",
-   "ITEM GUIDE"=>"CẨM NANG VẬT PHẨM",
-   "CREDITS"=>"TÀI NGUYÊN CREDITS",
-   "CRYSTALS"=>"TÀI NGUYÊN CRYSTALS",
-   "TRANSACTIONS"=>"LỊCH SỬ GIAO DỊCH",
-   "ACTIVITY"=>"NHẬT KÝ HOẠT ĐỘNG",
-   _=>key
-  };
+  static string SectionTitle(string key)=>VietnameseLocalizer.IsVietnamese
+   ? (key switch
+   {
+    "COMMANDER PROFILE"=>"HỒ SƠ CHỈ HUY",
+    "SETTINGS"=>"CÀI ĐẶT HỆ THỐNG",
+    "MAIL"=>"HỘP THƯ TIẾP TẾ",
+    "MISSIONS"=>"NHIỆM VỤ CHIẾN DỊCH",
+    "ITEM GUIDE"=>"CẨM NANG VẬT PHẨM",
+    "CREDITS"=>"TÀI NGUYÊN CREDITS",
+    "CRYSTALS"=>"TÀI NGUYÊN CRYSTALS",
+    "TRANSACTIONS"=>"LỊCH SỬ GIAO DỊCH",
+    "ACTIVITY"=>"NHẬT KÝ HOẠT ĐỘNG",
+    _=>key
+   })
+   : key;
   void Base(string heading)
   {
    Clear();ProgressionUi.Shape("Panel",box,0,0,1000,750,new Color(.025f,.06f,.095f,.99f),new Color(.11f,.35f,.44f));
@@ -109,28 +113,77 @@ namespace GundamLobby
   }
   void Settings()
   {
-   Text("ÂM LƯỢNG   "+Mathf.RoundToInt(AudioListener.volume*100)+"%",40,148,360,34,25);
-   Button("- 10%",40,194,140,()=>SetVolume(-.1f));Button("+ 10%",194,194,140,()=>SetVolume(.1f));
-   Text("HIỂN THỊ   "+(Screen.fullScreen?"TOÀN MÀN HÌNH":"CỬA SỔ"),420,148,460,34,25);
-   Button("ĐỔI CHẾ ĐỘ MÀN HÌNH",420,194,320,()=>{Screen.fullScreen=!Screen.fullScreen;PlayerPrefs.SetInt("Gundam.Fullscreen",Screen.fullScreen?1:0);PlayerPrefs.Save();Render();});
+   bool vi=VietnameseLocalizer.IsVietnamese;
 
-   ProgressionUi.Shape("Cloud Divider",box,40,264,920,1,new Color(.12f,.30f,.38f),Color.clear);
-   Text("ĐỒNG BỘ MÁY CHỦ CLOUD  /  BACKEND",40,282,900,32,21,ProgressionUi.Cyan);
-   cloudStatus=Text(FormatCloudStatus(),40,318,920,30,19,CloudSyncClient.IsOnline?new Color(.24f,.90f,.62f):ProgressionUi.Muted);
+   // Row 1: Master Volume | BGM Volume | Language (VI / EN)
+   Text((vi?"ÂM LƯỢNG TỔNG  ":"MASTER AUDIO  ")+Mathf.RoundToInt(AudioListener.volume*100)+"%",40,136,270,30,19);
+   Button("-10%",40,170,118,()=>SetVolume(-.1f));
+   Button("+10%",166,170,118,()=>SetVolume(.1f));
 
-   Text("ĐỊA CHỈ MÁY CHỦ (LOCAL HOẶC CLOUD HTTPS)",40,362,590,26,17,ProgressionUi.Muted);
-   urlInput=MakeInput("CloudUrl",CloudSyncClient.BaseUrl,40,392,590,48,140);
-   Text("MÃ NGƯỜI CHƠI",650,362,310,26,17,ProgressionUi.Muted);
-   playerIdInput=MakeInput("PlayerId",CloudSyncClient.PlayerId,650,392,310,48,32);
+   string bgmLbl=GundamBgmManager.IsMuted?(vi?"TẮT":"MUTE"):Mathf.RoundToInt(GundamBgmManager.Volume*100)+"%";
+   Text((vi?"NHẠC NỀN (BGM)  ":"MUSIC (BGM)  ")+bgmLbl,312,136,330,30,19,ProgressionUi.Cyan);
+   Button("-10%",312,170,94,()=>{GundamBgmManager.AdjustVolume(-.1f);Render();});
+   Button("+10%",414,170,94,()=>{GundamBgmManager.AdjustVolume(.1f);Render();});
+   Button(GundamBgmManager.IsMuted?(vi?"BẬT":"ON"):(vi?"TẮT":"MUTE"),516,170,112,()=>{GundamBgmManager.ToggleMute();Render();},!GundamBgmManager.IsMuted);
 
-   Button("LƯU & KẾT NỐI",40,464,300,()=>{CloudSyncClient.Configure(urlInput.text,playerIdInput.text);notice.text="Đang kết nối "+CloudSyncClient.BaseUrl+" ("+CloudSyncClient.PlayerId+")";},true);
-   Button("TẢI TỪ CLOUD",356,464,290,()=>{CloudSyncClient.PullFromCloud();notice.text="Đang tải dữ liệu từ Cloud...";});
-   Button("ĐẨY LÊN CLOUD",662,464,298,()=>{CloudSyncClient.PushToCloud("Tải lên thủ công từ Cài đặt");notice.text="Đang lưu dữ liệu lên Cloud...";});
+   Text(vi?"NGÔN NGỮ  /  LANGUAGE":"LANGUAGE  /  NGÔN NGỮ",654,136,306,30,19,ProgressionUi.Cyan);
+   Button("TIẾNG VIỆT",654,170,148,()=>{VietnameseLocalizer.SetLanguage(true);Render();},vi);
+   Button("ENGLISH",810,170,150,()=>{VietnameseLocalizer.SetLanguage(false);Render();},!vi);
 
-   Button("XEM LẠI HƯỚNG DẪN TÂN THỦ",40,534,448,()=>{Close();TutorialDirector.RestartFromSettings(dashboard);},true);
-   Button("ĐĂNG XUẤT / ĐỔI TÀI KHOẢN",512,534,448,()=>{Close();AuthSession.Logout(dashboard);},false);
+   // Row 2: Display Mode | Graphics Quality | FPS Cap
+   Text((vi?"HIỂN THỊ: ":"DISPLAY: ")+(Screen.fullScreen?(vi?"TOÀN MÀN HÌNH":"FULLSCREEN"):(vi?"CỬA SỔ":"WINDOWED")),40,234,270,28,18);
+   Button(vi?"ĐỔI MÀN HÌNH":"TOGGLE DISPLAY",40,266,244,()=>{Screen.fullScreen=!Screen.fullScreen;PlayerPrefs.SetInt("Gundam.Fullscreen",Screen.fullScreen?1:0);PlayerPrefs.Save();Render();});
 
-   Text("Local Docker: http://localhost:8000   ·   Cloud: https://gundam-cloud-api.onrender.com\nMọi thay đổi đều tự động lưu theo từng tài khoản và đồng bộ Cloud.",40,598,920,76,18,ProgressionUi.Muted);
+   int qTier=PlayerPrefs.GetInt("Gundam.QualityLevel",2);
+   Text(vi?"CHẤT LƯỢNG ĐỒ HỌA":"GRAPHICS QUALITY",312,234,320,28,18);
+   Button(vi?"THẤP":"LOW",312,266,98,()=>{ApplyQualityPreset(0,true);Render();},qTier==0);
+   Button(vi?"VỪA":"MED",418,266,98,()=>{ApplyQualityPreset(1,true);Render();},qTier==1);
+   Button(vi?"CAO":"HIGH",524,266,104,()=>{ApplyQualityPreset(2,true);Render();},qTier>=2);
+
+   int fps=PlayerPrefs.GetInt("Gundam.TargetFps",60);
+   Text(vi?"GIỚI HẠN KHUNG HÌNH (FPS)":"FRAME RATE CAP (FPS)",654,234,306,28,18);
+   Button("30",654,266,96,()=>{ApplyFpsCap(30,true);Render();},fps==30);
+   Button("60",758,266,96,()=>{ApplyFpsCap(60,true);Render();},fps==60);
+   Button("MAX",862,266,98,()=>{ApplyFpsCap(-1,true);Render();},fps<=0);
+
+   // Row 3: Cloud Server Sync
+   ProgressionUi.Shape("Cloud Divider",box,40,328,920,1,new Color(.12f,.30f,.38f),Color.clear);
+   Text(vi?"ĐỒNG BỘ MÁY CHỦ CLOUD  /  BACKEND":"CLOUD SERVER SYNC  /  BACKEND",40,340,900,28,19,ProgressionUi.Cyan);
+   cloudStatus=Text(FormatCloudStatus(),40,370,920,26,17,CloudSyncClient.IsOnline?new Color(.24f,.90f,.62f):ProgressionUi.Muted);
+
+   Text(vi?"ĐỊA CHỈ MÁY CHỦ (CLOUD HTTPS / LOCAL)":"SERVER URL (CLOUD HTTPS / LOCAL)",40,404,590,24,16,ProgressionUi.Muted);
+   urlInput=MakeInput("CloudUrl",CloudSyncClient.BaseUrl,40,430,590,44,140);
+   Text(vi?"MÃ NGƯỜI CHƠI":"PLAYER ID",650,404,310,24,16,ProgressionUi.Muted);
+   playerIdInput=MakeInput("PlayerId",CloudSyncClient.PlayerId,650,430,310,44,32);
+
+   Button(vi?"LƯU & KẾT NỐI":"SAVE & CONNECT",40,486,300,()=>{CloudSyncClient.Configure(urlInput.text,playerIdInput.text);notice.text=(vi?"Đang kết nối ":"Connecting to ")+CloudSyncClient.BaseUrl+" ("+CloudSyncClient.PlayerId+")";},true);
+   Button(vi?"TẢI TỪ CLOUD":"PULL CLOUD",356,486,290,()=>{CloudSyncClient.PullFromCloud();notice.text=vi?"Đang tải dữ liệu từ Cloud...":"Pulling profile from Cloud...";});
+   Button(vi?"ĐẨY LÊN CLOUD":"UPLOAD LOCAL",662,486,298,()=>{CloudSyncClient.PushToCloud("Manual upload from Settings");notice.text=vi?"Đang lưu dữ liệu lên Cloud...":"Uploading profile to Cloud...";});
+
+   // Row 4: Tutorial & Account
+   Button(vi?"XEM LẠI HƯỚNG DẪN TÂN THỦ":"REPLAY TUTORIAL",40,552,448,()=>{Close();TutorialDirector.RestartFromSettings(dashboard);},true);
+   Button(vi?"ĐĂNG XUẤT / ĐỔI TÀI KHOẢN":"LOGOUT / SWITCH ACCOUNT",512,552,448,()=>{Close();AuthSession.Logout(dashboard);},false);
+
+   Text(vi
+    ? "Mọi thay đổi (Âm thanh, Ngôn ngữ, Đồ họa, Tiến độ) tự động lưu theo tài khoản & đồng bộ Cloud."
+    : "All preferences (Audio, Language, Graphics, Progress) auto-save per account & sync to Cloud.",
+    40,612,920,56,17,ProgressionUi.Muted);
+  }
+
+  static void ApplyQualityPreset(int tier,bool save)
+  {
+   tier=Mathf.Clamp(tier,0,2);
+   int count=Mathf.Max(1,QualitySettings.names.Length);
+   int targetIndex=tier==0?0:(tier==1?count/2:count-1);
+   QualitySettings.SetQualityLevel(Mathf.Clamp(targetIndex,0,count-1),true);
+   if(save){PlayerPrefs.SetInt("Gundam.QualityLevel",tier);PlayerPrefs.Save();}
+  }
+
+  static void ApplyFpsCap(int fps,bool save)
+  {
+   Application.targetFrameRate=fps<=0?-1:fps;
+   QualitySettings.vSyncCount=fps<=0?0:0;
+   if(save){PlayerPrefs.SetInt("Gundam.TargetFps",fps);PlayerPrefs.Save();}
   }
   TMP_InputField MakeInput(string name,string value,float x,float y,float w,float h,int limit)
   {

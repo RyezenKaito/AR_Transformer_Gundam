@@ -1,0 +1,49 @@
+ADMIN VÀ CÔNG CỤ KIỂM THỬ — AR TRANSFORMER GUNDAM
+Ngày bàn giao: 09/12/2026
+
+1. Đăng nhập trên máy hiện tại
+Tài khoản: admin
+Mật khẩu: admin@2005
+Ở màn hình đăng nhập, nhập thông tin trên rồi chọn ADMIN CỤC BỘ // NGOẠI TUYẾN.
+Đây là tài khoản Local Vault đã cấp quyền trên máy phát triển hiện tại; không cần server để test.
+Nút đăng nhập thông thường tiếp tục dùng tài khoản cloud. Hai loại phiên lưu dữ liệu riêng.
+
+2. Lobby
+Sau đăng nhập Admin, bấm BẢNG QUẢN TRỊ hoặc phím F8.
+Tiền tệ: cộng Credits, Crystals, F-Core; mua miễn phí trong phiên đăng nhập.
+Vật phẩm: cấp theo ID hiện có; không vượt số lượng stack và sức chứa kho.
+Gundam: mở Unicorn, Strike Rouge, ONEX; đặt cấp 1–21; đổi Gundam đang trang bị.
+Màn chơi: mở tiến trình và truy cập nhanh 5 màn boss.
+Lệnh cộng tài nguyên có nhật ký audit tại thư mục dữ liệu ứng dụng.
+
+3. Trong trận PvE
+Bấm CÔNG CỤ DEV hoặc F8. Trận dừng khi bảng DEV mở.
+- Vô hạn HP, Armor, Burst; chặn sát thương; hồi đầy; đặt HP.
+- Đóng băng lượt địch; cho địch đánh một lượt rồi dừng; giữ địch tối thiểu 1 HP.
+- Chọn địch, đặt HP theo phần trăm, phá hoặc phục hồi giáp.
+- Chạy trực tiếp 4 chiêu; chọn chiêu tiếp theo cho boss Challenge.
+- Tốc độ 0,25x / 0,5x / 1x / 2x; khôi phục tốc độ cũ khi reset hoặc rời trận.
+- Mở minigame kết liễu qua luồng thật; ép thắng hoặc thua để kiểm tra hậu xử lý.
+- Hiển thị chẩn đoán; tải lại trận để dọn toàn bộ animation, camera và VFX.
+Preset: kiểm tra chiêu / quan sát boss / kiểm tra kết liễu.
+Từ lần đầu dùng lệnh DEV trong trận, trận đó không nhận thưởng hoặc ghi tiến trình chiến thắng.
+Tắt các cờ DEV trong cùng trận không bật lại phần thưởng. Tải lại trận để có phiên mới.
+DEV bị chặn trong ngữ cảnh phòng online. Đăng xuất sẽ thu hồi quyền và tắt các cờ đang dùng.
+
+4. Server cloud
+Đã có cột role, trả role trong login/me và API /api/admin/capabilities, /api/admin/command.
+Server xác minh Bearer token và quyền trong database; không dựa vào tên đăng nhập.
+Lệnh chỉ cập nhật hồ sơ của Admin đang đăng nhập và yêu cầu đúng phiên bản save.
+Để cấp tài khoản trên server test: đặt GUNDAM_ENABLE_BOOTSTRAP_ADMIN=1 khi khởi động backend.
+Sau khi cấp thành công, đổi cờ về 0 để các lần khởi động sau không đặt lại mật khẩu.
+Quy trình giữ player ID và hồ sơ đã có của tài khoản admin.
+Chưa triển khai backend lên server thật; Docker daemon trên máy chưa chạy trong phiên bàn giao.
+Tài khoản local không tự trở thành tài khoản Admin cloud hay tự xuất hiện trên máy khác.
+
+5. Kiểm thử và phục hồi
+Unity: menu Gundam > Admin > Run Admin Play Validation.
+Provision Local Admin: cấp/đặt lại tài khoản local theo cấu hình demo, giữ hồ sơ đã có.
+Restore Last QA Backup: khôi phục preferences và settings của lần test gần nhất khi Editor ở Edit Mode.
+Backup phục hồi nằm trong work/AdminImplementation (không đưa lên Git).
+Validation.txt và các ảnh cùng thư mục là kết quả kiểm tra trực tiếp trong Play Mode.
+Backend: python -m unittest discover -s Backend/tests -v (cần các dependency backend).

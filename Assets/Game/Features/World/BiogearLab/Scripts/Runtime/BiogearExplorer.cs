@@ -28,7 +28,7 @@ namespace BiogearLab
         }
         void OnGUI()
         {
-            GUI.Box(new Rect(14,Screen.height-77,Mathf.Min(Screen.width-28,950),64),"BIOGEAR LAB  |  1 Tổng thể   2 Đấu trường   3 Nhà vòm   4 Nội thất   5 Hành lang   6 Tháp\nGiữ chuột phải + WASD: bay · Q/E: xuống/lên · Shift: nhanh · C: xoay quanh");
+            GUI.Box(new Rect(14,Screen.height-77,Mathf.Min(Screen.width-28,950),64),GundamGame.Loc.Get("text.db3440a36b59"));
         }
     }
 }

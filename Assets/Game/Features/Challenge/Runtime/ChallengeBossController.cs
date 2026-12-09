@@ -9,7 +9,6 @@ namespace GundamGame.Challenge
     public sealed partial class ChallengeBossController:MonoBehaviour
     {
         public ChallengeBossDefinition definition;
-        public Func<DemoFighter,int,int> DecisionOverride;
         public DemoFighter fighter;
         public EnemyProfile profile;
         public Transform model,rightArm,leftArm,torso,rightLeg,leftLeg,rifleMuzzle,bladeBase,bladeTip;
@@ -34,7 +33,7 @@ namespace GundamGame.Challenge
         public bool HasSpeedBuff=>speedBuff;
         public bool HasCombatBuff=>speedBuff||DefenseGuard;
         public int EffectiveAttack=>Mathf.RoundToInt(fighter.attack*(actionRunning&&Skill.attackScale>0?Skill.attackScale:1));
-        public int PlayerBurst=>Package?(Package.unicorn?Package.unicorn.Burst:Package.rouge.Burst):0;
+        public int PlayerBurst=>Package?(Package.unicorn?Package.unicorn.Burst:Package.rouge?Package.rouge.Burst:Package.extreme?Package.extreme.Burst:0):0;
         public EnemyProfile.Move ActiveMove=>move;
         public float FirstHitTime=>Skill.hitTimes[0];
         public float Duration=>Skill.duration;
@@ -43,8 +42,11 @@ namespace GundamGame.Challenge
         public float DodgeRate=>Rate(BattleReactionResult.Dodge);
         public float ParryRate=>Rate(BattleReactionResult.FullBlock)+Rate(BattleReactionResult.HalfBlock);
         public string LastDecision=>Skill.name+" / BURST "+Burst+" / "+ai.Source;
+        public bool NativeAuditionBound;
         public event Action ClashRequested;
+        public static event Action<int, string> BossSkillStarted;
         readonly Queue<BattleReactionResult> reactions=new();
+        Coroutine remoteReplayRoutine;
         EnemyProfile.Move move;
         AnimationEvent[] events;
         int cursor,hits;
@@ -57,7 +59,8 @@ namespace GundamGame.Challenge
         {
             Package=package;
             if(package.unicorn)package.unicorn.ReactionResolved+=OnReaction;
-            else package.rouge.ReactionResolved+=OnReaction;
+            else if(package.rouge)package.rouge.ReactionResolved+=OnReaction;
+            else if(package.extreme)package.extreme.ReactionResolved+=OnReaction;
         }
         void Awake()
         {
@@ -77,12 +80,12 @@ namespace GundamGame.Challenge
         public void ResetBoss(){ClearDefenseGuard();ClearHeavy();Burst=2;SkillIndex=0;CompletedTurns=0;LastAction=-1;LastBurstDrain=0;ClashActive=PlayerUltimateActive=speedBuff=actionRunning=false;fighter.speed=definition.speed;FinishAction(false);}
         public void SetBurstForTest(int value){Burst=Mathf.Clamp(value,0,5);}
         public void Observe(float dt){}
+        public Func<DemoFighter,int,int> DecisionOverride;
         public void Begin(DemoFighter target)
         {
             Target=target;ClearDefenseGuard();
             if(speedBuff){speedBuff=false;fighter.speed=definition.speed;}
-            int overridden=DecisionOverride!=null?DecisionOverride(target,Burst):-1;
-            BeginSkill(overridden>=0&&overridden<4&&DeepBossAIController.Affordable(overridden,Burst)?overridden:ai.Choose(this));
+            int selected=DecisionOverride!=null?DecisionOverride(target,Burst):-1;BeginSkill(selected>=0?selected:ai.Choose(this));
         }
         public void BeginSkill(int index,bool spend=true)
         {
@@ -93,6 +96,35 @@ namespace GundamGame.Challenge
             move=profile.moves[SkillIndex];
             move.hits=Skill.hitTimes.Length;move.damage=Mathf.RoundToInt(Skill.TotalMultiplier*EffectiveAttack);
             events=Skill.animation.events.OrderBy(e=>e.time).ThenBy(e=>e.intParameter).ToArray();
+            if(spend)BossSkillStarted?.Invoke(SkillIndex,Skill.name);
+        }
+
+        /// <summary>
+        /// Replays this Boss's 100% authentic skill animation and ChallengeSkillVfx
+        /// targeting a teammate's 3D Ally Gundam in Online Challenge Co-op.
+        /// </summary>
+        public void PlayRemoteVisualSkill(int skillIndex, DemoFighter remoteTarget)
+        {
+            if(!remoteTarget || !fighter || !fighter.IsAlive || ClashActive) return;
+            if(remoteReplayRoutine != null) { StopCoroutine(remoteReplayRoutine); remoteReplayRoutine = null; }
+            remoteReplayRoutine = StartCoroutine(RemoteVisualSkillRoutine(skillIndex, remoteTarget));
+        }
+
+        System.Collections.IEnumerator RemoteVisualSkillRoutine(int skillIndex, DemoFighter remoteTarget)
+        {
+            Target = remoteTarget;
+            BeginSkill(skillIndex, spend: false);
+            buffAdded = true; // Server syncs Boss vitals authoritatively; visual replay only
+            float elapsed = 0f;
+            float dur = Mathf.Max(0.25f, Duration);
+            while(elapsed < dur && fighter && fighter.IsAlive && !ClashActive)
+            {
+                Evaluate(elapsed, _ => { });
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+            FinishAction(false);
+            remoteReplayRoutine = null;
         }
         public void Evaluate(float time,Action<EnemyProfile.Cue> dispatch)
         {
@@ -122,7 +154,7 @@ namespace GundamGame.Challenge
             int dealt=target.ReceivePreciseCombatHit(raw,armor,contact,0);
             if(contact>0&&Skill.drainBurst>0&&index==0)
             {
-                LastBurstDrain=Package.unicorn?Package.unicorn.DrainBurst(Skill.drainBurst):Package.rouge.DrainBurst(Skill.drainBurst);
+                LastBurstDrain=Package.unicorn?Package.unicorn.DrainBurst(Skill.drainBurst):Package.rouge?Package.rouge.DrainBurst(Skill.drainBurst):Package.extreme?Package.extreme.DrainBurst(Skill.drainBurst):0;
             }
             if(contact>0&&Skill.speedDebuff>0&&index==0)ApplyHeavy(target,Skill.speedDebuff);
             if(contact>0&&oldArmor>0&&target.Armor<=0&&!breakBurstGranted&&Skill.burstOnArmorBreak>0){Burst=Mathf.Min(5,Burst+Skill.burstOnArmorBreak);breakBurstGranted=true;}
@@ -137,7 +169,8 @@ namespace GundamGame.Challenge
         void RefreshInitiative(DemoFighter target,int before)
         {
             if(!Package)return;
-            if(Package.unicorn)Package.unicorn.RefreshTurnSpeed(target,before);
+            if(Package.extreme)Package.extreme.RefreshTurnSpeed(target,before);
+            else if(Package.unicorn)Package.unicorn.RefreshTurnSpeed(target,before);
             else if(Package.rouge)Package.rouge.RefreshTurnSpeed(target,before);
         }
         public void CompletePlayerTurn(){ClearHeavy();}
@@ -156,7 +189,7 @@ namespace GundamGame.Challenge
             if(minimum&&hp>0&&scale>0)damage=Mathf.Max(1,damage);
             bool broken=oldArmor>0&&after<=0;
             // Challenge intentionally triggers on ANY connected Full Burst hit below half, not just a lethal hit.
-            if(PlayerUltimateActive&&fighter.Health<fighter.maxHealth*.5f&&scale>0)
+            if(!NativeAuditionBound&&!GundamGame.Administration.BattleDebugSession.BlockExecutionAuto&&PlayerUltimateActive&&fighter.Health<fighter.maxHealth*.5f&&scale>0)
             {
                 int held=Mathf.Max(1,fighter.Health-damage);fighter.ApplyBossVitals(held,after,Mathf.Min(damage,fighter.Health-1),broken);
                 ClashActive=true;ClashCount++;ClashRequested?.Invoke();return 0;
@@ -234,6 +267,27 @@ namespace GundamGame.Challenge
             if(model)model.SetLocalPositionAndRotation(modelHome,modelRest);
             if(joints!=null)for(int i=0;i<joints.Length;i++)if(joints[i])joints[i].localRotation=jointRest[i];
         }
-        void OnDestroy(){ClearDefenseGuard();ClearHeavy();if(!Package)return;if(Package.unicorn)Package.unicorn.ReactionResolved-=OnReaction;else if(Package.rouge)Package.rouge.ReactionResolved-=OnReaction;}
+        void Update()
+        {
+            if (actionRunning || ClashActive || baking || !model || !fighter || !fighter.IsAlive) return;
+            float t = Time.time;
+            float bob = Mathf.Sin(t * 2.0f) * 0.16f;
+            float pitch = Mathf.Sin(t * 1.45f) * 2.4f;
+            float yaw = Mathf.Sin(t * 0.95f) * 3.2f;
+            float roll = Mathf.Cos(t * 1.35f) * 1.9f;
+            model.SetLocalPositionAndRotation(modelHome + new Vector3(0f, bob, 0f), modelRest * Quaternion.Euler(pitch, yaw, roll));
+            if (joints != null && jointRest != null)
+            {
+                float breath = Mathf.Sin(t * 2.0f);
+                for (int i = 0; i < joints.Length; i++)
+                {
+                    if (!joints[i]) continue;
+                    if (joints[i] == rightArm) joints[i].localRotation = jointRest[i] * Quaternion.Euler(breath * 4f, 0f, -breath * 3f);
+                    else if (joints[i] == leftArm) joints[i].localRotation = jointRest[i] * Quaternion.Euler(breath * 4f, 0f, breath * 3f);
+                    else if (joints[i] == torso) joints[i].localRotation = jointRest[i] * Quaternion.Euler(breath * 1.6f, 0f, 0f);
+                }
+            }
+        }
+        void OnDestroy(){ClearDefenseGuard();ClearHeavy();if(!Package)return;if(Package.unicorn)Package.unicorn.ReactionResolved-=OnReaction;else if(Package.rouge)Package.rouge.ReactionResolved-=OnReaction;else if(Package.extreme)Package.extreme.ReactionResolved-=OnReaction;}
     }
 }

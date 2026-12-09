@@ -43,14 +43,12 @@ namespace GundamLobby
             drivenByCombat=manual;
             enabled=true;
         }
-
         public void SampleCombatClip(float normalizedTime)
         {
             if(!drivenByCombat || !clip)return;
             clock=Mathf.Clamp01(normalizedTime)*Mathf.Max(0,clip.length-.001f);
             Evaluate(0);
         }
-
         void LateUpdate(){if(!drivenByCombat)Evaluate(Time.deltaTime);}
         void Evaluate(float delta)
         {

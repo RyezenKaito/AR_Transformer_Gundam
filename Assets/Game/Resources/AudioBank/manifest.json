@@ -1,0 +1,562 @@
+{
+  "clips": [
+    {
+      "id": "bgm/login",
+      "path": "AudioBank/bgm/login",
+      "group": "BGM",
+      "loop": true
+    },
+    {
+      "id": "bgm/lobby",
+      "path": "AudioBank/bgm/lobby",
+      "group": "BGM",
+      "loop": true
+    },
+    {
+      "id": "bgm/shop",
+      "path": "AudioBank/bgm/shop",
+      "group": "BGM",
+      "loop": true
+    },
+    {
+      "id": "bgm/briefing",
+      "path": "AudioBank/bgm/briefing",
+      "group": "BGM",
+      "loop": true
+    },
+    {
+      "id": "bgm/battle",
+      "path": "AudioBank/bgm/battle",
+      "group": "BGM",
+      "loop": true
+    },
+    {
+      "id": "bgm/boss",
+      "path": "AudioBank/bgm/boss",
+      "group": "BGM",
+      "loop": true
+    },
+    {
+      "id": "bgm/domain",
+      "path": "AudioBank/bgm/domain",
+      "group": "BGM",
+      "loop": true
+    },
+    {
+      "id": "bgm/victory",
+      "path": "AudioBank/bgm/victory",
+      "group": "BGM",
+      "loop": false
+    },
+    {
+      "id": "bgm/defeat",
+      "path": "AudioBank/bgm/defeat",
+      "group": "BGM",
+      "loop": false
+    },
+    {
+      "id": "ui/hover",
+      "path": "AudioBank/ui/hover",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/click",
+      "path": "AudioBank/ui/click",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/back",
+      "path": "AudioBank/ui/back",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/confirm",
+      "path": "AudioBank/ui/confirm",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/cancel",
+      "path": "AudioBank/ui/cancel",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/error",
+      "path": "AudioBank/ui/error",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/open",
+      "path": "AudioBank/ui/open",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/close",
+      "path": "AudioBank/ui/close",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/tab",
+      "path": "AudioBank/ui/tab",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/select",
+      "path": "AudioBank/ui/select",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/purchase",
+      "path": "AudioBank/ui/purchase",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/upgrade",
+      "path": "AudioBank/ui/upgrade",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/equip",
+      "path": "AudioBank/ui/equip",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/reward",
+      "path": "AudioBank/ui/reward",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/chest",
+      "path": "AudioBank/ui/chest",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/notify",
+      "path": "AudioBank/ui/notify",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/ready",
+      "path": "AudioBank/ui/ready",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "ui/countdown",
+      "path": "AudioBank/ui/countdown",
+      "group": "UI",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill1_charge",
+      "path": "AudioBank/combat/Extreme/skill1_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill1_fire",
+      "path": "AudioBank/combat/Extreme/skill1_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill1_impact",
+      "path": "AudioBank/combat/Extreme/skill1_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill1_recovery",
+      "path": "AudioBank/combat/Extreme/skill1_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill2_charge",
+      "path": "AudioBank/combat/Extreme/skill2_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill2_fire",
+      "path": "AudioBank/combat/Extreme/skill2_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill2_impact",
+      "path": "AudioBank/combat/Extreme/skill2_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill2_recovery",
+      "path": "AudioBank/combat/Extreme/skill2_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill3_charge",
+      "path": "AudioBank/combat/Extreme/skill3_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill3_fire",
+      "path": "AudioBank/combat/Extreme/skill3_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill3_impact",
+      "path": "AudioBank/combat/Extreme/skill3_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill3_recovery",
+      "path": "AudioBank/combat/Extreme/skill3_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill4_charge",
+      "path": "AudioBank/combat/Extreme/skill4_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill4_fire",
+      "path": "AudioBank/combat/Extreme/skill4_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill4_impact",
+      "path": "AudioBank/combat/Extreme/skill4_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Extreme/skill4_recovery",
+      "path": "AudioBank/combat/Extreme/skill4_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill1_charge",
+      "path": "AudioBank/combat/Unicorn/skill1_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill1_fire",
+      "path": "AudioBank/combat/Unicorn/skill1_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill1_impact",
+      "path": "AudioBank/combat/Unicorn/skill1_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill1_recovery",
+      "path": "AudioBank/combat/Unicorn/skill1_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill2_charge",
+      "path": "AudioBank/combat/Unicorn/skill2_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill2_fire",
+      "path": "AudioBank/combat/Unicorn/skill2_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill2_impact",
+      "path": "AudioBank/combat/Unicorn/skill2_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill2_recovery",
+      "path": "AudioBank/combat/Unicorn/skill2_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill3_charge",
+      "path": "AudioBank/combat/Unicorn/skill3_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill3_fire",
+      "path": "AudioBank/combat/Unicorn/skill3_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill3_impact",
+      "path": "AudioBank/combat/Unicorn/skill3_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill3_recovery",
+      "path": "AudioBank/combat/Unicorn/skill3_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill4_charge",
+      "path": "AudioBank/combat/Unicorn/skill4_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill4_fire",
+      "path": "AudioBank/combat/Unicorn/skill4_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill4_impact",
+      "path": "AudioBank/combat/Unicorn/skill4_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/Unicorn/skill4_recovery",
+      "path": "AudioBank/combat/Unicorn/skill4_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill1_charge",
+      "path": "AudioBank/combat/StrikeRouge/skill1_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill1_fire",
+      "path": "AudioBank/combat/StrikeRouge/skill1_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill1_impact",
+      "path": "AudioBank/combat/StrikeRouge/skill1_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill1_recovery",
+      "path": "AudioBank/combat/StrikeRouge/skill1_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill2_charge",
+      "path": "AudioBank/combat/StrikeRouge/skill2_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill2_fire",
+      "path": "AudioBank/combat/StrikeRouge/skill2_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill2_impact",
+      "path": "AudioBank/combat/StrikeRouge/skill2_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill2_recovery",
+      "path": "AudioBank/combat/StrikeRouge/skill2_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill3_charge",
+      "path": "AudioBank/combat/StrikeRouge/skill3_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill3_fire",
+      "path": "AudioBank/combat/StrikeRouge/skill3_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill3_impact",
+      "path": "AudioBank/combat/StrikeRouge/skill3_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill3_recovery",
+      "path": "AudioBank/combat/StrikeRouge/skill3_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill4_charge",
+      "path": "AudioBank/combat/StrikeRouge/skill4_charge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill4_fire",
+      "path": "AudioBank/combat/StrikeRouge/skill4_fire",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill4_impact",
+      "path": "AudioBank/combat/StrikeRouge/skill4_impact",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/StrikeRouge/skill4_recovery",
+      "path": "AudioBank/combat/StrikeRouge/skill4_recovery",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/hit",
+      "path": "AudioBank/combat/shared/hit",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/armor_break",
+      "path": "AudioBank/combat/shared/armor_break",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/dodge",
+      "path": "AudioBank/combat/shared/dodge",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/parry",
+      "path": "AudioBank/combat/shared/parry",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/footstep",
+      "path": "AudioBank/combat/shared/footstep",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/land",
+      "path": "AudioBank/combat/shared/land",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/boost",
+      "path": "AudioBank/combat/shared/boost",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/death",
+      "path": "AudioBank/combat/shared/death",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/counter",
+      "path": "AudioBank/combat/shared/counter",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/saber_ignite",
+      "path": "AudioBank/combat/shared/saber_ignite",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/saber_clash",
+      "path": "AudioBank/combat/shared/saber_clash",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "combat/shared/warning",
+      "path": "AudioBank/combat/shared/warning",
+      "group": "SFX",
+      "loop": false
+    },
+    {
+      "id": "ambience/hangar",
+      "path": "AudioBank/ambience/hangar",
+      "group": "Ambience",
+      "loop": true
+    },
+    {
+      "id": "ambience/desert",
+      "path": "AudioBank/ambience/desert",
+      "group": "Ambience",
+      "loop": true
+    },
+    {
+      "id": "ambience/city",
+      "path": "AudioBank/ambience/city",
+      "group": "Ambience",
+      "loop": true
+    },
+    {
+      "id": "ambience/space",
+      "path": "AudioBank/ambience/space",
+      "group": "Ambience",
+      "loop": true
+    },
+    {
+      "id": "ambience/volcano",
+      "path": "AudioBank/ambience/volcano",
+      "group": "Ambience",
+      "loop": true
+    },
+    {
+      "id": "ambience/storm",
+      "path": "AudioBank/ambience/storm",
+      "group": "Ambience",
+      "loop": true
+    }
+  ]
+}

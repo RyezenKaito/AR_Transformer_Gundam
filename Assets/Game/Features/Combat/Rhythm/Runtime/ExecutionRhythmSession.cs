@@ -34,6 +34,8 @@ namespace GundamGame.Combat.Rhythm
             music=gameObject.AddComponent<AudioSource>();feedback=gameObject.AddComponent<AudioSource>();
             foreach(var source in new[]{music,feedback}){source.playOnAwake=false;source.spatialBlend=0;source.ignoreListenerPause=true;}
             music.volume=Settings?Settings.musicVolume:.20f;feedback.volume=Settings?Settings.feedbackVolume:.28f;
+            var mixer=Resources.Load<UnityEngine.Audio.AudioMixer>("GundamMasterMixer");
+            if(mixer){var groups=mixer.FindMatchingGroups("BGM");if(groups.Length>0)music.outputAudioMixerGroup=groups[0];groups=mixer.FindMatchingGroups("UI");if(groups.Length>0)feedback.outputAudioMixerGroup=groups[0];}
             perfectSound=RhythmSoundtrack.Feedback("Perfect link",1244,.12f,.55f);
             greatSound=RhythmSoundtrack.Feedback("Great link",932,.09f,.43f);
             goodSound=RhythmSoundtrack.Feedback("Good link",622,.07f,.33f);
@@ -46,6 +48,7 @@ namespace GundamGame.Combat.Rhythm
             if(Round!=null)Round.Judged-=OnJudged;
             Round=new ExecutionRhythmRound(RhythmPatternGenerator.Generate(difficulty,seed));Round.Judged+=OnJudged;
             completed=false;Suspended=resuming=false;Running=true;pendingLanes=0;
+            AudioManager.ExternalMusic(true);
 #if UNITY_EDITOR
             testElapsed=null;
 #endif
@@ -105,7 +108,7 @@ namespace GundamGame.Combat.Rhythm
             View.Tick(Round,CurrentElapsed,Suspended||resuming);
             if(Round.Finished&&!completed)
             {
-                completed=true;Running=false;music.Stop();View.ShowResult(Round,Round.Won);Completed?.Invoke(Round.Won);
+                completed=true;Running=false;music.Stop();AudioManager.ExternalMusic(false);View.ShowResult(Round,Round.Won);Completed?.Invoke(Round.Won);
             }
         }
         void OnJudged(RhythmResult result)
@@ -130,6 +133,7 @@ namespace GundamGame.Combat.Rhythm
         }
         public void Stop(bool hide=true)
         {
+            AudioManager.ExternalMusic(false);
             StopAllCoroutines();Running=false;Suspended=resuming=false;pendingLanes=0;
             if(music)music.Stop();if(feedback)feedback.Stop();if(View&&hide)View.gameObject.SetActive(false);
         }

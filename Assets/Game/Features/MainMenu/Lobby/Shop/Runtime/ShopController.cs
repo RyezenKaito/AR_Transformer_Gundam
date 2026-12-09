@@ -60,6 +60,7 @@ namespace GundamLobby
             plus=ProgressionUi.Button("Increase Quantity","+",p,detailTitle.font,206,360,48,42,()=>ChangeQuantity(1));
         }
         public bool IsSkin(ShopItemDefinition item)=>item.code!=null&&item.code.StartsWith("skin:");
+        public bool IsComingSoon(ShopItemDefinition item)=>IsSkin(item)&&!SkinAvailability.CanUse(SkinIndex(item));
         public int SkinIndex(ShopItemDefinition item)=>IsSkin(item)?int.Parse(item.code.Substring(5)):0;
         public bool Owns(ShopItemDefinition item)=>IsSkin(item)?PlayerProgress.OwnsSkin(dashboard.ActiveUnit.id,SkinIndex(item)):item.code.StartsWith("gundam:")&&PlayerProgress.OwnsGundam(item.code.Substring(7));
         public string Currency(ShopItemDefinition item)=>IsSkin(item)?"CRYSTALS":"CREDITS";
@@ -138,12 +139,19 @@ namespace GundamLobby
             foreach(var c in detailIcon.transform.parent.GetComponentsInChildren<LobbyHeaderIcon>(true))if(c.name=="Credits icon"){c.symbol=skin?LobbyHeaderIcon.Symbol.Crystal:LobbyHeaderIcon.Symbol.Credits;c.color=detailPrice.color;c.SetVerticesDirty();}
             int balance=skin?PlayerProgress.Crystals:PlayerProgress.Credits;var action=detailActionLabel.GetComponentInParent<Button>();action.interactable=skin&&owned||!owned&&balance>=(long)Price(item)*qty;
             ShopItemShown?.Invoke(this,index,item);
+            if(IsComingSoon(item))
+            {
+                detailActionLabel.text=GundamGame.Loc.Get("cosmetic.comingSoon");action.interactable=false;
+                detailMeta.text=GundamGame.Loc.Get("cosmetic.unavailable");
+                detailPrice.text=GundamGame.Loc.Get("cosmetic.notForSale");
+            }
         }
 
         public void CloseDetail(){detailPanel.SetActive(false);}
         public void Trade()
         {
             var item=catalog.items[selectedItem];string message;bool bought=false;
+            if(IsComingSoon(item)){Notify(GundamGame.Loc.Get("cosmetic.comingSoon"));return;}
             if(IsSkin(item))
             {
              int index=SkinIndex(item);string id=dashboard.ActiveUnit.id;

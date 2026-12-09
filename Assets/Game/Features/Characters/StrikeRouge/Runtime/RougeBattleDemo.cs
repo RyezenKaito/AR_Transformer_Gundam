@@ -455,7 +455,7 @@ namespace GundamGame.CombatDemo
             {
                 CurrentActor=turnOrder.TakeNext();
                 if(CurrentActor==null)yield break;
-                if(enemiesFrozenForTest && CurrentActor!=player)continue;
+                if((enemiesFrozenForTest && CurrentActor!=player)||GundamGame.Administration.BattleDebugSession.SkipEnemy(CurrentActor))continue;
                 if(CurrentActor!=player&&BeforeEnemyTurnIntercept!=null&&BeforeEnemyTurnIntercept(CurrentActor))yield break;
                 if(CurrentActor==player)
                 {Phase=BattlePhase.PlayerTurn;LastMessage="YOUR TURN / tap any enemy, choose a skill, then EXECUTE";yield break;}

@@ -10,7 +10,7 @@ namespace GundamLobby.Editor
     public static class SwitchGundamRosterAuthoring
     {
         public const string RosterPath = "Assets/Game/Features/MainMenu/Lobby/EnglishMigration/PlayableRoster.asset";
-        static readonly string[] Ids = { PlayerSelectionData.DefaultId, PlayerSelectionData.RougeId, PlayerSelectionData.ExtremeId };
+        static readonly string[] Ids = { PlayerSelectionData.UnicornId, PlayerSelectionData.RougeId, PlayerSelectionData.ExtremeId };
 
         // The source catalog also contains bosses and unfinished units. Never bind it by index to playable cards.
         public static StrikerCatalog Apply(StrikerSelectionController selection)
