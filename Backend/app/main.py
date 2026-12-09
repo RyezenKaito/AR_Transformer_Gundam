@@ -193,6 +193,7 @@ class BattleActionRequest(BaseModel):
     playerId: str = Field(..., min_length=1, max_length=40)
     commanderName: str = Field(default="Commander", max_length=40)
     unitId: str = Field(default="Unicorn", max_length=32)
+    actorRole: str = Field(default="PLAYER", max_length=16)
     skillSlot: int = Field(default=0, ge=0, le=3)
     skillName: str = Field(default="ATTACK", max_length=48)
     targetIndex: int = Field(default=0, ge=0, le=5)
@@ -518,19 +519,24 @@ class OnlineRoomStore:
         actor = b["players"].get(req.playerId)
         actor_name = actor["commanderName"] if actor else (req.commanderName or req.playerId)
         actor_unit = actor.get("unitId", req.unitId) if actor else (req.unitId or "Unicorn")
+        role = (req.actorRole or "PLAYER").strip().upper()
         b["seq"] += 1
         action_meta = {
             "actionSeq": b["seq"],
             "actorId": req.playerId,
             "actorName": actor_name,
             "actorUnitId": actor_unit,
+            "actorRole": role,
             "skillSlot": req.skillSlot,
             "skillName": req.skillName or "ATTACK",
             "targetIndex": req.targetIndex,
             "targetPlayerId": req.targetPlayerId,
         }
         b["lastAction"] = action_meta
-        b["feed"].insert(0, f"{actor_name} CAST {action_meta['skillName'].upper()}")
+        if role == "BOSS":
+            b["feed"].insert(0, f"BOSS {action_meta['skillName'].upper()} -> {actor_name}")
+        else:
+            b["feed"].insert(0, f"{actor_name} CAST {action_meta['skillName'].upper()}")
         del b["feed"][10:]
         return self._serialize_battle(room), action_meta, [x["playerId"] for x in room["members"]]
 

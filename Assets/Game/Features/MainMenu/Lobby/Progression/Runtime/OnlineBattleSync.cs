@@ -53,6 +53,7 @@ namespace GundamLobby
             public string actorId;
             public string actorName;
             public string actorUnitId;
+            public string actorRole;
             public int skillSlot;
             public string skillName;
             public int targetIndex;
@@ -175,6 +176,7 @@ namespace GundamLobby
         bool initialized;
         bool localLeaving;
         bool remoteAbortExitTriggered;
+        float lastBossActionSentAt = -10f;
         float nextPollAt;
 
         // PvP turn-based state
@@ -262,6 +264,7 @@ namespace GundamLobby
             BuildOnlineHud(font);
             UpdateTurnBanner(null);
             CloudSyncClient.RoomEventReceived += OnWsEvent;
+            GundamGame.Challenge.ChallengeBossController.BossSkillStarted += OnLocalBossSkillStarted;
             StartCoroutine(InitBattleOnServerRoutine());
         }
 
@@ -280,6 +283,7 @@ namespace GundamLobby
             PvpIncomingMove = "";
             PvpIncomingAttacker = null;
             CloudSyncClient.RoomEventReceived -= OnWsEvent;
+            GundamGame.Challenge.ChallengeBossController.BossSkillStarted -= OnLocalBossSkillStarted;
         }
 
         void BindPvpRivalTarget()
@@ -317,9 +321,22 @@ namespace GundamLobby
             StartCoroutine(SendHitRoutine(index, targetPid, damage, armorDelta, armorBroken, skillTag, lastCastSkillSlot));
         }
 
+        void OnLocalBossSkillStarted(int bossSlot, string bossSkillName)
+        {
+            if (isPvp || string.IsNullOrEmpty(roomCode)) return;
+            lastBossActionSentAt = Time.unscaledTime;
+            StartCoroutine(SendActionRoutine(bossSlot, bossSkillName, "BOSS"));
+        }
+
         void OnPlayerImpact(DemoFighter fighter, int damage, bool armorBroken)
         {
             if (!fighter || fighter.IsApplyingRemoteSync) return;
+            if (!isPvp && Time.unscaledTime - lastBossActionSentAt > 1.8f)
+            {
+                // Fallback when local pilot uses Extreme Gundam in Challenge (which doesn't run ChallengeBossController.Begin)
+                lastBossActionSentAt = Time.unscaledTime;
+                StartCoroutine(SendActionRoutine(0, "BOSS STRIKE", "BOSS"));
+            }
             StartCoroutine(SendSelfSyncRoutine());
         }
 
@@ -663,6 +680,28 @@ namespace GundamLobby
         void TriggerRemoteSkillPresentation(ActionMetaDto act)
         {
             if (act == null) return;
+
+            // Boss counter-attack in Online Challenge Co-op: replay the Boss's 100% authentic animation & VFX at the targeted Ally!
+            if (string.Equals(act.actorRole, "BOSS", StringComparison.OrdinalIgnoreCase))
+            {
+                if (isPvp || opponents == null || opponents.Length == 0) return;
+                GundamGame.Challenge.ChallengeBossController bossCtrl = null;
+                foreach (var o in opponents)
+                {
+                    if (o && o.IsAlive && o.TryGetComponent<GundamGame.Challenge.ChallengeBossController>(out var cb))
+                    { bossCtrl = cb; break; }
+                }
+                if (bossCtrl && allyActors.TryGetValue(act.actorId, out var targetedAlly) && targetedAlly)
+                {
+                    bossCtrl.PlayRemoteVisualSkill(act.skillSlot, targetedAlly);
+                    string bossName = bossCtrl.definition ? bossCtrl.definition.displayName.ToUpperInvariant() : "BOSS";
+                    string sk = string.IsNullOrEmpty(act.skillName) ? "BOSS ATTACK" : act.skillName.ToUpperInvariant();
+                    string victim = string.IsNullOrEmpty(act.actorName) ? "ALLY" : act.actorName.ToUpperInvariant();
+                    ShowClashBanner($"{bossName}  ·  {sk}  →  {victim}", true);
+                }
+                return;
+            }
+
             DemoFighter attacker = null;
             DemoFighter target = null;
 
@@ -774,14 +813,14 @@ namespace GundamLobby
             nextPollAt = Time.unscaledTime + (isPvp ? 1.25f : 2.5f);
         }
 
-        IEnumerator SendActionRoutine(int skillSlot, string skillName)
+        IEnumerator SendActionRoutine(int skillSlot, string skillName, string actorRole = "PLAYER")
         {
             if (string.IsNullOrEmpty(roomCode)) yield break;
             int targetIdx = 0;
             string targetPid = isPvp && pvpTargetPlayerIds.Length > 0 ? (pvpTargetPlayerIds[0] ?? "") : "";
             string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle/action";
             string payload = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\",\"commanderName\":\"{EscapeJson(PlayerProgress.CommanderName)}\"," +
-                             $"\"unitId\":\"{EscapeJson(PlayerSelectionData.EquippedId)}\",\"skillSlot\":{skillSlot}," +
+                             $"\"unitId\":\"{EscapeJson(PlayerSelectionData.EquippedId)}\",\"actorRole\":\"{EscapeJson(actorRole)}\",\"skillSlot\":{skillSlot}," +
                              $"\"skillName\":\"{EscapeJson(skillName)}\",\"targetIndex\":{targetIdx},\"targetPlayerId\":\"{EscapeJson(targetPid)}\"}}";
             using (var req = PostJson(url, payload))
             {
