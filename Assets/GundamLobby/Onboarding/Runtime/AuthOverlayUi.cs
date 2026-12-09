@@ -78,6 +78,8 @@ namespace GundamLobby
         // Header live connection badge
         TMP_Text topCloudBadgeText;
         LobbyShape topCloudDot;
+        TMP_Text topMusicBtnLabel;
+        LobbyShape topMusicBtnShape;
         TMP_Text serverStatusPillText;
         LobbyShape serverStatusDot;
         bool cloudReachableKnown;
@@ -162,6 +164,7 @@ namespace GundamLobby
 
             if (AuthSession.TryAuthenticateFromCli())
             {
+                GundamBgmManager.SetState(BgmState.Lobby, 1.0f);
                 TutorialDirector.EnsureForCurrentAccount(dash);
                 return;
             }
@@ -174,6 +177,7 @@ namespace GundamLobby
                 }
                 else
                 {
+                    GundamBgmManager.SetState(BgmState.Lobby, 1.0f);
                     TutorialDirector.EnsureForCurrentAccount(dash);
                 }
                 return;
@@ -199,6 +203,7 @@ namespace GundamLobby
 
         void OnDestroy()
         {
+            GundamBgmManager.StateChanged -= RefreshTopMusicButton;
             RestoreLobbyVisibilityImmediate();
             if (generatedFallbackBg) Destroy(generatedFallbackBg);
             for (int i = 0; i < ownedGraphics.Count; i++)
@@ -430,17 +435,28 @@ namespace GundamLobby
             var title = MakeShadowLabel(tl, "AR Transformer Gundam", 0, 0, 380, 36, 23f, Color.white, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
             title.raycastTarget = false;
 
-            // Top-Right: Version + Live Cloud Status Pill
+            // Top-Right: Music Toggle Pill + Live Cloud Status Pill + Version
             var tr = new GameObject("TopRightHeader", typeof(RectTransform)).GetComponent<RectTransform>();
             tr.SetParent(parent, false);
             tr.anchorMin = tr.anchorMax = tr.pivot = new Vector2(1f, 1f);
             tr.anchoredPosition = new Vector2(-28f, -16f);
-            tr.sizeDelta = new Vector2(480f, 44f);
+            tr.sizeDelta = new Vector2(636f, 44f);
 
-            var ver = MakeShadowLabel(tr, GameVersionLabel, 240, 0, 240, 34, 21f, new Color(0.92f, 0.96f, 1f, 0.96f), FontStyles.Bold, TextAlignmentOptions.MidlineRight);
-            ver.raycastTarget = false;
+            topMusicBtnShape = ProgressionUi.Shape("TopMusicToggle", tr, 0, 3, 140, 28, new Color(0.05f, 0.14f, 0.24f, 0.90f), new Color(0.20f, 0.72f, 0.86f, 0.80f));
+            topMusicBtnShape.cut = 8f;
+            topMusicBtnShape.thickness = 1.2f;
+            topMusicBtnShape.raycastTarget = true;
+            var musBtn = topMusicBtnShape.gameObject.AddComponent<Button>();
+            musBtn.targetGraphic = topMusicBtnShape;
+            musBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+            musBtn.onClick.AddListener(GundamBgmManager.ToggleMute);
+            topMusicBtnLabel = MakeLabel(topMusicBtnShape.transform, "[M] NHẠC: BẬT", 6, 0, 128, 28, 13.5f, BrightCyan, FontStyles.Bold, align: TextAlignmentOptions.Center);
+            topMusicBtnLabel.raycastTarget = false;
+            GundamBgmManager.StateChanged -= RefreshTopMusicButton;
+            GundamBgmManager.StateChanged += RefreshTopMusicButton;
+            RefreshTopMusicButton();
 
-            var pill = ProgressionUi.Shape("TopCloudPill", tr, 0, 3, 252, 28, new Color(0.03f, 0.07f, 0.14f, 0.84f), new Color(0.20f, 0.72f, 0.86f, 0.65f));
+            var pill = ProgressionUi.Shape("TopCloudPill", tr, 152, 3, 252, 28, new Color(0.03f, 0.07f, 0.14f, 0.84f), new Color(0.20f, 0.72f, 0.86f, 0.65f));
             pill.cut = 8f;
             pill.thickness = 1.2f;
             pill.raycastTarget = false;
@@ -451,6 +467,23 @@ namespace GundamLobby
 
             topCloudBadgeText = MakeLabel(pill.transform, "ĐANG KIỂM TRA CLOUD...", 30, 0, 212, 28, 13.5f, BrightCyan, FontStyles.Bold, align: TextAlignmentOptions.MidlineLeft);
             topCloudBadgeText.raycastTarget = false;
+
+            var ver = MakeShadowLabel(tr, GameVersionLabel, 412, 0, 224, 34, 21f, new Color(0.92f, 0.96f, 1f, 0.96f), FontStyles.Bold, TextAlignmentOptions.MidlineRight);
+            ver.raycastTarget = false;
+        }
+
+        void RefreshTopMusicButton()
+        {
+            if (!topMusicBtnLabel) return;
+            bool muted = GundamBgmManager.IsMuted;
+            topMusicBtnLabel.text = muted ? "[M] NHẠC: TẮT" : "[M] NHẠC: BẬT";
+            topMusicBtnLabel.color = muted ? Muted : BrightCyan;
+            if (topMusicBtnShape)
+            {
+                topMusicBtnShape.color = muted ? new Color(0.14f, 0.07f, 0.09f, 0.88f) : new Color(0.05f, 0.16f, 0.28f, 0.92f);
+                topMusicBtnShape.border = muted ? new Color(0.70f, 0.32f, 0.34f, 0.78f) : new Color(0.20f, 0.72f, 0.86f, 0.80f);
+                topMusicBtnShape.SetVerticesDirty();
+            }
         }
 
         void BuildAuthSplashPanel(Transform parent)
@@ -930,6 +963,8 @@ namespace GundamLobby
             fadingOut = false;
             SetLobbyGated(true);
             FitCanvasScaler();
+            GundamBgmManager.SetState(BgmState.Login, 0.9f);
+            RefreshTopMusicButton();
 
             root.SetActive(true);
             if (rootGroup) { rootGroup.alpha = 1f; rootGroup.blocksRaycasts = true; rootGroup.interactable = true; }
@@ -973,6 +1008,7 @@ namespace GundamLobby
         {
             EnsureUiBuilt();
             SetLobbyGated(true);
+            GundamBgmManager.SetState(BgmState.Login, 0.9f);
             root.SetActive(true);
             if (rootGroup) { rootGroup.alpha = 1f; rootGroup.blocksRaycasts = true; rootGroup.interactable = true; }
             authPanel.SetActive(false);
@@ -991,6 +1027,7 @@ namespace GundamLobby
             if (fadingOut) return;
             RestoreLobbyVisibilityImmediate();
             SyncLobbyVisuals();
+            GundamBgmManager.SetState(BgmState.Lobby, 1.25f);
             StartCoroutine(FadeOutSplashRoutine(afterClosed));
         }
 

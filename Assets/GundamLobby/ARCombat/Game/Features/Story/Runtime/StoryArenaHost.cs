@@ -770,6 +770,11 @@ namespace GundamGame.Story
                 GundamLobby.PlayerProgress.CommitSortie(PlayerSelectionData.EquippedId);
                 overlayRoot.SetActive(false);
 
+                bool isBossTheme = !isTutorial && (plan.isBoss || isMap6FinalBoss || isBossArena ||
+                    GundamLobby.SortieSession.IsChallenge || plan.globalLevel >= 15);
+                GundamLobby.GundamBgmManager.ClearBattleModifiers();
+                GundamLobby.GundamBgmManager.SetState(isBossTheme ? GundamLobby.BgmState.Boss : GundamLobby.BgmState.Battle, 0.85f);
+
                 if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode))
                 {
                     var sync = root.AddComponent<GundamLobby.OnlineBattleSync>();
@@ -836,7 +841,17 @@ namespace GundamGame.Story
 
         void Update()
         {
-            if (bossDomain && bossDomain.IsDomainRunning) return;
+            bool domainActive = bossDomain && bossDomain.IsDomainRunning;
+            GundamLobby.GundamBgmManager.SetDomainDuck(domainActive);
+            GundamLobby.GundamBgmManager.SetPauseDuck(paused);
+            if (activePackage && !resultShown && !domainActive && activePackage.Opponents != null && activePackage.Opponents.Length > 0)
+            {
+                var lead = activePackage.Opponents[0];
+                bool bossLow = lead && lead.IsAlive && (lead.Health / (float)Mathf.Max(1, lead.maxHealth)) <= 0.50f;
+                int burst = TurnBasedBattle.AI.SkillAdvisorStateExtractor.GetBurst(activePackage);
+                GundamLobby.GundamBgmManager.SetBossClimax(bossLow || burst >= CharacterCombatProfile.MaximumBurst);
+            }
+            if (domainActive) return;
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame && !changingScene && !resultShown && activePackage && !activePackage.Cinematic)
                 TogglePause();
@@ -856,6 +871,7 @@ namespace GundamGame.Story
                 if (rewarded)
                     GundamLobby.CloudSyncClient.ReportVictory(plan.stageId, credits, cores, rewardRunId);
                 resultShown = true;
+                GundamLobby.GundamBgmManager.PlayStinger(GundamLobby.BgmState.Victory);
                 int total = activePackage.Opponents.Length;
                 int normalLimit = StoryCampaignCatalog.MapsCount * StoryCampaignCatalog.LevelsPerMap;
                 bool inChallenge = stageIndex >= normalLimit;
@@ -875,6 +891,7 @@ namespace GundamGame.Story
             else if (activePackage.Defeat)
             {
                 resultShown = true;
+                GundamLobby.GundamBgmManager.PlayStinger(GundamLobby.BgmState.Defeat);
                 int defeated = activePackage.Opponents.Count(enemy => !enemy.IsAlive);
                 int total = activePackage.Opponents.Length;
                 string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
@@ -1035,6 +1052,8 @@ namespace GundamGame.Story
             resultTitle.text = "ĐANG TẢI";
             resultDetail.text = "SẢNH CHÍNH";
             StoryArenaSession.Clear();
+            GundamLobby.GundamBgmManager.ClearBattleModifiers();
+            GundamLobby.GundamBgmManager.SetState(GundamLobby.BgmState.Lobby, 1.1f);
             Time.timeScale = 1f;
             SceneManager.LoadSceneAsync(StoryStage.LobbyScenePath);
         }
@@ -1050,6 +1069,7 @@ namespace GundamGame.Story
         void OnDestroy()
         {
             Time.timeScale = 1f;
+            GundamLobby.GundamBgmManager.ClearBattleModifiers();
             GundamLobby.PlayerProgress.ClearBattlePreparation();
             GundamLobby.SortieSession.OnlineRoomCode = "";
             GundamLobby.SortieSession.OnlineSquadCount = 1;

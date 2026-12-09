@@ -30,6 +30,7 @@ namespace GundamLobby
         public int SelectedLocation {get;private set;}
         public bool Advanced {get;private set;}
         public bool IsOpen=>battleCanvas&&battleCanvas.activeSelf;
+        public bool IsMapPinSelectionAllowed => SelectedMode == TrainingModeIndex || TutorialDirector.IsExpectingMapPinClick;
         public GameObject PreviewModel=>previewModel;
         public int LaunchCount {get;private set;}
         public Button OnlinePvpButton => onlinePvpButton;
@@ -46,14 +47,21 @@ namespace GundamLobby
         const int OrbitalModeIndex = 0;
         const int TrainingModeIndex = 1;
         const int ChallengeModeIndex = 2;
+        const int OnlinePvpModeIndex = 3;
         bool syncingSelection;
         Button onlinePvpButton;
+        LobbyShape onlinePvpShape;
+        LobbyHover onlinePvpHover;
+        BattleModeIcon onlinePvpIcon;
         TMP_Text onlinePvpLabel;
         TMP_Text onlinePvpSubLabel;
         BattleHologramEnhancer hologramEnhancer;
 
         void Awake(){battleCanvas.SetActive(false);stage.SetActive(false);}
-        void OnDestroy(){OnlineSquadPanel.SquadChanged-=RefreshOnlinePvpLabel;}
+        void OnEnable(){VietnameseLocalizer.LanguageChanged+=OnLanguageChanged;}
+        void OnDisable(){VietnameseLocalizer.LanguageChanged-=OnLanguageChanged;}
+        void OnDestroy(){OnlineSquadPanel.SquadChanged-=RefreshOnlinePvpLabel;VietnameseLocalizer.LanguageChanged-=OnLanguageChanged;}
+        void OnLanguageChanged(){if(IsOpen){SyncPinLabels();RefreshOnlinePvpLabel();SelectMode(SelectedMode);}}
         public void Open()
         {
             if(IsOpen)return;
@@ -67,7 +75,7 @@ namespace GundamLobby
             EnsureHologramEnhancer();
             ExpandPinLabelBounds();
             SyncModeCardIndices();
-            Fit();EnsureOnlinePvpButton();RefreshOnlinePvpLabel();SyncPinLabels();SelectMode(SelectedMode);SelectLocation(SelectedLocation);SetDifficulty(Advanced);toast.alpha=0;toastUntil=0;
+            Fit();EnsureOnlinePvpButton();RefreshOnlinePvpLabel();SyncPinLabels();SelectMode(SelectedMode);SetDifficulty(Advanced);toast.alpha=0;toastUntil=0;
             BattleOpened?.Invoke(this);
         }
         void ApplySharpCameraRendering()
@@ -129,12 +137,24 @@ namespace GundamLobby
             "VÀNH ĐAI QUỸ ĐẠO"
         };
 
+        static readonly string[] EnglishLocations =
+        {
+            "CITY STREET",
+            "WAREHOUSE SECTOR 09",
+            "DESERT OUTPOST",
+            "SUNKEN HARBOR",
+            "VOLCANIC CALDERA",
+            "ORBITAL FRONTIER"
+        };
+
         string GetLocalizedLocation(int index)
         {
-            if (index >= 0 && index < VietnameseLocations.Length) return VietnameseLocations[index];
+            bool vi = VietnameseLocalizer.IsVietnamese;
+            if (index >= 0 && index < VietnameseLocations.Length)
+                return vi ? VietnameseLocations[index] : EnglishLocations[index];
             if (catalog != null && catalog.locationNames != null && index >= 0 && index < catalog.locationNames.Length)
                 return VietnameseLocalizer.Translate(catalog.locationNames[index]);
-            return "ĐẠI LỘ THÀNH PHỐ";
+            return vi ? "ĐẠI LỘ THÀNH PHỐ" : "CITY STREET";
         }
 
         void EnsureOnlinePvpButton()
@@ -145,62 +165,126 @@ namespace GundamLobby
             Transform host=battleCanvas.transform.Find("Battle Screen");
             if(!host)host=battleCanvas.transform;
 
-            // Place cleanly right below the last active Battle Mode card in the right-hand BATTLE MODES column
-            float x=1468f, w=424f, y=492f, h=74f;
+            // Match exact position, size, spacing, typography, bevel and icon of BattleModeCard 01-03
+            float x=1468f, w=424f, y=543f, h=108f, cut=12f;
             int modeCount=catalog&&catalog.modes!=null?catalog.modes.Length:0;
+            BattleModeCard refCard=null;
             if(cards!=null&&modeCount>0)
             {
-                RectTransform lastRt=null;
+                RectTransform lastRt=null, prevRt=null;
                 for(int i=Mathf.Min(cards.Length,modeCount)-1;i>=0;i--)
                 {
-                    if(cards[i]&&cards[i].gameObject.activeSelf){lastRt=(RectTransform)cards[i].transform;break;}
+                    if(!cards[i]||!cards[i].gameObject.activeSelf)continue;
+                    if(lastRt==null){lastRt=(RectTransform)cards[i].transform;refCard=cards[i];}
+                    else if(prevRt==null){prevRt=(RectTransform)cards[i].transform;break;}
                 }
                 if(lastRt)
                 {
                     x=lastRt.anchoredPosition.x;
                     w=lastRt.sizeDelta.x>100f?lastRt.sizeDelta.x:424f;
-                    float bottomY=-lastRt.anchoredPosition.y+lastRt.sizeDelta.y;
-                    y=Mathf.Min(bottomY+18f,742f);
-                    h=Mathf.Clamp(lastRt.sizeDelta.y,68f,86f);
+                    h=lastRt.sizeDelta.y>50f?lastRt.sizeDelta.y:108f;
+                    float gap=12f;
+                    if(prevRt)
+                    {
+                        float prevBottom=-prevRt.anchoredPosition.y+prevRt.sizeDelta.y;
+                        float lastTop=-lastRt.anchoredPosition.y;
+                        if(lastTop>prevBottom)gap=lastTop-prevBottom;
+                    }
+                    float bottomY=-lastRt.anchoredPosition.y+h;
+                    y=Mathf.Min(bottomY+gap,742f-h);
+                    if(refCard&&refCard.hover&&refCard.hover.surface is LobbyShape refShape)cut=refShape.cut;
                 }
             }
 
-            onlinePvpButton=ProgressionUi.Button("Online PvP Arena","",host,font,x,y,w,h,OpenOnlinePvp,false);
+            onlinePvpButton=ProgressionUi.Button("Online PvP Arena","",host,font,x,y,w,h,OnOnlinePvpCardClicked,false);
             onlinePvpButton.transform.SetAsLastSibling();
             var defaultLbl=onlinePvpButton.GetComponentInChildren<TMP_Text>();
             if(defaultLbl)defaultLbl.gameObject.SetActive(false);
 
-            var shape=onlinePvpButton.GetComponent<LobbyShape>();
-            if(shape){shape.geometry=LobbyShape.Geometry.Panel;shape.cut=12f;shape.color=new Color(.03f,.15f,.23f,.96f);shape.border=new Color(.18f,.84f,1f,1f);shape.thickness=1.6f;shape.raycastTarget=true;shape.SetVerticesDirty();}
-            var hover=onlinePvpButton.GetComponent<LobbyHover>();
-            if(hover){hover.normal=new Color(.03f,.15f,.23f,.96f);hover.hover=new Color(.05f,.27f,.38f,.99f);hover.pressed=new Color(.08f,.36f,.49f,1f);}
+            onlinePvpShape=onlinePvpButton.GetComponent<LobbyShape>();
+            if(onlinePvpShape)
+            {
+                onlinePvpShape.geometry=LobbyShape.Geometry.Panel;
+                onlinePvpShape.cut=cut;
+                onlinePvpShape.raycastTarget=true;
+            }
+            onlinePvpHover=onlinePvpButton.GetComponent<LobbyHover>();
+            if(onlinePvpHover)
+            {
+                onlinePvpHover.surface=onlinePvpShape;
+                onlinePvpHover.hover=new Color(.071f,.243f,.314f,.98f);
+                onlinePvpHover.pressed=new Color(.090f,.384f,.486f,1f);
+            }
 
-            var numLbl=ProgressionUi.Text("Number",(modeCount+1).ToString("00"),onlinePvpButton.transform,font,16f,0f,48f,h,24f,new Color(.18f,.84f,1f,1f));
-            numLbl.enableAutoSizing=false;numLbl.fontStyle=FontStyles.Bold;numLbl.alignment=TextAlignmentOptions.MidlineLeft;
+            float numSize=refCard&&refCard.numberLabel?refCard.numberLabel.fontSize:28f;
+            float titleSize=refCard&&refCard.titleLabel?refCard.titleLabel.fontSize:28f;
+            float subSize=refCard&&refCard.subtitleLabel?refCard.subtitleLabel.fontSize:18f;
+            Color numCol=refCard&&refCard.numberLabel?refCard.numberLabel.color:new Color(.125f,.785f,.965f,1f);
+            Color titleCol=refCard&&refCard.titleLabel?refCard.titleLabel.color:new Color(.906f,.941f,.957f,1f);
+            Color subCol=refCard&&refCard.subtitleLabel?refCard.subtitleLabel.color:new Color(.510f,.620f,.675f,1f);
 
-            onlinePvpLabel=ProgressionUi.Text("Title","ĐẤU TRƯỜNG ONLINE 4P",onlinePvpButton.transform,font,72f,10f,w-90f,32f,22f,Color.white);
-            onlinePvpLabel.enableAutoSizing=false;onlinePvpLabel.fontStyle=FontStyles.Bold;onlinePvpLabel.alignment=TextAlignmentOptions.MidlineLeft;
+            var numLbl=ProgressionUi.Text("Number",(modeCount+1).ToString("00"),onlinePvpButton.transform,font,17f,21f,44f,44f,numSize,numCol);
+            numLbl.enableAutoSizing=false;numLbl.fontStyle=FontStyles.Normal;numLbl.alignment=TextAlignmentOptions.TopLeft;
 
-            onlinePvpSubLabel=ProgressionUi.Text("Subtitle","PHÒNG CLOUD 4P  ·  PHỐI HỢP & PVP",onlinePvpButton.transform,font,72f,h-32f,w-90f,22f,14.5f,new Color(.58f,.84f,.94f,1f));
-            onlinePvpSubLabel.enableAutoSizing=false;onlinePvpSubLabel.alignment=TextAlignmentOptions.MidlineLeft;
+            onlinePvpLabel=ProgressionUi.Text("Title","ĐẤU TRƯỜNG ONLINE 4P",onlinePvpButton.transform,font,75f,15f,w-148f,42f,titleSize,titleCol);
+            onlinePvpLabel.enableAutoSizing=true;onlinePvpLabel.fontSizeMin=17f;onlinePvpLabel.fontSizeMax=titleSize;
+            onlinePvpLabel.fontStyle=FontStyles.Normal;onlinePvpLabel.alignment=TextAlignmentOptions.MidlineLeft;
+            onlinePvpLabel.textWrappingMode=TextWrappingModes.NoWrap;
+
+            onlinePvpSubLabel=ProgressionUi.Text("Subtitle","PHÒNG CLOUD 4P  ·  PHỐI HỢP & PVP",onlinePvpButton.transform,font,76f,h-42f,w-148f,28f,subSize,subCol);
+            onlinePvpSubLabel.enableAutoSizing=true;onlinePvpSubLabel.fontSizeMin=13f;onlinePvpSubLabel.fontSizeMax=subSize;
+            onlinePvpSubLabel.fontStyle=FontStyles.Normal;onlinePvpSubLabel.alignment=TextAlignmentOptions.MidlineLeft;
+            onlinePvpSubLabel.textWrappingMode=TextWrappingModes.NoWrap;
+
+            var iconRt=ProgressionUi.Rect("Mode icon",onlinePvpButton.transform,w-65f,(h-48f)*0.5f,48f,48f);
+            onlinePvpIcon=iconRt.gameObject.AddComponent<BattleModeIcon>();
+            onlinePvpIcon.kind=BattleModeIcon.Kind.Arena;
+            onlinePvpIcon.raycastTarget=false;
+
+            StyleOnlinePvpCard(SelectedMode==OnlinePvpModeIndex);
 
             OnlineSquadPanel.SquadChanged-=RefreshOnlinePvpLabel;
             OnlineSquadPanel.SquadChanged+=RefreshOnlinePvpLabel;
         }
+        void StyleOnlinePvpCard(bool selected)
+        {
+            if(!onlinePvpShape||!onlinePvpHover)return;
+            onlinePvpHover.normal=selected?new Color(.03f,.24f,.33f,.98f):new Color(.025f,.075f,.105f,.94f);
+            onlinePvpShape.color=onlinePvpHover.normal;
+            onlinePvpShape.border=selected?new Color(.18f,.84f,1f,1f):new Color(.13f,.30f,.38f,.85f);
+            onlinePvpShape.thickness=selected?1.8f:1f;
+            onlinePvpShape.SetVerticesDirty();
+            if(onlinePvpIcon)
+            {
+                onlinePvpIcon.color=selected?new Color(.125f,.785f,.965f):new Color(.27f,.47f,.56f);
+                onlinePvpIcon.SetVerticesDirty();
+            }
+        }
+        void OnOnlinePvpCardClicked()
+        {
+            if(!IsOpen||(campaignFlow&&campaignFlow.IsOpen))return;
+            if(SelectedMode!=OnlinePvpModeIndex)
+            {
+                SelectMode(OnlinePvpModeIndex);
+                return;
+            }
+            OpenOnlinePvp();
+        }
         void RefreshOnlinePvpLabel()
         {
             if(!onlinePvpLabel)return;
+            bool vi = VietnameseLocalizer.IsVietnamese;
             string code=OnlineSquadPanel.ActiveRoomCode;
             int count=OnlineSquadPanel.ActivePlayerCount;
             if(string.IsNullOrEmpty(code))
             {
-                onlinePvpLabel.text="ĐẤU TRƯỜNG ONLINE 4P";
-                if(onlinePvpSubLabel)onlinePvpSubLabel.text="PHÒNG CLOUD 4P  ·  PHỐI HỢP & PVP";
+                onlinePvpLabel.text = vi ? "ĐẤU TRƯỜNG ONLINE 4P" : "ONLINE PVP ARENA";
+                if(onlinePvpSubLabel)onlinePvpSubLabel.text = vi ? "PHÒNG CLOUD 4P  ·  PHỐI HỢP & PVP" : "4P CLOUD ROOM  ·  CO-OP & PVP";
             }
             else
             {
-                onlinePvpLabel.text=$"PHÒNG ONLINE  [{code}]";
-                if(onlinePvpSubLabel)onlinePvpSubLabel.text=$"ĐỘI {count} / 4 NGƯỜI  ·  NHẤN ĐỂ MỞ";
+                onlinePvpLabel.text = vi ? $"PHÒNG ONLINE  [{code}]" : $"ONLINE ROOM  [{code}]";
+                if(onlinePvpSubLabel)onlinePvpSubLabel.text = vi ? $"ĐỘI {count} / 4 NGƯỜI  ·  NHẤN ĐỂ MỞ" : $"SQUAD {count} / 4 PLAYERS  ·  CLICK TO OPEN";
             }
         }
         public void OpenOnlinePvp()
@@ -246,50 +330,109 @@ namespace GundamLobby
             if(!prefab)return;
             previewModel=Instantiate(prefab,modelMount.transform);previewModel.name="Battle Gundam Preview";var skin=previewModel.AddComponent<GundamSkinBinding>();skin.dashboard=dashboard;previewModel.transform.localPosition=Vector3.zero;previewModel.transform.localRotation=Quaternion.identity;
             var renderers=previewModel.GetComponentsInChildren<Renderer>();if(renderers.Length>0){var bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);previewModel.transform.localScale*=9f/Mathf.Max(.1f,bounds.size.y);}
-            if(unit!=null){unitLabel.text=unit.displayName+"\nCẤP "+PlayerProgress.UnitLevel(unit.id);unitPortrait.sprite=unit.CardPortrait;unitPortrait.preserveAspect=true;unitPortrait.enabled=unit.CardPortrait;}
+            if(unit!=null){unitLabel.text=unit.displayName+(VietnameseLocalizer.IsVietnamese?"\nCẤP ":"\nLV.")+PlayerProgress.UnitLevel(unit.id);unitPortrait.sprite=unit.CardPortrait;unitPortrait.preserveAspect=true;unitPortrait.enabled=unit.CardPortrait;}
         }
         public void SelectMode(int index)
         {
             if(catalog==null||catalog.modes==null||catalog.modes.Length==0)return;
-            index=Mathf.Clamp(index,0,catalog.modes.Length-1);
+            int maxIndex=Mathf.Max(catalog.modes.Length-1,OnlinePvpModeIndex);
+            index=Mathf.Clamp(index,0,maxIndex);
             SelectedMode=index;
-            var mode=catalog.modes[index];
+            bool vi = VietnameseLocalizer.IsVietnamese;
+            bool isCampaign = index == OrbitalModeIndex;
             bool isTraining = index == TrainingModeIndex;
             bool isChallenge = index == ChallengeModeIndex;
-            modeLabel.text=VietnameseLocalizer.Translate(mode.title);
-            descriptionLabel.text=VietnameseLocalizer.Translate(mode.description);
-            codeLabel.text="CHIẾN ĐẤU THEO LƯỢT  /  "+VietnameseLocalizer.Translate(mode.code);
-            energyLabel.text=isTraining
-                ? "5/5 BURST  ·  TẬP LUYỆN MIỄN PHÍ"
-                : (isChallenge ? "6 MAP DỄ→BOSS  ·  THƯỞNG 1.5X" : "5 MÀN CHƠI  ·  100% THƯỞNG");
+            bool isOnline = index == OnlinePvpModeIndex;
+            var mode = index < catalog.modes.Length ? catalog.modes[index] : catalog.modes[0];
+
+            modeLabel.text = isCampaign ? (vi ? "CHIẾN DỊCH" : "CAMPAIGN")
+                : (isTraining ? (vi ? "TẬP LUYỆN" : "TRAINING")
+                : (isChallenge ? (vi ? "THỬ THÁCH" : "CHALLENGE")
+                : (isOnline ? (vi ? "ĐẤU TRƯỜNG ONLINE 4P" : "ONLINE PVP ARENA") : VietnameseLocalizer.Translate(mode.title))));
+
+            descriptionLabel.text = isCampaign
+                ? (vi ? "Vượt qua 6 khu vực chiến trường (30 màn chơi) theo cốt truyện để nhận 100% Credits & Lõi F-Core. Nhấn CHỌN MÀN > để mở bản đồ vượt ải."
+                      : "Progress through 6 story sectors (30 stages) for 100% Credits & F-Cores. Press SELECT STAGE > to open the Campaign map.")
+                : (isTraining
+                    ? (vi ? "Chế độ Tập luyện mở khóa toàn bộ 6 điểm bản đồ trên Hologram 3D! Nhấn chọn bất kỳ bản đồ nào (01–06) để luyện combo với 5/5 Burst & sát thương địch -35%."
+                          : "Training unlocks all 6 maps on the 3D Hologram! Click any map pin (01–06) to practice freely with 5/5 Burst & -35% enemy damage.")
+                    : (isChallenge
+                        ? (vi ? "Chuỗi 6 bản đồ tăng độ khó Dễ -> Cực Khó với Deep Bot AI, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối có Lãnh Địa Audition khi còn 50% HP!"
+                              : "6-map gauntlet scaling Easy -> Extreme with Deep Bot AI, ending at Orbital Frontier against the Final Boss with a 50% HP Audition Domain!")
+                        : (vi ? "Tạo phòng Cloud tối đa 4 người chơi để đấu PvP 1v1 hoặc phối hợp Co-op với bạn bè qua mã mời 4 ký tự. Nhấn MỞ PHÒNG ONLINE > để vào sảnh chờ."
+                              : "Create a 4-player Cloud Room for PvP or Co-op with friends using a 4-character invite code. Press OPEN ONLINE ROOM > to join.")));
+
+            codeLabel.text = (vi ? "CHIẾN ĐẤU THEO LƯỢT  /  " : "TURN-BASED COMBAT  /  ") +
+                (isCampaign ? (vi ? "6 BẢN ĐỒ · 30 MÀN" : "6 SECTORS · 30 STAGES")
+                : (isTraining ? (vi ? "CHỌN TỰ DO 6 BẢN ĐỒ" : "FREE MAP SELECT (01-06)")
+                : (isChallenge ? (vi ? "6 BẢN ĐỒ · BOSS CUỐI" : "6 MAPS · FINAL BOSS")
+                : (vi ? "PHÒNG CLOUD 4P · PVP & CO-OP" : "4P CLOUD ROOM · PVP & CO-OP"))));
+
+            energyLabel.text = isTraining
+                ? (vi ? "5/5 BURST  ·  NHẤN CHỌN BẢN ĐỒ TRÊN HOLOGRAM" : "5/5 BURST  ·  CLICK ANY MAP ON HOLOGRAM")
+                : (isChallenge
+                    ? (vi ? "6 MAP DỄ -> BOSS  ·  THƯỞNG 1.5X" : "6 MAPS EASY -> BOSS  ·  1.5X REWARDS")
+                    : (isOnline
+                        ? (vi ? "MÃ MỜI 4 KÝ TỰ  ·  THƯỞNG CO-OP +15%" : "4-CHAR INVITE CODE  ·  +15% CO-OP BONUS")
+                        : (vi ? "6 BẢN ĐỒ CỐT TRUYỆN  ·  100% THƯỞNG" : "6 STORY MAPS  ·  100% REWARDS")));
+
             var preparation=GameItems.Find(PlayerProgress.PreparedItem(dashboard.ActiveUnit.id));
-            if(preparation!=null)energyLabel.text=GameItems.Summary(preparation)+(isTraining?" (MIỄN PHÍ)":"");
-            launchLabel.text=isTraining?"BẮT ĐẦU TẬP LUYỆN >":(isChallenge?"THỬ THÁCH >":"CHỌN MÀN >");
+            if(preparation!=null)energyLabel.text=GameItems.Summary(preparation)+(isTraining?(vi?" (MIỄN PHÍ)":" (FREE)"):"");
+
+            launchLabel.text = isTraining
+                ? (vi ? "BẮT ĐẦU TẬP LUYỆN >" : "START TRAINING >")
+                : (isChallenge
+                    ? (vi ? "THỬ THÁCH >" : "CHALLENGE >")
+                    : (isOnline
+                        ? (vi ? "MỞ PHÒNG ONLINE >" : "OPEN ONLINE ROOM >")
+                        : (vi ? "CHỌN MÀN >" : "SELECT STAGE >")));
+
             for(int i=0;i<cards.Length;i++)
                 if(cards[i]&&i<catalog.modes.Length){cards[i].index=i;cards[i].Bind(catalog.modes[i],i==index);}
+            StyleOnlinePvpCard(isOnline);
 
-            // Highlight Orbital Frontier pin on Map 6 / Challenge modes
-            if(!syncingSelection)
-            {
-                if((index == OrbitalModeIndex || isChallenge) && catalog.locationNames.Length >= 6)
-                {
-                    syncingSelection=true;
-                    SelectLocation(5);
-                    syncingSelection=false;
-                }
-            }
+            RefreshHologramPinAccess();
             SetDifficulty(false);
             if(IsOpen&&!syncingSelection)ModeUserSelected?.Invoke(this,index);
         }
+
+        public void RefreshHologramPinAccess()
+        {
+            bool canSelect = IsMapPinSelectionAllowed;
+            bool vi = VietnameseLocalizer.IsVietnamese;
+            SyncPinLabels();
+            if(pins!=null)
+            {
+                for(int i=0;i<pins.Length;i++)
+                    if(pins[i])pins[i].SetMapSelectable(canSelect, canSelect && i==SelectedLocation);
+            }
+            if(locationLabel)
+            {
+                if(canSelect)
+                    locationLabel.text = GetLocalizedLocation(SelectedLocation);
+                else if(SelectedMode == ChallengeModeIndex)
+                    locationLabel.text = vi ? "THỬ THÁCH 6 BẢN ĐỒ · BOSS CUỐI" : "6-MAP CHALLENGE · FINAL BOSS";
+                else if(SelectedMode == OnlinePvpModeIndex)
+                    locationLabel.text = vi ? "PHÒNG CLOUD 4P · PVP & CO-OP" : "4P CLOUD ROOM · PVP & CO-OP";
+                else
+                    locationLabel.text = vi ? "VƯỢT ẢI CHIẾN DỊCH (MAP 01-06)" : "CAMPAIGN STAGES (MAP 01-06)";
+            }
+            if(hologramEnhancer)
+                hologramEnhancer.SetSelectedLocation(canSelect ? SelectedLocation : (SelectedMode == ChallengeModeIndex ? 5 : 0));
+        }
+
         public void SelectLocation(int index)
         {
             if(index<0||index>=catalog.locationNames.Length)return;
+            if(!syncingSelection && !IsMapPinSelectionAllowed)
+            {
+                Notify(VietnameseLocalizer.IsVietnamese
+                    ? "Chỉ chọn bản đồ tự do trên Hologram khi ở chế độ TẬP LUYỆN!"
+                    : "Free map selection on the Hologram is only available in TRAINING mode!");
+                return;
+            }
             SelectedLocation=index;
-            locationLabel.text=GetLocalizedLocation(index);
-            SyncPinLabels();
-            for(int i=0;i<pins.Length;i++)
-                if(pins[i])pins[i].SetSelected(i==index);
-            if(hologramEnhancer)hologramEnhancer.SetSelectedLocation(index);
+            RefreshHologramPinAccess();
             if(IsOpen&&!syncingSelection)LocationUserSelected?.Invoke(this,index);
         }
         public void NormalDifficulty(){SetDifficulty(false);}
@@ -297,9 +440,15 @@ namespace GundamLobby
         public void SetDifficulty(bool advanced)
         {
             Advanced=advanced;
-            if(difficultyLabel)difficultyLabel.text=advanced?"NÂNG CAO":"TIÊU CHUẨN";
-            if(levelLabel&&catalog&&catalog.modes!=null&&SelectedMode>=0&&SelectedMode<catalog.modes.Length)
-                levelLabel.text=(catalog.modes[SelectedMode].recommendedLevel+(advanced?5:0)).ToString();
+            bool vi = VietnameseLocalizer.IsVietnamese;
+            if(difficultyLabel)difficultyLabel.text=advanced?(vi?"NÂNG CAO":"ADVANCED"):(vi?"TIÊU CHUẨN":"STANDARD");
+            if(levelLabel&&catalog&&catalog.modes!=null)
+            {
+                if(SelectedMode>=0&&SelectedMode<catalog.modes.Length)
+                    levelLabel.text=(catalog.modes[SelectedMode].recommendedLevel+(advanced?5:0)).ToString();
+                else if(SelectedMode==OnlinePvpModeIndex)
+                    levelLabel.text=(1+(advanced?5:0)).ToString();
+            }
             StyleDifficulty(normalButton,!advanced);StyleDifficulty(hardButton,advanced);
         }
         void StyleDifficulty(Button b,bool selected)
@@ -316,14 +465,22 @@ namespace GundamLobby
             var unit=dashboard.ActiveUnit;
             if(unit==null||!PlayerSelectionData.Supports(unit.id))
             {
-                Notify("Hãy chọn một Gundam chiến đấu trước khi xuất kích.");
+                Notify(VietnameseLocalizer.IsVietnamese
+                    ? "Hãy chọn một Gundam chiến đấu trước khi xuất kích."
+                    : "Select a playable Gundam before deploying.");
+                return;
+            }
+            if(SelectedMode == OnlinePvpModeIndex)
+            {
+                OpenOnlinePvp();
                 return;
             }
             bool isTraining = SelectedMode == TrainingModeIndex;
             bool isChallenge = SelectedMode == ChallengeModeIndex;
-            int mapIdx = isTraining ? Mathf.Clamp(SelectedLocation, 0, MapsCount - 1) : 5;
+            int mapIdx = isTraining ? Mathf.Clamp(SelectedLocation, 0, MapsCount - 1) : (isChallenge ? 5 : 0);
             SortieSession.Mode = isTraining ? 3 : (isChallenge ? 2 : 0);
             SortieSession.Advanced = false;
+            SortieSession.IsTutorialTrial = false;
             SortieSession.LocationIndex = mapIdx;
             SortieSession.LocationName = GetLocalizedLocation(mapIdx);
             PlayerSelectionData.Equip(unit.id);
@@ -339,7 +496,7 @@ namespace GundamLobby
             else if(isChallenge)
                 campaignFlow.OpenChallengeMode();
             else
-                campaignFlow.OpenMapLevels(mapIdx);
+                campaignFlow.OpenChapters();
         }
         public void Notify(string message){toastLabel.text=message;toastUntil=Time.unscaledTime+3;}
         public void OpenStrikers(){if(!IsOpen)return;Close();resumeAfterStriker=true;dashboard.striker.Open();}
@@ -356,6 +513,7 @@ namespace GundamLobby
         {
             if(LobbyServices.BlocksInput)return;
             if(campaignFlow&&campaignFlow.IsOpen)return;
+            if(OnlineSquadPanel.BlocksInput)return;
             if(resumeAfterStriker&&!dashboard.striker.IsOpen){resumeAfterStriker=false;Open();return;}
             if(!IsOpen)return;if(screenW!=Screen.width||screenH!=Screen.height)Fit();
             toast.alpha=Mathf.MoveTowards(toast.alpha,Time.unscaledTime<toastUntil?1:0,Time.unscaledDeltaTime*7);

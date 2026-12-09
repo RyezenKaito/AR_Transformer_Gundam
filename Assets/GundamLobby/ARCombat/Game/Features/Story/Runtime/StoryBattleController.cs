@@ -123,6 +123,8 @@ namespace GundamGame.Story
                 root.SetActive(true);
                 GundamLobby.PlayerProgress.CommitSortie(PlayerSelectionData.EquippedId);
                 resultPanel.SetActive(false);
+                GundamLobby.GundamBgmManager.ClearBattleModifiers();
+                GundamLobby.GundamBgmManager.SetState(GundamLobby.SortieSession.IsChallenge ? GundamLobby.BgmState.Boss : GundamLobby.BgmState.Battle, 0.85f);
                 if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode))
                 {
                     var sync = root.AddComponent<GundamLobby.OnlineBattleSync>();
@@ -143,7 +145,7 @@ namespace GundamGame.Story
             }
         }
 
-        void OnDestroy(){GundamLobby.PlayerProgress.ClearBattlePreparation();GundamLobby.SortieSession.OnlineRoomCode="";GundamLobby.SortieSession.OnlineSquadCount=1;foreach(var profile in runtimeEnemyProfiles)if(profile)Destroy(profile);}
+        void OnDestroy(){GundamLobby.GundamBgmManager.ClearBattleModifiers();GundamLobby.PlayerProgress.ClearBattlePreparation();GundamLobby.SortieSession.OnlineRoomCode="";GundamLobby.SortieSession.OnlineSquadCount=1;foreach(var profile in runtimeEnemyProfiles)if(profile)Destroy(profile);}
 
         bool ValidFormation()
         {
@@ -163,6 +165,7 @@ namespace GundamGame.Story
                 bool rewarded=!GundamLobby.SortieSession.Practice&&GundamLobby.PlayerProgress.AwardVictory(credits,cores,rewardRunId);
                 if(rewarded)GundamLobby.CloudSyncClient.ReportVictory(stage.stageId,credits,cores,rewardRunId);
                 resultShown = true;
+                GundamLobby.GundamBgmManager.PlayStinger(GundamLobby.BgmState.Victory);
                 string title = GundamLobby.SortieSession.IsTraining ? "HOÀN THÀNH TẬP LUYỆN"
                     : GundamLobby.SortieSession.IsSandbox ? "HOÀN THÀNH TỰ DO"
                     : "CHIẾN THẮNG";
@@ -176,6 +179,7 @@ namespace GundamGame.Story
             else if (ActivePackage.Defeat)
             {
                 resultShown = true;
+                GundamLobby.GundamBgmManager.PlayStinger(GundamLobby.BgmState.Defeat);
                 int defeated = ActivePackage.Opponents.Count(enemy => !enemy.IsAlive);
                 ShowResult("THẤT BẠI", stageLabel.text + "\nMục tiêu bị hạ   " + defeated + " / 3", showRetry: true);
             }
@@ -187,6 +191,7 @@ namespace GundamGame.Story
                 ActivePackage.Victory || ActivePackage.Defeat) return;
             paused = !paused;
             ActivePackage.SetPaused(paused);
+            GundamLobby.GundamBgmManager.SetPauseDuck(paused);
             if (paused) ShowResult("TẠM DỪNG", stageLabel.text, showRetry: true, showResume: true);
             else resultPanel.SetActive(false);
         }

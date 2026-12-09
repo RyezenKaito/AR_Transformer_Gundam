@@ -17,7 +17,8 @@ namespace GundamGame.Story
         MechaPlateGraphic burstFrame, advisorStrip, advisorShowPill;
         Image advisorAccentBar;
         TMP_Text turnLabel, healthText, armorText, burstText, burstReadyText, fullLabel, previewText, inputHint;
-        TMP_Text advisorHeaderText, advisorReasonText, advisorWinText;
+        TMP_Text advisorHeaderText, advisorReasonText, advisorWinText, musicToggleText;
+        MechaPlateGraphic musicTogglePlate;
         Image healthFill, armorFill;
         StoryHudGraphic fullBurstHalo;
         float glow;
@@ -44,12 +45,25 @@ namespace GundamGame.Story
 
         void BuildStageIdentity()
         {
-            var operation=Plate(safeRoot,"Stage Identity",.727f,.919f,.885f,.973f,Line,12);
+            var operation=Plate(safeRoot,"Stage Identity",.622f,.919f,.782f,.973f,Line,12);
             Text(operation.transform,"Stage Name",stage.stageId+" // "+stage.locationName.ToUpperInvariant(),displayFont,
-                .07f,.05f,.94f,.95f,24,White,TextAlignmentOptions.Center,true);
+                .07f,.05f,.94f,.95f,23,White,TextAlignmentOptions.Center,true);
+            musicTogglePlate=Plate(safeRoot,"BGM Toggle",.791f,.919f,.888f,.973f,Cyan,12);
+            Button(musicTogglePlate,GundamLobby.GundamBgmManager.ToggleMute);
+            musicToggleText=Text(musicTogglePlate.transform,"BGM Text","[M] NHẠC",displayFont,.06f,.05f,.94f,.95f,21,Cyan,TextAlignmentOptions.Center,true);
+            RefreshMusicToggleLabel();
             var button=Plate(safeRoot,"PAUSE",.897f,.919f,.978f,.973f,Cyan,12);
             Button(button,()=>pause?.Invoke());
-            Text(button.transform,"Pause Text","TẠM DỪNG",displayFont,.06f,.05f,.94f,.95f,25,Cyan,TextAlignmentOptions.Center,true);
+            Text(button.transform,"Pause Text","TẠM DỪNG",displayFont,.06f,.05f,.94f,.95f,24,Cyan,TextAlignmentOptions.Center,true);
+        }
+
+        void RefreshMusicToggleLabel()
+        {
+            if(!musicToggleText)return;
+            bool muted=GundamLobby.GundamBgmManager.IsMuted;
+            musicToggleText.text=muted?"[M] TẮT NHẠC":"[M] NHẠC: BẬT";
+            musicToggleText.color=muted?Muted:Cyan;
+            if(musicTogglePlate)musicTogglePlate.TintEdge(muted?Line:Cyan);
         }
 
         void BuildTelemetry(CharacterCombatProfile profile)

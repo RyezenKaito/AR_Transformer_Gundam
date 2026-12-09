@@ -15,12 +15,43 @@ namespace GundamLobby
     public sealed class VietnameseLocalizer : MonoBehaviour
     {
         public static VietnameseLocalizer Instance { get; private set; }
+        public const string PrefLanguage = "Gundam.Language";
+        public static bool IsVietnamese { get; private set; } = true;
+        public static event Action LanguageChanged;
 
+        public static string Pick(string vi, string en) => IsVietnamese ? vi : en;
+
+        static Dictionary<string, string> reverseViToEn;
         readonly Dictionary<TMP_Text, string> processedCache = new Dictionary<TMP_Text, string>(512);
+        readonly Dictionary<TMP_Text, string> originalEnglishCache = new Dictionary<TMP_Text, string>(512);
         readonly HashSet<TMP_Text> inputTexts = new HashSet<TMP_Text>();
         TMP_Text[] trackedTexts = Array.Empty<TMP_Text>();
         TMP_FontAsset viFont;
         float nextRescanAt;
+
+        static Dictionary<string, string> GetReverseMap()
+        {
+            if (reverseViToEn != null) return reverseViToEn;
+            reverseViToEn = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in ExactMap)
+            {
+                if (!string.IsNullOrEmpty(kv.Value) && !reverseViToEn.ContainsKey(kv.Value))
+                    reverseViToEn[kv.Value] = kv.Key;
+            }
+            return reverseViToEn;
+        }
+
+        public static void SetLanguage(bool vietnamese)
+        {
+            IsVietnamese = vietnamese;
+            PlayerPrefs.SetString(PrefLanguage, vietnamese ? "vi" : "en");
+            PlayerPrefs.Save();
+            if (Instance != null)
+            {
+                Instance.ApplyLanguageSwitchImmediate();
+            }
+            LanguageChanged?.Invoke();
+        }
 
         static readonly Dictionary<string, string> ExactMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -165,6 +196,10 @@ namespace GundamLobby
             { "START TRAINING >", "BẮT ĐẦU TẬP LUYỆN >" },
             { "CHALLENGE >", "THỬ THÁCH >" },
             { "SELECT LEVEL >", "CHỌN MÀN >" },
+            { "CAMPAIGN", "CHIẾN DỊCH" },
+            { "6 MAPS · 30 STAGES", "6 BẢN ĐỒ · 30 MÀN" },
+            { "FREE SELECT · 6 MAPS", "CHỌN TỰ DO 6 BẢN ĐỒ" },
+            { "5 PLANETS · SOLAR CONQUEST", "5 HÀNH TINH · SOLAR CONQUEST" },
             { "TRAINING", "TẬP LUYỆN" },
             { "CHALLENGE", "THỬ THÁCH" },
             { "CHALLENGE MODE", "CHẾ ĐỘ THỬ THÁCH" },
@@ -495,12 +530,42 @@ namespace GundamLobby
 
         void OnActiveSceneReady()
         {
+            IsVietnamese = !string.Equals(PlayerPrefs.GetString(PrefLanguage, "vi"), "en", StringComparison.OrdinalIgnoreCase);
             processedCache.Clear();
+            originalEnglishCache.Clear();
             inputTexts.Clear();
             viFont = AuthSession.FindVietnameseFont();
             RefreshTrackedList(includeInactive: true);
             ProcessTrackedList();
             nextRescanAt = Time.unscaledTime + 0.35f;
+        }
+
+        void ApplyLanguageSwitchImmediate()
+        {
+            processedCache.Clear();
+            RefreshTrackedList(includeInactive: true);
+            if (!IsVietnamese)
+            {
+                var rev = GetReverseMap();
+                for (int i = 0; i < trackedTexts.Length; i++)
+                {
+                    var t = trackedTexts[i];
+                    if (t == null || inputTexts.Contains(t)) continue;
+                    if (originalEnglishCache.TryGetValue(t, out string orig) && !string.IsNullOrEmpty(orig))
+                    {
+                        t.text = orig;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(t.text) && rev.TryGetValue(t.text.Trim(), out string en))
+                    {
+                        t.text = en;
+                    }
+                    processedCache[t] = t.text;
+                }
+            }
+            else
+            {
+                ProcessTrackedList();
+            }
         }
 
         void LateUpdate()
@@ -556,10 +621,22 @@ namespace GundamLobby
                 if (processedCache.TryGetValue(t, out string cached) && string.Equals(cached, raw, StringComparison.Ordinal))
                     continue;
 
+                if (!IsVietnamese)
+                {
+                    var rev = GetReverseMap();
+                    string trimmed = raw.Trim();
+                    if (rev.TryGetValue(trimmed, out string en))
+                        t.text = en;
+                    processedCache[t] = t.text;
+                    continue;
+                }
+
                 string translated = Translate(raw);
                 bool changed = !string.Equals(translated, raw, StringComparison.Ordinal);
                 if (changed)
                 {
+                    if (!originalEnglishCache.ContainsKey(t))
+                        originalEnglishCache[t] = raw;
                     t.text = translated;
                 }
 
@@ -581,6 +658,11 @@ namespace GundamLobby
         public static string Translate(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return raw;
+            if (!IsVietnamese)
+            {
+                var rev = GetReverseMap();
+                return rev.TryGetValue(raw.Trim(), out string en) ? en : raw;
+            }
             string trimmed = raw.Trim();
 
             if (ExactMap.TryGetValue(trimmed, out string exact))

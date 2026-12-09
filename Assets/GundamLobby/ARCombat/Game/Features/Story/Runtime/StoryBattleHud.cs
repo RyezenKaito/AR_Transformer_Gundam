@@ -77,6 +77,7 @@ namespace GundamGame.Story
                 overhead[i]=new StoryEnemyOverhead(package.transform,battle.Opponents[i],battle.Camera,displayFont);
             battle.Subscribe(ShowReactionResult);
             TurnBasedBattle.AI.BossSkillAdvisorController.AdviceChanged+=OnAdvisorChanged;
+            GundamLobby.GundamBgmManager.StateChanged+=RefreshMusicToggleLabel;
             SyncAdvisorState();
         }
 
@@ -197,6 +198,7 @@ namespace GundamGame.Story
 
         void OnDestroy()
         {
+            GundamLobby.GundamBgmManager.StateChanged-=RefreshMusicToggleLabel;
             TurnBasedBattle.AI.BossSkillAdvisorController.AdviceChanged-=OnAdvisorChanged;
             battle?.Unsubscribe(ShowReactionResult);
             if(overhead!=null)

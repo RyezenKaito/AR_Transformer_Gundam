@@ -45,6 +45,7 @@ namespace GundamLobby
         bool graduationShown;
 
         public static bool IsTutorialActive => AuthSession.IsAuthenticated && PlayerProgress.TutorialStatus == 1;
+        public static bool IsExpectingMapPinClick => Instance != null && Instance.phase == FlowPhase.ForceClickMapPin01;
 
         static bool BattleDone => PlayerProgress.HasTutorialFlag("done_battle");
         static bool ShopDone => PlayerProgress.HasTutorialFlag("done_shop");
@@ -395,6 +396,7 @@ namespace GundamLobby
             if (battle.pins != null && battle.pins.Length > 0 && battle.pins[0] != null)
             {
                 phase = FlowPhase.ForceClickMapPin01;
+                battle.RefreshHologramPinAccess();
                 var map0 = TutorialCatalog.GetMapIntel(0);
                 Ui.ShowForcedSpotlight(
                     (RectTransform)battle.pins[0].transform,
