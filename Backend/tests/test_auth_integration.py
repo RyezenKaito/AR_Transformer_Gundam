@@ -46,7 +46,11 @@ class MemoryDatabase:
             status, flags, pid = params
             self.accounts[pid].update(tutorial_status=status, tutorial_flags=json.loads(flags))
         elif sql.startswith("update accounts set last_login_at"):
-            pass
+            sid, pid = params
+            self.accounts[pid]["session_id"] = sid
+        elif sql.startswith("update accounts set session_id"):
+            sid, pid = params
+            self.accounts[pid]["session_id"] = sid
         else:
             raise AssertionError("Unimplemented test DB query: " + sql)
 
@@ -116,6 +120,21 @@ class AuthIntegrationTests(unittest.TestCase):
         self.assertEqual(401, self.client.get("/api/auth/me", headers={"Authorization": "Bearer " + altered}).status_code)
         with patch.object(self.auth.time, "time", return_value=self.auth.time.time() + self.auth.TOKEN_TTL_SECONDS + 1):
             self.assertEqual(401, self.client.get("/api/auth/me", headers=headers).status_code)
+
+    def test_newest_login_signs_out_older_device(self):
+        a = self.register()
+        first = {"Authorization": "Bearer " + a["token"]}
+        self.assertEqual(200, self.client.get("/api/auth/me", headers=first).status_code)
+        kicked = []
+        self.auth.session_listeners.append(lambda pid, sid: kicked.append(pid))
+        self.addCleanup(self.auth.session_listeners.clear)
+        r = self.client.post("/api/auth/login", json={"username": "mergeqa_alpha", "password": "test_secret_12"})
+        second = {"Authorization": "Bearer " + r.json()["token"]}
+        self.assertEqual(200, self.client.get("/api/auth/me", headers=second).status_code)
+        old = self.client.get("/api/auth/me", headers=first)
+        self.assertEqual(401, old.status_code)
+        self.assertEqual("AUTH_SESSION_REPLACED", old.json()["detail"])
+        self.assertEqual([a["playerId"]], kicked)
 
     def test_tutorial_progress_is_scoped_to_authenticated_account(self):
         a, b = self.register(), self.register("mergeqa_beta")

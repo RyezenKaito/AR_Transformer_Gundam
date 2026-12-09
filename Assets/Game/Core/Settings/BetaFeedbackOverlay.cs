@@ -30,8 +30,8 @@ namespace GundamGame
         {
             var canvas=GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=2500;UiCanvasScalerHelper.Fit16x9(GetComponent<CanvasScaler>());
             var font=AuthSession.FindVietnameseFont(TMP_Settings.defaultFontAsset);
-            var shade=ProgressionUi.Shape("Shade",transform,0,0,1920,1080,new Color(.005f,.015f,.025f,.98f),Color.clear);shade.raycastTarget=true;
-            var panel=ProgressionUi.Rect("Feedback",transform,330,180,1260,720);
+            var shade=ProgressionUi.Shape("Shade",transform,0,0,1920,1080,new Color(.005f,.015f,.025f,.98f),Color.clear);shade.raycastTarget=true;UiCanvasScalerHelper.Stretch(shade.rectTransform);
+            var panel=ProgressionUi.Rect("Feedback",transform,330,180,1260,720);UiCanvasScalerHelper.CenterOn1080(panel);
             ProgressionUi.Text("Title",Loc.Get("settings.feedback"),panel,font,0,0,1260,65,38,ProgressionUi.Cyan);
             var field=ProgressionUi.Shape("Description",panel,0,110,1260,360,new Color(.03f,.08f,.11f),ProgressionUi.Cyan);
             var text=ProgressionUi.Text("Input","",field.transform,font,24,18,1200,320,26,Color.white);text.alignment=TextAlignmentOptions.TopLeft;text.textWrappingMode=TextWrappingModes.Normal;

@@ -98,7 +98,6 @@ namespace GundamLobby.Editor
    var domain=UnityEngine.Object.FindAnyObjectByType<BossDomainController>();dev.StartExecution();
    yield return Wait(()=>domain.IsDomainRunning&&UnityEngine.Object.FindAnyObjectByType<AuditionMinigameController>()?.Running==true,"DEV starts actual Phuc Audition, not old falling-arrow rhythm");yield return Delay(2.3);yield return Shot("12_Audition_New");
    Check(SceneManager.GetSceneByPath("Assets/Game/Features/World/BossDomain/Scenes/FactoryAuditionDomain.unity").isLoaded,"FactoryAuditionDomain scene is loaded additively");
-   Check(!UnityEngine.Object.FindObjectsByType<GundamGame.Combat.Rhythm.ExecutionRhythmSession>(FindObjectsInactive.Exclude).Any(x=>x.Running),"Old rhythm session is not running behind new Audition");
    var audition=UnityEngine.Object.FindAnyObjectByType<AuditionMinigameController>();var music=(AudioSource)Field(audition,"musicSource");BattlePauseOverlay.Show();yield return Delay(.3);Check(!music.isPlaying,"Pause suspends native Audition music and clock");UnityEngine.Object.FindAnyObjectByType<BattlePauseOverlay>().Resume();yield return Delay(.3);Check(music.isPlaying,"Native Audition resumes after pause");
    dev.SetFlag("hp",false);int hp=dev.Package.player.Health;dev.FinishExecution(false);yield return Wait(()=>!domain.IsDomainRunning,"Native Audition failure returns to boss arena",20);Check(dev.Package.player.Health<hp,"Native Phuc failure penalty is applied");
    dev.SetFlag("hp",true);yield return Wait(()=>dev.CanChoose,"Control returns after native Audition");dev.StartExecution();yield return Wait(()=>domain.IsDomainRunning&&audition.Running,"DEV can restart native Audition");yield return Delay(2);int bossHp=dev.Enemy.Health;dev.FinishExecution(true);yield return Wait(()=>!domain.IsDomainRunning,"Native Audition victory returns to boss arena",20);Check(dev.Enemy.Health<bossHp,"Native Phuc victory damage is applied");yield return Shot("13_After_Audition");
@@ -117,7 +116,6 @@ namespace GundamLobby.Editor
    var load=SceneManager.LoadSceneAsync("Assets/Game/Scenes/Story/Stage_1_3.unity");while(!load.isDone)yield return null;
    yield return Wait(()=>UnityEngine.Object.FindAnyObjectByType<BossDomainController>()&&BattleDebugSession.Current,"Legacy boss shortcut also binds new Audition controller");
    var legacyBoss=UnityEngine.Object.FindAnyObjectByType<GundamGame.Story.Boss.SkyDefenderBoss>();Check(legacyBoss&&legacyBoss.NativeAuditionBound,"Legacy boss cannot enter the unbound old finisher state");
-   Check(!UnityEngine.Object.FindAnyObjectByType<GundamGame.Combat.Rhythm.ExecutionFinisherSequence>(),"Legacy boss scene no longer creates old rhythm finisher");
    Check(!log.Any(s=>s.StartsWith("UNITY ERROR:")),"No Unity runtime errors during new-flow QA");
   }
  }

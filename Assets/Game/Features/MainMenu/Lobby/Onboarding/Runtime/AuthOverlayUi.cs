@@ -27,6 +27,8 @@ namespace GundamLobby
     {
         public static AuthOverlayUi Instance { get; private set; }
         public static bool IsBlocking => Instance != null && Instance.root != null && Instance.root.activeSelf;
+        // Shown once on the next login form (e.g. "signed in on another device").
+        public static string PendingNotice;
 
         const string SavedPasswordSentinel = "************";
         const string GameVersionLabel = "Phiên bản: 1.0.0";
@@ -465,7 +467,7 @@ namespace GundamLobby
             topCloudDot.geometry = LobbyShape.Geometry.Diamond;
             topCloudDot.raycastTarget = false;
 
-            topCloudBadgeText = MakeLabel(pill.transform, "ĐANG KIỂM TRA CLOUD...", 30, 0, 212, 28, 13.5f, BrightCyan, FontStyles.Bold, align: TextAlignmentOptions.MidlineLeft);
+            topCloudBadgeText = MakeLabel(pill.transform, "Ping: ...", 30, 0, 212, 28, 13.5f, BrightCyan, FontStyles.Bold, align: TextAlignmentOptions.MidlineLeft);
             topCloudBadgeText.raycastTarget = false;
 
             var ver = MakeShadowLabel(tr, GameVersionLabel, 412, 0, 224, 34, 21f, new Color(0.92f, 0.96f, 1f, 0.96f), FontStyles.Bold, TextAlignmentOptions.MidlineRight);
@@ -731,12 +733,9 @@ namespace GundamLobby
 
             if (CloudSyncClient.IsSecondaryInstance)
             {
-                quickTestBtn = MakeRoundedPillButton("QuickTestBtn", "Chơi thử nhanh (2P Online)", subActionRowRt, 12, 8, 266, 32, 15f, Gold, guestPillSprite, OnQuickTestPilotClicked, out _);
+                quickTestBtn = MakeRoundedPillButton("QuickTestBtn", "Chơi thử nhanh (2 người trực tuyến)", subActionRowRt, 12, 8, 266, 32, 15f, Gold, guestPillSprite, OnQuickTestPilotClicked, out _);
             }
-            else
-            {
-                guestBtn = MakeRoundedPillButton("GuestBtn", "Chơi Khách (Offline)", subActionRowRt, 12, 8, 224, 32, 15f, Muted, guestPillSprite, OnGuestClicked, out _);
-            }
+            // "Chơi Khách (Offline)" removed 2026-12-09: every pilot plays on a server account.
             var kbTip = MakeLabel(subActionRowRt, "Enter: Vào Game  ·  Tab: Chuyển ô", 356, 10, 320, 28, 14.5f, DimText, FontStyles.Normal, align: TextAlignmentOptions.MidlineRight);
             kbTip.raycastTarget = false;
 
@@ -774,7 +773,7 @@ namespace GundamLobby
             bGemR.geometry = LobbyShape.Geometry.Diamond;
             bGemR.raycastTarget = false;
 
-            var bottomText = MakeShadowLabel(bPlate.transform, "SỰ KIỆN: CHINH PHỤC VÀNH ĐAI QUỸ ĐẠO  ·  LÃNH ĐỊA BOSS AUDITION  ·  4P ONLINE", 54, 0, 952, 50, 20f, new Color(1.0f, 0.90f, 0.48f, 1f), FontStyles.Bold, TextAlignmentOptions.Center, shadowOffset: 1.8f);
+            var bottomText = MakeShadowLabel(bPlate.transform, "SỰ KIỆN: CHINH PHỤC VÀNH ĐAI QUỸ ĐẠO  ·  LÃNH ĐỊA BOSS VŨ ĐIỆU  ·  ONLINE", 54, 0, 952, 50, 20f, new Color(1.0f, 0.90f, 0.48f, 1f), FontStyles.Bold, TextAlignmentOptions.Center, shadowOffset: 1.8f);
             bottomText.raycastTarget = false;
 
             // 4. DROPDOWN POPUPS (parented inside consoleRootRt last so they render above all form fields!)
@@ -978,6 +977,7 @@ namespace GundamLobby
             showConfirmPassword = false;
             ApplyPasswordVisibility();
             SetStatus("", Muted);
+            if (!string.IsNullOrEmpty(PendingNotice)) { SetStatus(PendingNotice, Gold); PendingNotice = null; }
             RefreshServerVisuals();
 
             suppressInputEvents = true;
@@ -1001,7 +1001,7 @@ namespace GundamLobby
 
             SwitchMode(registerTab);
             RefreshRememberVisual();
-            StartCoroutine(ProbeCloudHealthRoutine());
+            StartPingProbe();
         }
 
         public void OpenOnboardingChoice()
@@ -1212,23 +1212,65 @@ namespace GundamLobby
             }
         }
 
-        // ─── Live Cloud Health Probe ───
+        // ─── Server ping ───
+        // The very first request to the server pays for DNS lookup + TCP + TLS handshake
+        // (and, on a sleeping free-tier host, its wake-up). Measured on 2026-12-09 from the
+        // dev laptop: first /health = ~600 ms, every following one = ~100 ms. Showing the
+        // first request as "ping" made the game look laggy, so the first request only
+        // warms the connection; the shown value is the best of three warm round-trips,
+        // refreshed every few seconds while the login screen is open.
+        Coroutine pingRoutine;
+        void StartPingProbe()
+        {
+            if (pingRoutine != null) StopCoroutine(pingRoutine);
+            pingRoutine = StartCoroutine(ProbeCloudHealthRoutine());
+        }
 
         IEnumerator ProbeCloudHealthRoutine()
         {
             RefreshServerVisuals();
-            var sw = Stopwatch.StartNew();
-            using (var req = UnityWebRequest.Get(CloudSyncClient.BaseUrl + "/health"))
+            bool warmed = false;
+            while (true)
             {
-                req.timeout = 5;
-                yield return req.SendWebRequest();
-                sw.Stop();
+                if (!warmed)
+                {
+                    using (var warm = UnityWebRequest.Get(CloudSyncClient.BaseUrl + "/health"))
+                    {
+                        warm.timeout = 8;
+                        yield return warm.SendWebRequest();
+                        warmed = warm.result == UnityWebRequest.Result.Success;
+                        if (!warmed)
+                        {
+                            cloudReachableKnown = true; cloudReachable = false; lastPingMs = -1;
+                            RefreshServerVisuals();
+                            yield return new WaitForSecondsRealtime(6f);
+                            continue;
+                        }
+                    }
+                }
+                int best = int.MaxValue;
+                for (int i = 0; i < 3; i++)
+                {
+                    var sw = Stopwatch.StartNew();
+                    using (var req = UnityWebRequest.Get(CloudSyncClient.BaseUrl + "/health"))
+                    {
+                        req.timeout = 5;
+                        yield return req.SendWebRequest();
+                        sw.Stop();
+                        if (req.result == UnityWebRequest.Result.Success) best = Mathf.Min(best, (int)sw.ElapsedMilliseconds);
+                    }
+                }
                 cloudReachableKnown = true;
-                cloudReachable = req.result == UnityWebRequest.Result.Success;
-                lastPingMs = cloudReachable ? Mathf.Clamp((int)sw.ElapsedMilliseconds, 8, 999) : -1;
+                cloudReachable = best != int.MaxValue;
+                if (!cloudReachable) warmed = false;
+                lastPingMs = cloudReachable ? Mathf.Clamp(best, 1, 999) : -1;
                 RefreshServerVisuals();
+                yield return new WaitForSecondsRealtime(5f);
+                if (!IsBlocking) { pingRoutine = null; yield break; }
             }
         }
+
+        static Color PingColor(int ms) => ms <= 0 ? Gold : ms < 150 ? new Color(0.40f, 0.95f, 0.55f, 1f) : ms < 300 ? new Color(1f, 0.82f, 0.30f, 1f) : new Color(1f, 0.42f, 0.38f, 1f);
 
         void RefreshServerVisuals()
         {
@@ -1240,30 +1282,32 @@ namespace GundamLobby
                 if (serverStatusDot) { serverStatusDot.color = Gold; serverStatusDot.SetVerticesDirty(); }
                 if (serverStatusPillText) { serverStatusPillText.text = "CỤC BỘ"; serverStatusPillText.color = Gold; }
                 if (topCloudDot) { topCloudDot.color = Gold; topCloudDot.SetVerticesDirty(); }
-                if (topCloudBadgeText) { topCloudBadgeText.text = "CHẾ ĐỘ CỤC BỘ · OFFLINE"; topCloudBadgeText.color = Gold; }
+                if (topCloudBadgeText) { topCloudBadgeText.text = "CHƠI OFFLINE"; topCloudBadgeText.color = Gold; }
                 return;
             }
 
             if (!cloudReachableKnown)
             {
                 if (serverStatusDot) { serverStatusDot.color = Cyan; serverStatusDot.SetVerticesDirty(); }
-                if (serverStatusPillText) { serverStatusPillText.text = "ONLINE"; serverStatusPillText.color = BrightCyan; }
+                if (serverStatusPillText) { serverStatusPillText.text = "..."; serverStatusPillText.color = BrightCyan; }
                 if (topCloudDot) { topCloudDot.color = Cyan; topCloudDot.SetVerticesDirty(); }
-                if (topCloudBadgeText) { topCloudBadgeText.text = "ĐANG KIỂM TRA CLOUD..."; topCloudBadgeText.color = BrightCyan; }
+                if (topCloudBadgeText) { topCloudBadgeText.text = "Ping: ..."; topCloudBadgeText.color = BrightCyan; }
             }
             else if (cloudReachable)
             {
                 if (serverStatusDot) { serverStatusDot.color = Green; serverStatusDot.SetVerticesDirty(); }
-                if (serverStatusPillText) { serverStatusPillText.text = lastPingMs > 0 ? $"{lastPingMs}ms" : "MƯỢT"; serverStatusPillText.color = Green; }
-                if (topCloudDot) { topCloudDot.color = Green; topCloudDot.SetVerticesDirty(); }
-                if (topCloudBadgeText) { topCloudBadgeText.text = $"CLOUD TRỰC TUYẾN · {lastPingMs}ms"; topCloudBadgeText.color = Green; }
+                var pingColor = PingColor(lastPingMs);
+                if (serverStatusPillText) { serverStatusPillText.text = lastPingMs > 0 ? $"{lastPingMs} ms" : "ONLINE"; serverStatusPillText.color = pingColor; }
+                if (serverStatusDot) { serverStatusDot.color = pingColor; serverStatusDot.SetVerticesDirty(); }
+                if (topCloudDot) { topCloudDot.color = pingColor; topCloudDot.SetVerticesDirty(); }
+                if (topCloudBadgeText) { topCloudBadgeText.text = $"Ping: {lastPingMs} ms"; topCloudBadgeText.color = pingColor; }
             }
             else
             {
                 if (serverStatusDot) { serverStatusDot.color = Gold; serverStatusDot.SetVerticesDirty(); }
-                if (serverStatusPillText) { serverStatusPillText.text = "DỰ PHÒNG"; serverStatusPillText.color = Gold; }
+                if (serverStatusPillText) { serverStatusPillText.text = "MẤT KẾT NỐI"; serverStatusPillText.color = Gold; }
                 if (topCloudDot) { topCloudDot.color = Gold; topCloudDot.SetVerticesDirty(); }
-                if (topCloudBadgeText) { topCloudBadgeText.text = "DỰ PHÒNG KHO MÁY (OFFLINE)"; topCloudBadgeText.color = Gold; }
+                if (topCloudBadgeText) { topCloudBadgeText.text = "Mất kết nối · chơi offline"; topCloudBadgeText.color = Gold; }
             }
         }
 
@@ -1638,6 +1682,7 @@ namespace GundamLobby
                 rememberMe: false);
 
             AuthSession.ClearOnboardingChoiceFlag();
+            LandInMainHall();
             CloseOverlayWithFade();
         }
 
@@ -1663,8 +1708,20 @@ namespace GundamLobby
             CloseOverlayWithFade();
         }
 
+        // After any successful login the player always starts in the main hall
+        // (Căn cứ / Sảnh chính), never on a Battle / Challenge / shop page left open
+        // by a previous session or test run.
+        static void LandInMainHall()
+        {
+            var flow = FindAnyObjectByType<LobbyStoryFlow>(FindObjectsInactive.Include);
+            if (flow) flow.CloseImmediate();
+            var dash = FindAnyObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
+            if (dash) dash.OpenLaboratory();
+        }
+
         void FinishAuthTransition()
         {
+            LandInMainHall();
             if (AuthSession.NeedsOnboardingChoice)
             {
                 OpenOnboardingChoice();
@@ -1694,7 +1751,19 @@ namespace GundamLobby
 
             SetBusy(true, "Đang kết nối máy chủ & xác thực tài khoản...");
 
-            if (AuthSession.IsSelectedServerOffline || AuthSession.RememberedIsOffline || savedToken.StartsWith("local_", StringComparison.Ordinal))
+            // A local (offline vault) session only resumes on the OFFLINE server.
+            // Resuming it while S1/S2 is selected loaded a second, unrelated profile
+            // for the same username (e.g. Lv 2 locally vs Lv 20 on the cloud).
+            if (!AuthSession.IsSelectedServerOffline && (AuthSession.RememberedIsOffline || savedToken.StartsWith("local_", StringComparison.Ordinal)))
+            {
+                AuthSession.ClearRememberedSession();
+                usingSavedSessionToken = false;
+                passwordInput.text = "";
+                SetBusy(false);
+                SetStatus("Phiên trước là tài khoản OFFLINE (cục bộ). Hãy nhập mật khẩu để đăng nhập tài khoản máy chủ.", Gold);
+                yield break;
+            }
+            if (AuthSession.IsSelectedServerOffline)
             {
                 if (AuthSession.TryLocalResumeByToken(savedToken, out var localAcc))
                 {
@@ -1748,16 +1817,12 @@ namespace GundamLobby
                 }
                 else if (IsCloudUnavailable(req))
                 {
-                    string pid = AuthSession.RememberedPlayerId;
-                    string usr = AuthSession.RememberedUsername;
-                    string cmd = AuthSession.RememberedCommander;
-                    if (!string.IsNullOrEmpty(pid))
-                    {
-                        AuthSession.ApplyLoginSuccess(pid, usr, cmd, savedToken, null, 0, false, false, true, rememberMe);
-                        SetBusy(false);
-                        FinishAuthTransition();
-                        yield break;
-                    }
+                    // Server-only accounts: no offline resume from the local cache.
+                    // Keep the remembered session so the next attempt can resume it.
+                    usingSavedSessionToken = true;
+                    SetBusy(false);
+                    SetStatus(CloudUnavailableMessage(req), ErrorRed);
+                    yield break;
                 }
                 else
                 {
@@ -1821,17 +1886,10 @@ namespace GundamLobby
 
                 if (IsCloudUnavailable(req))
                 {
-                    if (AuthSession.TryLocalRegister(username, commanderName, password, out var localAcc, out string localErr))
-                    {
-                        AuthSession.ApplyLoginSuccess(
-                            localAcc.playerId, localAcc.username, localAcc.commanderName, localAcc.token,
-                            null, 0, isNewAccount: true, isGuest: false, isOffline: true, rememberMe: rememberMe);
-                        SetBusy(false);
-                        FinishAuthTransition();
-                        yield break;
-                    }
+                    // Never create a silent local account while an online server is selected:
+                    // it would be a separate profile from the cloud account of the same name.
                     SetBusy(false);
-                    SetStatus(localErr, ErrorRed);
+                    SetStatus(CloudUnavailableMessage(req), ErrorRed);
                     yield break;
                 }
 
@@ -1843,21 +1901,8 @@ namespace GundamLobby
 
         IEnumerator SubmitLoginRoutine(string username, string password)
         {
-            if (AuthSession.IsSelectedServerOffline)
-            {
-                if (AuthSession.TryLocalLogin(username, password, out var localAcc, out string localErr))
-                {
-                    AuthSession.ApplyLoginSuccess(
-                        localAcc.playerId, localAcc.username, localAcc.commanderName, localAcc.token,
-                        null, localAcc.tutorialStatus, isNewAccount: false, isGuest: false, isOffline: true, rememberMe: rememberMe);
-                    FinishAuthTransition();
-                    yield break;
-                }
-                SetStatus(localErr, ErrorRed);
-                yield break;
-            }
-
             SetBusy(true, "Đang kết nối máy chủ & xác thực tài khoản...");
+            string failDetail = null, failCode = null;
             string url = CloudSyncClient.BaseUrl + "/api/auth/login";
             string payload = "{\"username\":\"" + EscapeJson(username) +
                              "\",\"password\":\"" + EscapeJson(password) + "\"}";
@@ -1880,6 +1925,18 @@ namespace GundamLobby
                     string saveObj = JsonExtractObject(body, "saveData");
                     int tut = AuthSession.ParseTutorialStatus(JsonExtractString(body, "tutorialStatus"), 0);
 
+                    // Server account already exists (e.g. bootstrap admin). Bring the old
+                    // offline progress over only if the server copy has no progress yet,
+                    // so existing server data is never overwritten.
+                    if (AuthSession.TryGetLocalMigration(username, password, out var oldAcc, out string oldSave)
+                        && !string.IsNullOrEmpty(oldSave) && AuthSession.IsFreshSave(saveObj) && !AuthSession.IsFreshSave(oldSave))
+                    {
+                        bool uploaded = false;
+                        yield return UploadSaveRoutine(pid, tok, oldSave, ok => uploaded = ok);
+                        if (uploaded) { saveObj = oldSave; AuthSession.MarkLocalMigrated(username, pid); }
+                    }
+                    else if (oldAcc != null) AuthSession.MarkLocalMigrated(username, pid);
+
                     AuthSession.ApplyLoginSuccess(pid, usr, cmd, tok, saveObj, tut, isNewAccount: false, isGuest: false, isOffline: false, rememberMe: rememberMe,role: JsonExtractString(body,"role"));
                     SetBusy(false);
                     FinishAuthTransition();
@@ -1888,24 +1945,119 @@ namespace GundamLobby
 
                 if (IsCloudUnavailable(req))
                 {
-                    if (AuthSession.TryLocalLogin(username, password, out var localAcc, out string localErr))
-                    {
-                        AuthSession.ApplyLoginSuccess(
-                            localAcc.playerId, localAcc.username, localAcc.commanderName, localAcc.token,
-                            null, localAcc.tutorialStatus, isNewAccount: false, isGuest: false, isOffline: true, rememberMe: rememberMe);
-                        SetBusy(false);
-                        FinishAuthTransition();
-                        yield break;
-                    }
+                    // Falling back to the offline vault here logged the same username into a
+                    // different (local) profile whenever the cloud was asleep or outdated.
                     SetBusy(false);
-                    SetStatus(localErr, ErrorRed);
+                    SetStatus(CloudUnavailableMessage(req), ErrorRed);
                     yield break;
                 }
 
-                string detail = JsonExtractString(req.downloadHandler?.text, "detail");
-                SetBusy(false);
-                SetStatus(string.IsNullOrEmpty(detail) ? "Sai tên đăng nhập hoặc mật khẩu." : detail, ErrorRed);
+                failDetail = JsonExtractString(req.downloadHandler?.text, "detail");
+                failCode = JsonExtractString(req.downloadHandler?.text, "errorCode");
             }
+
+            // Not on the server yet but known in the old offline vault with this exact
+            // password: create the server account now and upload its progress.
+            if (failDetail == "AUTH_INVALID_CREDENTIALS" && AuthSession.TryGetLocalMigration(username, password, out var localAcc, out string localSave))
+            {
+                yield return MigrateLocalAccountRoutine(localAcc, password, localSave);
+                yield break;
+            }
+
+            SetBusy(false);
+            SetStatus(string.IsNullOrEmpty(failDetail) ? "Sai tên đăng nhập hoặc mật khẩu." : GundamGame.Loc.Error(failCode, failDetail), ErrorRed);
+        }
+
+        IEnumerator MigrateLocalAccountRoutine(AuthSession.LocalAccount local, string password, string localSave)
+        {
+            SetBusy(true, "Đang chuyển tài khoản máy này lên máy chủ...");
+            string url = CloudSyncClient.BaseUrl + "/api/auth/register";
+            string payload = "{\"username\":\"" + EscapeJson(local.username) + "\",\"password\":\"" + EscapeJson(password) +
+                             "\",\"commanderName\":\"" + EscapeJson(local.commanderName ?? "") + "\"}";
+            string pid = null, usr = null, cmd = null, tok = null, role = "user", serverSave = null, error = null;
+            using (var req = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST))
+            {
+                req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(payload));
+                req.downloadHandler = new DownloadHandlerBuffer();
+                req.SetRequestHeader("Content-Type", "application/json");
+                req.timeout = 15;
+                yield return req.SendWebRequest();
+                string body = req.downloadHandler?.text;
+                if (req.result == UnityWebRequest.Result.Success)
+                {
+                    pid = JsonExtractString(body, "playerId"); usr = JsonExtractString(body, "username");
+                    cmd = JsonExtractString(body, "commanderName"); tok = JsonExtractString(body, "token");
+                    serverSave = JsonExtractObject(body, "saveData");
+                    string r = JsonExtractString(body, "role"); if (!string.IsNullOrEmpty(r)) role = r;
+                }
+                else error = IsCloudUnavailable(req) ? CloudUnavailableMessage(req) : GundamGame.Loc.Error(JsonExtractString(body, "errorCode"), JsonExtractString(body, "detail"));
+            }
+            if (string.IsNullOrEmpty(pid) || string.IsNullOrEmpty(tok))
+            {
+                SetBusy(false);
+                SetStatus(string.IsNullOrEmpty(error) ? "Không chuyển được tài khoản lên máy chủ." : error, ErrorRed);
+                yield break;
+            }
+
+            string finalSave = serverSave;
+            if (!string.IsNullOrEmpty(localSave))
+            {
+                bool uploaded = false;
+                yield return UploadSaveRoutine(pid, tok, localSave, ok => uploaded = ok);
+                if (uploaded) finalSave = localSave;
+            }
+            AuthSession.MarkLocalMigrated(local.username, pid);
+            int tut = Mathf.Clamp(local.tutorialStatus, 0, 3);
+            AuthSession.ApplyLoginSuccess(pid, usr, cmd, tok, finalSave, tut, isNewAccount: false, isGuest: false, isOffline: false, rememberMe: rememberMe, role: role);
+            if (tut > 0) AuthSession.SyncTutorialStatusToServer(this, tut);
+            SetBusy(false);
+            FinishAuthTransition();
+        }
+
+        // PUT the given save onto the server profile (optimistic version check).
+        IEnumerator UploadSaveRoutine(string pid, string token, string saveJson, Action<bool> done)
+        {
+            string profileUrl = CloudSyncClient.BaseUrl + "/api/player/" + UnityWebRequest.EscapeURL(pid);
+            int version = 0;
+            using (var get = UnityWebRequest.Get(profileUrl))
+            {
+                get.SetRequestHeader("Authorization", "Bearer " + token);
+                get.timeout = 10;
+                yield return get.SendWebRequest();
+                if (get.result == UnityWebRequest.Result.Success)
+                    int.TryParse(JsonExtractNumber(get.downloadHandler.text, "version"), out version);
+            }
+            string body = "{\"expectedVersion\":" + version + ",\"saveData\":" + saveJson + ",\"summary\":\"Migrated offline account to server\"}";
+            using (var put = new UnityWebRequest(profileUrl, UnityWebRequest.kHttpVerbPUT))
+            {
+                put.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
+                put.downloadHandler = new DownloadHandlerBuffer();
+                put.SetRequestHeader("Content-Type", "application/json");
+                put.SetRequestHeader("Authorization", "Bearer " + token);
+                put.timeout = 15;
+                yield return put.SendWebRequest();
+                done?.Invoke(put.result == UnityWebRequest.Result.Success);
+            }
+        }
+
+        static string JsonExtractNumber(string json, string key)
+        {
+            if (string.IsNullOrEmpty(json)) return "";
+            int k = json.IndexOf("\"" + key + "\"", StringComparison.Ordinal);
+            if (k < 0) return "";
+            int i = json.IndexOf(':', k) + 1;
+            while (i < json.Length && char.IsWhiteSpace(json[i])) i++;
+            int j = i;
+            while (j < json.Length && (char.IsDigit(json[j]) || json[j] == '-')) j++;
+            return json.Substring(i, j - i);
+        }
+
+        static string CloudUnavailableMessage(UnityWebRequest req)
+        {
+            string host = CloudSyncClient.BaseUrl;
+            if (req.responseCode == 404)
+                return $"Máy chủ {host} chưa có API đăng nhập (bản server cũ). Hãy deploy lại Backend, hoặc chọn S3 (OFFLINE) để chơi tài khoản cục bộ.";
+            return $"Không kết nối được máy chủ {host}. Server miễn phí có thể mất khoảng 1 phút để khởi động, hãy thử lại; hoặc chọn S3 (OFFLINE).";
         }
 
         static bool IsCloudUnavailable(UnityWebRequest req)

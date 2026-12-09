@@ -135,7 +135,7 @@ namespace GundamGame.Story
             new StoryChapterPlan(4, "CẢNG CHÌM ĐÁY BIỂN", "Cảng chìm đáy biển 42m · Cấp 16–20 (5 Màn)", 15, LevelsPerMap),
             new StoryChapterPlan(5, "MIỆNG NÚI LỬA", "Đảo đá & hồ dung nham · Cấp 21–25 (5 Màn)", 20, LevelsPerMap),
             new StoryChapterPlan(6, "VÀNH ĐAI QUỸ ĐẠO", "Không trọng lực ngoài vũ trụ · Cấp 26–30 (5 Màn)", 25, LevelsPerMap),
-            new StoryChapterPlan(7, "CHẾ ĐỘ THỬ THÁCH", "6 Bản đồ Dễ→Khó + Trùm Cuối Map 6 (Lãnh Địa Audition)", 30, MapsCount),
+            new StoryChapterPlan(7, "CHẾ ĐỘ THỬ THÁCH", "6 Bản đồ Dễ→Khó + Trùm Cuối Map 6 (Lãnh Địa Vũ Điệu)", 30, MapsCount),
         };
 
         sealed class MapTemplate
@@ -237,10 +237,14 @@ namespace GundamGame.Story
                     int credits = Mathf.RoundToInt(tpl.baseCredits * (1f + lv * 0.22f) + (isBoss ? 500 : 0));
                     int cores = tpl.baseCores + (lv >= 2 ? 1 : 0) + (isBoss ? 2 : 0);
                     string roleNote = isMap6FinalBoss
-                        ? $"1× TRÙM CUỐI FULL ARMOR UNICORN · Deep AI Cấp {globalLv}."
+                        ? $"1× TRÙM CUỐI FULL ARMOR UNICORN · AI Cấp {globalLv}."
                         : isBoss
-                            ? $"Chỉ huy Boss + {enemies - 1} hộ tống · Deep AI Cấp {globalLv}."
-                            : $"{enemies}× RX-78-2 {(mixed ? "Hỗn hợp" : (melee ? "Cận chiến" : "Tầm xa"))} · Deep AI Cấp {globalLv}.";
+                            ? (string.IsNullOrEmpty(StoryCampaignRoster.BossLabel(m))
+                                ? $"1× Chỉ huy Boss · AI Cấp {globalLv}."
+                                : $"1× Boss {StoryCampaignRoster.BossLabel(m)} · AI Cấp {globalLv}.")
+                            : StoryCampaignRoster.EscortLabel(m, null) is string escortLabel
+                                ? $"{enemies}× {escortLabel} · AI Cấp {globalLv}."
+                                : $"{enemies}× RX-78-2 {(mixed ? "Hỗn hợp" : (melee ? "Cận chiến" : "Tầm xa"))} · AI Cấp {globalLv}.";
                     list[idx++] = new StoryStagePlan(
                         $"{m + 1}-{lv + 1}",
                         m,
@@ -283,7 +287,7 @@ namespace GundamGame.Story
                 bool isFinalBoss = m == MapsCount - 1;
                 string[] lineup={"2× RX-78-2 MINI BOSS","BLUE FLAME","HAO LING","JUSTICE GUNDAM","KAMIKI BURNING","FULL ARMOR UNICORN"};
                 string brief = isFinalBoss
-                    ? "1× TRÙM CUỐI KHỔNG LỒ (FULL ARMOR UNICORN // OVERLORD · Deep AI Cấp 30). Khi còn 50% HP ở lượt Boss, Boss kéo bạn vào Lãnh Địa Nhà Kho đấu nhịp Audition 30 giây (>3 lỗi: -50% HP bạn; Thắng: -50% HP Boss)!"
+                    ? "1× TRÙM CUỐI KHỔNG LỒ (FULL ARMOR UNICORN // OVERLORD · AI Cấp 30). Khi còn 50% HP ở lượt Boss, Boss kéo bạn vào Lãnh Địa Vũ Điệu 30 giây (>3 lỗi: -50% HP bạn; Thắng: -50% HP Boss)!"
                     : $"{tpl.desc} {lineup[m]} · AI CẤP {chAiLv[m]} · THỬ THÁCH {m+1}/6.";
 
                 list[idx++] = new StoryStagePlan(
@@ -320,7 +324,7 @@ namespace GundamGame.Story
 
         static int ComputeEnemyCount(int mapIndex, int levelInMapZeroBased)
         {
-            if (levelInMapZeroBased == 4) return 3;
+            if (levelInMapZeroBased == 4) return 1; // Boss stages: the boss fights alone.
             if (mapIndex == 0) return levelInMapZeroBased < 2 ? 1 : 2;
             if (mapIndex == 1) return levelInMapZeroBased == 0 ? 1 : (levelInMapZeroBased < 3 ? 2 : 3);
             if (mapIndex <= 3) return levelInMapZeroBased < 2 ? 2 : 3;
@@ -368,6 +372,7 @@ namespace GundamGame.Story
                     stage.opponents = new EnemyProfile[Mathf.Clamp(plan.enemyCount, 1, StoryStage.FormationSize)];
                     for (int e = 0; e < stage.opponents.Length; e++)
                         stage.opponents[e] = (plan.mixedSquad && e % 2 == 1) ? altEnemy : primaryEnemy;
+                    StoryCampaignRoster.TryAssign(plan, stage.opponents);
                 }
 
                 if (!mapThumbCache.TryGetValue(plan.environmentId, out var thumb))
@@ -450,7 +455,8 @@ namespace GundamGame.Story
             CurrentStageIndex = stageIndex;
             CurrentPlan = plan;
             Time.timeScale = 1f;
-            SceneManager.LoadScene(plan.scenePath, LoadSceneMode.Single);
+            if (!GundamGame.GameLoadingScreen.Load(plan.scenePath, plan.locationName, plan.stageId + "  ·  " + plan.levelTitle))
+                SceneManager.LoadScene(plan.scenePath, LoadSceneMode.Single);
             return true;
         }
 
@@ -611,6 +617,11 @@ namespace GundamGame.Story
                 for (int e = 0; e < enemyCount; e++)
                     runtimeStage.opponents[e] = (plan.mixedSquad && e % 2 == 1) ? altEnemyAsset : enemyAsset;
             }
+            // Campaign maps 1-3 swap in their own escorts/boss (Resources/StoryCampaignRoster).
+            StoryMapRoster rosterMap = null;
+            bool useRoster = challengeEncounter == null && !customBossProfile && !isTutorial && !isTraining && !isPvp &&
+                StoryCampaignRoster.TryAssign(plan, runtimeStage.opponents) &&
+                StoryCampaignRoster.TryGetMap(plan.mapIndex, out rosterMap);
 
             ShowResult("ĐANG TẢI", runtimeStage.locationName, showLobby: false);
 
@@ -664,6 +675,10 @@ namespace GundamGame.Story
                     if(challengeEncounter!=null)
                     {
                         GundamGame.Challenge.ChallengeEncounterCatalog.Configure(opponents[i],challengeEncounter,i,runtimeBossConfigs);
+                    }
+                    else if (useRoster && hasChallengeBoss && challengeBoss.definition)
+                    {
+                        StoryCampaignRoster.Configure(opponents[i], plan, rosterMap, isBossUnit, i, runtimeBossConfigs);
                     }
                     else if (hasSkyBoss && skyBoss.settings)
                     {
@@ -786,6 +801,31 @@ namespace GundamGame.Story
                 var hud = hudGo.AddComponent<StoryBattleHud>();
                 if (assets) hud.SetFonts(assets.bodyFont, assets.displayFont);
                 hud.Bind(package, profile, runtimeStage, TogglePause);
+                if (!isTutorial && !isTraining && !isPvp && !isBossArena && !onlineDuel)
+                {
+                    int bossSlot = plan.isBoss ? 0 : -1;
+                    if (bossSlot < 0 && challengeEncounter != null)
+                        for (int b = 0; b < opponents.Length && bossSlot < 0; b++)
+                            if (opponents[b] && opponents[b].GetComponent<GundamGame.Challenge.ChallengeBossController>()) bossSlot = b;
+                    if (bossSlot >= 0 && bossSlot < opponents.Length && opponents[bossSlot])
+                    {
+                        var bossDef = bossSlot < runtimeStage.opponents.Length ? runtimeStage.opponents[bossSlot] : null;
+                        string tagVi = challengeEncounter != null ? $"THỬ THÁCH · AI CẤP {plan.globalLevel}" : $"BOSS KHU VỰC · CẤP {plan.globalLevel}";
+                        string tagEn = challengeEncounter != null ? $"CHALLENGE · AI LV {plan.globalLevel}" : $"AREA BOSS · LV {plan.globalLevel}";
+                        hud.ShowBossBar(opponents[bossSlot], bossDef ? bossDef.portrait : null, tagVi, tagEn);
+                    }
+                }
+                // Campaign boss stages and Challenge bosses (except the Map 6 arena, which has its own domain):
+                // the lethal hit opens the Audition domain (lãnh địa vũ điệu).
+                if (!onlineDuel && !isBossArena && !isTutorial && !isTraining && !isPvp &&
+                    ((useRoster && plan.isBoss) || challengeEncounter != null))
+                {
+                    GundamGame.Challenge.ChallengeBossController finisherBoss = null;
+                    for (int b = 0; b < opponents.Length && !finisherBoss; b++)
+                        if (opponents[b]) finisherBoss = opponents[b].GetComponent<GundamGame.Challenge.ChallengeBossController>();
+                    if (finisherBoss)
+                        StoryCampaignRoster.AttachFinisher(finisherBoss, package, hudGo.GetComponent<Canvas>(), assets ? assets.displayFont : null);
+                }
 
                 var skin = package.player.gameObject.AddComponent<GundamLobby.GundamSkinBinding>();
                 skin.unitId = PlayerSelectionData.EquippedId;
@@ -806,6 +846,7 @@ namespace GundamGame.Story
                 if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode))
                 {
                     var sync = root.AddComponent<GundamLobby.OnlineBattleSync>();
+                    sync.stageId = plan.stageId;
                     if(onlineDuel)package.SetEnemiesFrozenForTest(true);
                     sync.Bind(GundamLobby.SortieSession.OnlineRoomCode, package, assets ? assets.bodyFont : null,onlineAllies);
                 }
@@ -907,6 +948,21 @@ namespace GundamGame.Story
                 int nextIdx = !isTutorialTrial && !GundamLobby.SortieSession.Practice && (inChallenge ? stageIndex + 1 < StoryCampaignCatalog.Stages.Length : stageIndex + 1 < normalLimit)
                     ? stageIndex + 1 : -1;
                 string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
+                if (StoryVictoryScreen.Show(transform, new StoryVictoryScreen.Data
+                    {
+                        stageHeader = stageHeader,
+                        defeated = total,
+                        total = total,
+                        credits = credits,
+                        cores = cores,
+                        rewarded = rewarded,
+                        tutorial = isTutorialTrial,
+                        challenge = inChallenge,
+                        hasNext = nextIdx >= 0,
+                        player = activePackage.player,
+                    },
+                    () => OpenStage(nextIdx), isTutorialTrial ? null : (Action)(() => OpenStage(stageIndex)), ReturnToLobby))
+                    return;
                 ShowResult(
                     "CHIẾN THẮNG",
                     stageHeader + $"\nMục tiêu đã hạ   {total} / {total}" +
@@ -1222,7 +1278,10 @@ namespace GundamGame.Story
             GundamLobby.GundamBgmManager.ClearBattleModifiers();
             GundamLobby.GundamBgmManager.SetState(GundamLobby.BgmState.Lobby, 1.1f);
             Time.timeScale = 1f;
-            SceneManager.LoadSceneAsync(StoryStage.LobbyScenePath);
+            overlayRoot.SetActive(false);
+            if (!GundamGame.GameLoadingScreen.Load(StoryStage.LobbyScenePath, GundamGame.Loc.Get("loadscreen.lobby"),
+                    GundamGame.Loc.Get("loadscreen.lobbySub"), GundamGame.Loc.Get("loadscreen.tag.return")))
+                SceneManager.LoadSceneAsync(StoryStage.LobbyScenePath);
         }
 
         void SetButtonsInteractable(bool interactable)

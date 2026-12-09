@@ -63,9 +63,24 @@ namespace GundamGame
             var labels=new TMP_Text[pendingText.Count];pendingText.CopyTo(labels);pendingText.Clear();
             foreach(var text in labels)if(text)BindText(text);
         }
+        static readonly List<LocalizedText> rebinding=new();
+        internal static void RebindChangedLabels()
+        {
+            var active=LocalizedText.Active;if(active.Count==0)return;
+            rebinding.Clear();
+            for(int i=0;i<active.Count;i++)
+            {
+                var binding=active[i];if(!binding)continue;
+                var label=binding.Label;
+                if(label&&!string.IsNullOrEmpty(label.text)&&label.text!=binding.LastRendered)rebinding.Add(binding);
+            }
+            foreach(var binding in rebinding)if(binding)BindText(binding.Label);
+            rebinding.Clear();
+        }
         internal static void BindText(TMP_Text text)
         {
             if(!text||string.IsNullOrEmpty(text.text))return;
+            if(text.GetComponent<CodeLocalizedText>())return; // Owner writes the current language itself.
             var existing=text.GetComponent<LocalizedText>();if(existing&&existing.LastRendered==text.text)return;
             if(text.text.Contains("@"))
             {
@@ -92,7 +107,7 @@ namespace GundamGame
         }
         public static string Format(string key,object[] args)
         {
-            string result=string.Format(Get(key),args);
+            string result=RuntimeTextCatalog.LocalizeNumbers(string.Format(Get(key),args),(int)Language);
             if(!formats.ContainsKey(result))formatOrder.Enqueue(result);
             formats[result]=new FormatBinding{key=key,args=(object[])args.Clone()};
             while(formatOrder.Count>1024)formats.Remove(formatOrder.Dequeue());
@@ -141,7 +156,9 @@ namespace GundamGame
             if(fonts)
             {
                 if(LocalizationManager.Language==GameLanguage.Vietnamese)return fonts.vietnamese;
-                return original&&original!=fonts.vietnamese?original:fonts.english;
+                // One English face for every lobby screen: the Laboratory page was built with a
+                // condensed font and looked smaller than Battle/Shop/Inventory next to it.
+                return original&&original!=fonts.vietnamese&&!IsCondensed(original)?original:fonts.english;
             }
             if(LocalizationManager.Language==GameLanguage.Vietnamese)
                 return GundamLobby.AuthSession.FindVietnameseFont(original);
@@ -150,8 +167,13 @@ namespace GundamGame
         public static void Apply(TMP_Text label,TMP_FontAsset original=null)
         {
             if(!label)return;
-            var font=Resolve(original?original:label.font);
+            var source=original?original:label.font;
+            var font=Resolve(source);
             if(!font)return;
+            // The unified font is wider than the condensed one: let such labels shrink to fit
+            // instead of spilling out of their boxes.
+            if(IsCondensed(source)&&!IsCondensed(font)&&!label.enableAutoSizing&&label.fontSize>0)
+            {label.fontSizeMax=label.fontSize;label.fontSizeMin=Mathf.Max(10,label.fontSize*.72f);label.enableAutoSizing=true;}
             if(label.font!=font||label.fontSharedMaterial==null||(font.material!=null&&label.fontSharedMaterial.mainTexture!=font.material.mainTexture))
             {
                 label.font=font;
@@ -159,6 +181,25 @@ namespace GundamGame
                 label.UpdateMeshPadding();
                 label.SetAllDirty();
             }
+            KeepFirstLineVisible(label);
+        }
+        static bool IsCondensed(TMP_FontAsset font)=>font&&font.name.IndexOf("Condensed",System.StringComparison.OrdinalIgnoreCase)>=0;
+        // TMP renders NOTHING when an Ellipsis/Truncate label is shorter than one line.
+        // The Vietnamese fallback font has taller diacritic metrics than the original
+        // Latin font, so tight labels (e.g. the 29px currency amounts in every lobby
+        // header) went blank. Grow such rects just enough to hold one line, keeping
+        // their visual center.
+        static void KeepFirstLineVisible(TMP_Text label)
+        {
+            if(label.enableAutoSizing)return;
+            if(label.overflowMode!=TextOverflowModes.Ellipsis&&label.overflowMode!=TextOverflowModes.Truncate)return;
+            var font=label.font;if(!font||font.faceInfo.pointSize<=0)return;
+            var rect=label.rectTransform;float height=rect.rect.height;if(height<=0)return;
+            float needed=font.faceInfo.lineHeight*label.fontSize/font.faceInfo.pointSize+label.margin.y+label.margin.w+1f;
+            if(height>=needed)return;
+            float grow=needed-height;
+            rect.sizeDelta+=new Vector2(0,grow);
+            rect.anchoredPosition+=new Vector2(0,(rect.pivot.y-.5f)*grow);
         }
     }
 }

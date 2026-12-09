@@ -38,8 +38,8 @@ namespace GundamLobby
         public static readonly ServerEntry[] Servers =
         {
             new ServerEntry("S1", "S1 - Vành Đai Quỹ Đạo (OPEN)", false),
-            new ServerEntry("S2", "S2 - Đại Lộ Thành Phố (MỚI)", false),
-            new ServerEntry("S3", "S3 - Căn Cứ Cục Bộ (OFFLINE)", true)
+            new ServerEntry("S2", "S2 - Đại Lộ Thành Phố (MỚI)", false)
+            // S3 "Căn Cứ Cục Bộ (OFFLINE)" removed 2026-12-09: accounts live only on the server.
         };
 
         public static int SelectedServerIndex
@@ -138,6 +138,48 @@ namespace GundamLobby
             public int tutorialStatus;
             public string token;
             public string role="user";
+            public bool migratedToServer;
+            public string serverPlayerId;
+        }
+
+        // ─── One-time migration of old offline-vault accounts to the server ───
+        // The vault is kept read-only as a migration source: on the first server
+        // login with the same username + password, the account is created on the
+        // server and its local progress uploaded. Nothing logs in locally anymore.
+        public static bool TryGetLocalMigration(string username, string password, out LocalAccount account, out string saveJson)
+        {
+            saveJson = null;
+            if (!TryLocalLogin(username, password, out account, out _)) return false;
+            if (account.migratedToServer) { account = null; return false; }
+            saveJson = PlayerPrefs.GetString(PlayerProgress.SaveKey + "." + account.playerId, "");
+            return true;
+        }
+
+        public static void MarkLocalMigrated(string username, string serverPlayerId)
+        {
+            string lower = (username ?? "").Trim().ToLowerInvariant();
+            var vault = LoadVault();
+            var found = vault.accounts.Find(a => string.Equals(a.usernameLower, lower, StringComparison.Ordinal));
+            if (found == null) return;
+            string dir = Path.GetDirectoryName(VaultPath);
+            string backup = Path.Combine(dir, "gundam_accounts.before-server-migration.json");
+            if (File.Exists(VaultPath) && !File.Exists(backup)) File.Copy(VaultPath, backup, false);
+            found.migratedToServer = true;
+            found.serverPlayerId = serverPlayerId;
+            found.token = "";
+            SaveVault(vault);
+        }
+
+        // A save that has no progress yet (new server account) may be replaced by
+        // the local progress without losing anything.
+        public static bool IsFreshSave(string saveJson)
+        {
+            if (string.IsNullOrEmpty(saveJson)) return true;
+            string compact = saveJson.Replace(" ", "").Replace("\n", "");
+            bool levelOne = compact.Contains("\"commanderLevel\":1,") || compact.Contains("\"commanderLevel\":1}") || !compact.Contains("\"commanderLevel\"");
+            bool noStages = !compact.Contains("\"clearedStages\":[\"");
+            bool noWins = compact.Contains("\"victories\":0") || !compact.Contains("\"victories\"");
+            return levelOne && noStages && noWins;
         }
 
         [Serializable]
@@ -343,7 +385,33 @@ namespace GundamLobby
             NeedsOnboardingChoice = false;
         }
 
+        // Another device signed in to this account (newest login wins). Sign out
+        // here; outside the lobby, return to it so the login form can open.
+        public static void HandleSessionReplaced()
+        {
+            if (!IsAuthenticated || IsOfflineAccount) return;
+            AuthOverlayUi.PendingNotice = GundamGame.Loc.Error("AUTH_SESSION_REPLACED");
+            var dash = UnityEngine.Object.FindAnyObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
+            if (dash) { Logout(dash); return; }
+            ClearAuthState();
+            LoggedOut?.Invoke();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(GundamGame.Story.StoryStage.LobbyScenePath);
+        }
+
         public static void Logout(HomeLobbyDashboard dashboard)
+        {
+            ClearAuthState();
+
+            if (dashboard)
+            {
+                dashboard.OpenLaboratory();
+            }
+
+            LoggedOut?.Invoke();
+            AuthOverlayUi.ShowForLogin();
+        }
+
+        static void ClearAuthState()
         {
             IsAuthenticated = false;
             Role="user";
@@ -362,14 +430,6 @@ namespace GundamLobby
             PlayerProgress.ClearSession();
             TutorialSpotlightUi.HideImmediate();
             TutorialDirector.ResetSessionUi();
-
-            if (dashboard)
-            {
-                dashboard.OpenLaboratory();
-            }
-
-            LoggedOut?.Invoke();
-            AuthOverlayUi.ShowForLogin();
         }
 
         public static int ParseTutorialStatus(string raw, int fallback = 0)

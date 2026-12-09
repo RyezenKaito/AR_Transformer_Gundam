@@ -139,7 +139,7 @@ namespace GundamGame.BossDomain
             if (sfxSource && bassDrop) sfxSource.PlayOneShot(bassDrop, 0.95f);
 
             bannerMain.text = "[!]  MỞ RỘNG LÃNH ĐỊA  //  KHO HÀNG KHU 09";
-            bannerSub.text = "KÍCH HOẠT NGHI THỨC AUDITION  ·  SỐNG SÓT 30s (TỐI ĐA 3 LỖI)";
+            bannerSub.text = "KÍCH HOẠT NGHI THỨC VŨ ĐIỆU  ·  SỐNG SÓT 30s (TỐI ĐA 3 LỖI)";
 
             // Phase 1 (0.55s): Dramatic warning banner + gentle blur ramp
             for (float t = 0f; t < 0.55f; t += Time.unscaledDeltaTime)
@@ -195,14 +195,17 @@ namespace GundamGame.BossDomain
             ClearEffects();
         }
 
+        /// <summary>Optional exit banners (null = Map 6 domain defaults).</summary>
+        public string WinBanner, LoseBanner, ReturnBanner;
+
         public IEnumerator PlayExitTransition(bool playerWon, Action onMidpointRestore, AudioSource sfxSource = null, AudioClip bassDrop = null)
         {
             Initialize();
             overlayCanvas.enabled = true;
             if (sfxSource && bassDrop) sfxSource.PlayOneShot(bassDrop, 0.8f);
 
-            bannerMain.text = playerWon ? "PHÁ VỠ LÃNH ĐỊA  //  BOSS -50% HP!" : "LÃNH ĐỊA SỤP ĐỔ  //  NGƯỜI CHƠI -50% HP!";
-            bannerSub.text = "ĐANG QUAY LẠI CHIẾN TRƯỜNG QUỸ ĐẠO...";
+            bannerMain.text = playerWon ? (WinBanner ?? "PHÁ VỠ LÃNH ĐỊA  //  BOSS -50% HP!") : (LoseBanner ?? "LÃNH ĐỊA SỤP ĐỔ  //  NGƯỜI CHƠI -50% HP!");
+            bannerSub.text = ReturnBanner ?? "ĐANG QUAY LẠI CHIẾN TRƯỜNG QUỸ ĐẠO...";
 
             // Phase 1 (0.55s): Blur & Flash out of Factory
             for (float t = 0f; t < 0.55f; t += Time.unscaledDeltaTime)

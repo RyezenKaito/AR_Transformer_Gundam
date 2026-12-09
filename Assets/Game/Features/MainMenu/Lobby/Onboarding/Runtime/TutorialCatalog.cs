@@ -64,7 +64,7 @@ namespace GundamLobby
                 "BẢN ĐỒ 06 / 06  ·  TRÙM CUỐI QUỸ ĐẠO",
                 "06 · VÀNH ĐAI QUỸ ĐẠO (KHÔNG TRỌNG LỰC)",
                 "Chiến trường không trọng lực phía trên Trái Đất — nơi diễn ra trận chiến đỉnh cao với Trùm Cuối khổng lồ.",
-                "Địch tại đây: 1x TRÙM CUỐI KHỔNG LỒ — FULL ARMOR UNICORN // OVERLORD (AI Cấp 26-30). Khi còn 50% HP ở chế độ Thử Thách, Boss kéo bạn vào Lãnh Địa Nhà Kho (Audition 30 giây)!",
+                "Địch tại đây: 1x TRÙM CUỐI KHỔNG LỒ — FULL ARMOR UNICORN // OVERLORD (AI Cấp 26-30). Khi còn 50% HP ở chế độ Thử Thách, Boss kéo bạn vào Lãnh Địa Nhà Kho (vũ điệu 30 giây)!",
                 "Trong Lãnh Địa Boss, bấm đúng mũi tên + SPACE đúng nhịp để cắt 50% HP của Boss!"
             )
         };
@@ -88,15 +88,15 @@ namespace GundamLobby
             new TutorialIntel(
                 "CHẾ ĐỘ 03  ·  THỬ THÁCH THƯỢNG ĐỈNH",
                 "CHẾ ĐỘ THỬ THÁCH (6 BẢN ĐỒ DỄ -> TRÙM CUỐI · THƯỞNG 1.5X)",
-                "Chuỗi 6 bản đồ leo thang độ khó từ Dễ đến Cực Khó với AI Chiến Thuật Sâu và phần thưởng Credits x1.5.",
-                "Đối thủ: 1-3x AI Tinh Nhuệ Cấp 5->25 và Bản đồ 6 đấu 1x TRÙM CUỐI KHỔNG LỒ (FULL ARMOR UNICORN // OVERLORD) có cơ chế Lãnh Địa Audition 30 giây!",
+                "Chuỗi 6 bản đồ leo thang độ khó từ Dễ đến Cực Khó với AI thông minh và phần thưởng Credits x1.5.",
+                "Đối thủ: 1-3x AI Tinh Nhuệ Cấp 5->25 và Bản đồ 6 đấu 1x TRÙM CUỐI KHỔNG LỒ (FULL ARMOR UNICORN // OVERLORD) có cơ chế Lãnh Địa Vũ Điệu 30 giây!",
                 "Dành cho Chỉ huy đã lắp đủ trang bị và nâng cấp Gundam mạnh mẽ."
             ),
             new TutorialIntel(
-                "CHẾ ĐỘ 04  ·  ĐẤU TRƯỜNG TRỰC TUYẾN 4P",
-                "ĐẤU TRƯỜNG ONLINE 4P / PHÒNG CLOUD",
-                "Tạo phòng hoặc nhập mã phòng để chiến đấu cùng bạn bè (tối đa 4 người chơi) qua hệ thống Phòng Cloud thời gian thực.",
-                "Đối thủ: Phòng PvP / Phối hợp 4 người đồng bộ trực tiếp HP, Giáp và kỹ năng qua Cloud.",
+                "CHẾ ĐỘ 04  ·  ĐẤU TRƯỜNG TRỰC TUYẾN",
+                "ĐẤU TRƯỜNG TRỰC TUYẾN",
+                "Tạo phòng hoặc nhập mã phòng để chiến đấu trực tuyến cùng bạn bè (co-op tối đa 4 người).",
+                "Đối thủ: Phòng PvP / Phối hợp trực tuyến, HP, Giáp và kỹ năng cập nhật trực tiếp.",
                 "Mở nhiều cửa sổ hoặc rủ bạn bè nhập cùng mã phòng để trải nghiệm!"
             )
         };

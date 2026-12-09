@@ -107,7 +107,7 @@ namespace GundamLobby
    nameInput=field.gameObject.AddComponent<TMP_InputField>();nameInput.textViewport=field.rectTransform;nameInput.textComponent=(TextMeshProUGUI)text;nameInput.targetGraphic=field;nameInput.characterLimit=20;nameInput.text=PlayerProgress.CommanderName;
    Button("LƯU TÊN CHỈ HUY",665,475,295,()=>Perform(()=>{PlayerProgress.Rename(nameInput.text);return "Đã lưu tên chỉ huy mới.";}),true);
    ProgressionUi.Shape("Account Divider",box,40,548,920,1,new Color(.12f,.30f,.38f),Color.clear);
-   string accMode=AuthSession.IsGuest?"CHẾ ĐỘ KHÁCH (OFFLINE)":(AuthSession.IsOfflineAccount?"LOCAL VAULT (OFFLINE)":"TÀI KHOẢN CLOUD");
+   string accMode=AuthSession.IsGuest?"CHẾ ĐỘ KHÁCH (OFFLINE)":(AuthSession.IsOfflineAccount?"LƯU TRÊN MÁY (OFFLINE)":"TÀI KHOẢN TRỰC TUYẾN");
    Text("TÀI KHOẢN: "+(string.IsNullOrEmpty(AuthSession.Username)?CloudSyncClient.PlayerId:AuthSession.Username)+"  ·  "+accMode,40,564,540,42,19,ProgressionUi.Muted);
    Button("ĐĂNG XUẤT / ĐỔI TÀI KHOẢN",600,564,360,()=>{Close();AuthSession.Logout(dashboard);},false);
   }
@@ -148,25 +148,25 @@ namespace GundamLobby
 
    // Row 3: Cloud Server Sync
    ProgressionUi.Shape("Cloud Divider",box,40,328,920,1,new Color(.12f,.30f,.38f),Color.clear);
-   Text(vi?"ĐỒNG BỘ MÁY CHỦ CLOUD  /  BACKEND":"CLOUD SERVER SYNC  /  BACKEND",40,340,900,28,19,ProgressionUi.Cyan);
+   Text(vi?"ĐỒNG BỘ TÀI KHOẢN":"ACCOUNT SYNC",40,340,900,28,19,ProgressionUi.Cyan);
    cloudStatus=Text(FormatCloudStatus(),40,370,920,26,17,CloudSyncClient.IsOnline?new Color(.24f,.90f,.62f):ProgressionUi.Muted);
 
-   Text(vi?"ĐỊA CHỈ MÁY CHỦ (CLOUD HTTPS / LOCAL)":"SERVER URL (CLOUD HTTPS / LOCAL)",40,404,590,24,16,ProgressionUi.Muted);
+   Text(vi?"ĐỊA CHỈ MÁY CHỦ":"SERVER ADDRESS",40,404,590,24,16,ProgressionUi.Muted);
    urlInput=MakeInput("CloudUrl",CloudSyncClient.BaseUrl,40,430,590,44,140);
    Text(vi?"MÃ NGƯỜI CHƠI":"PLAYER ID",650,404,310,24,16,ProgressionUi.Muted);
    playerIdInput=MakeInput("PlayerId",CloudSyncClient.PlayerId,650,430,310,44,32);
 
    Button(vi?"LƯU & KẾT NỐI":"SAVE & CONNECT",40,486,300,()=>{CloudSyncClient.Configure(urlInput.text,playerIdInput.text);notice.text=(vi?"Đang kết nối ":"Connecting to ")+CloudSyncClient.BaseUrl+" ("+CloudSyncClient.PlayerId+")";},true);
-   Button(vi?"TẢI TỪ CLOUD":"PULL CLOUD",356,486,290,()=>{CloudSyncClient.PullFromCloud();notice.text=vi?"Đang tải dữ liệu từ Cloud...":"Pulling profile from Cloud...";});
-   Button(vi?"ĐẨY LÊN CLOUD":"UPLOAD LOCAL",662,486,298,()=>{CloudSyncClient.PushToCloud("Manual upload from Settings");notice.text=vi?"Đang lưu dữ liệu lên Cloud...":"Uploading profile to Cloud...";});
+   Button(vi?"TẢI BẢN LƯU":"DOWNLOAD SAVE",356,486,290,()=>{CloudSyncClient.PullFromCloud();notice.text=vi?"Đang tải dữ liệu trực tuyến...":"Downloading your save...";});
+   Button(vi?"GỬI BẢN LƯU":"UPLOAD SAVE",662,486,298,()=>{CloudSyncClient.PushToCloud("Manual upload from Settings");notice.text=vi?"Đang lưu dữ liệu trực tuyến...":"Uploading your save...";});
 
    // Row 4: Tutorial & Account
    Button(vi?"XEM LẠI HƯỚNG DẪN TÂN THỦ":"REPLAY TUTORIAL",40,552,448,()=>{Close();TutorialDirector.RestartFromSettings(dashboard);},true);
    Button(vi?"ĐĂNG XUẤT / ĐỔI TÀI KHOẢN":"LOGOUT / SWITCH ACCOUNT",512,552,448,()=>{Close();AuthSession.Logout(dashboard);},false);
 
    Text(vi
-    ? "Mọi thay đổi (Âm thanh, Ngôn ngữ, Đồ họa, Tiến độ) tự động lưu theo tài khoản & đồng bộ Cloud."
-    : "All preferences (Audio, Language, Graphics, Progress) auto-save per account & sync to Cloud.",
+    ? "Mọi thay đổi (Âm thanh, Ngôn ngữ, Đồ họa, Tiến độ) tự động lưu theo tài khoản trực tuyến."
+    : "All preferences (Audio, Language, Graphics, Progress) auto-save to your account online.",
     40,612,920,56,17,ProgressionUi.Muted);
   }
 
@@ -192,7 +192,7 @@ namespace GundamLobby
    var input=field.gameObject.AddComponent<TMP_InputField>();input.textViewport=field.rectTransform;input.textComponent=(TextMeshProUGUI)text;input.targetGraphic=field;input.characterLimit=limit;input.text=value;
    return input;
   }
-  static string FormatCloudStatus()=>"TRẠNG THÁI: "+CloudSyncClient.StatusText+(CloudSyncClient.IsWebSocketLive?"  ·  WS TRỰC TUYẾN":"")+"  ·  ĐỒNG BỘ CUỐI: "+CloudSyncClient.LastSyncLabel;
+  static string FormatCloudStatus()=>"TRẠNG THÁI: "+CloudSyncClient.StatusText+(CloudSyncClient.IsWebSocketLive?"  ·  TRỰC TUYẾN":"")+"  ·  ĐỒNG BỘ CUỐI: "+CloudSyncClient.LastSyncLabel;
   void SetVolume(float delta){AudioListener.volume=Mathf.Clamp01(AudioListener.volume+delta);PlayerPrefs.SetFloat("Gundam.AudioVolume",AudioListener.volume);PlayerPrefs.Save();Render();}
   void Mail()
   {

@@ -266,19 +266,19 @@
     },
     {
       "key": "battle.exec_ready",
-      "value": "AUDITION EXECUTION READY"
+      "value": "RHYTHM EXECUTION READY"
     },
     {
       "key": "battle.executionReady",
-      "value": "AUDITION EXECUTION READY"
+      "value": "RHYTHM EXECUTION READY"
     },
     {
       "key": "battle.finisherReady",
-      "value": "AUDITION FINISHER READY"
+      "value": "RHYTHM FINISHER READY"
     },
     {
       "key": "battle.finisher_ready",
-      "value": "AUDITION FINISHER READY"
+      "value": "RHYTHM FINISHER READY"
     },
     {
       "key": "battle.nextStage",
@@ -322,7 +322,7 @@
     },
     {
       "key": "cloud.useRemote",
-      "value": "RESOLVE: USE CLOUD SAVE"
+      "value": "RESOLVE: USE ONLINE SAVE"
     },
     {
       "key": "enemy.elite",
@@ -382,7 +382,7 @@
     },
     {
       "key": "err.AUTH_TOKEN_REQUIRED",
-      "value": "Log in to a Cloud account to continue."
+      "value": "Log in to your account to continue."
     },
     {
       "key": "err.AUTH_USERNAME_EXISTS",
@@ -390,7 +390,7 @@
     },
     {
       "key": "err.DB_UNAVAILABLE",
-      "value": "The Cloud server is waking up. Try again shortly."
+      "value": "The server is starting up. Try again shortly."
     },
     {
       "key": "err.PROFILE_OWNER_REQUIRED",
@@ -410,7 +410,7 @@
     },
     {
       "key": "err.ROOM_FULL",
-      "value": "The room is full (4 players)."
+      "value": "The room is full."
     },
     {
       "key": "err.ROOM_HOST_REQUIRED",
@@ -426,15 +426,15 @@
     },
     {
       "key": "err.SAVE_VERSION_CONFLICT",
-      "value": "Cloud save conflict. Your local save is preserved."
+      "value": "Online save conflict. The save on this device is kept."
     },
     {
       "key": "feedback.instructions",
-      "value": "Describe what happened and the steps to reproduce it. Diagnostics are attached; passwords and tokens are excluded."
+      "value": "Describe what happened and the steps to reproduce it. Diagnostics are attached; passwords are never included."
     },
     {
       "key": "feedback.saved",
-      "value": "Cloud unavailable. Your report has been saved locally:"
+      "value": "Cannot connect right now. Your report has been saved on this device:"
     },
     {
       "key": "feedback.send",
@@ -634,7 +634,7 @@
     },
     {
       "key": "legacy.label138",
-      "value": "4P CLOUD ROOM  ·  CO-OP & PVP"
+      "value": "ONLINE ROOM  ·  CO-OP & PVP"
     },
     {
       "key": "legacy.label139",
@@ -698,7 +698,7 @@
     },
     {
       "key": "legacy.label152",
-      "value": "6-map gauntlet scaling Easy → Extreme with Deep Bot AI, ending at Orbital Frontier against 1 Giant Final Boss with 50% HP Factory Audition Domain!"
+      "value": "6-map gauntlet scaling Easy → Extreme with smart AI, ending at Orbital Frontier against 1 Giant Final Boss with 50% HP Factory Rhythm Domain!"
     },
     {
       "key": "legacy.label153",
@@ -1234,7 +1234,7 @@
     },
     {
       "key": "legacy.label273",
-      "value": "Create a 4-player room on Cloud Server and share the 4-character Invite Code with up to 3 friends."
+      "value": "Create a 4-player room and share the 4-character Invite Code with up to 3 friends."
     },
     {
       "key": "legacy.label274",
@@ -1290,7 +1290,7 @@
     },
     {
       "key": "legacy.label286",
-      "value": "CLOUD CHECKING..."
+      "value": "CHECKING CONNECTION..."
     },
     {
       "key": "legacy.label287",
@@ -1778,7 +1778,7 @@
     },
     {
       "key": "loading.tip12",
-      "value": "Keep a local save when Cloud synchronization reports a conflict."
+      "value": "If your online save conflicts, you can keep the save on this device."
     },
     {
       "key": "loading.tip2",
@@ -1830,7 +1830,7 @@
     },
     {
       "key": "nav.quitConfirm",
-      "value": "Save locally and quit? Pending Cloud uploads resume on your next login."
+      "value": "Save and quit? Unsent progress uploads on your next login."
     },
     {
       "key": "nav.start",
@@ -1978,11 +1978,11 @@
     },
     {
       "key": "settings.pull",
-      "value": "DOWNLOAD CLOUD SAVE"
+      "value": "DOWNLOAD ONLINE SAVE"
     },
     {
       "key": "settings.push",
-      "value": "UPLOAD LOCAL SAVE"
+      "value": "UPLOAD SAVE"
     },
     {
       "key": "settings.quality",
@@ -2022,7 +2022,7 @@
     },
     {
       "key": "settings.server",
-      "value": "Cloud server URL"
+      "value": "Server address"
     },
     {
       "key": "settings.sfx",
@@ -2166,7 +2166,7 @@
     },
     {
       "key": "text.002c40cd476d",
-      "value": "Uploading save data to Cloud..."
+      "value": "Uploading save data online..."
     },
     {
       "key": "text.003f5bb0c7e5",
@@ -2218,7 +2218,7 @@
     },
     {
       "key": "text.0283e68b243d",
-      "value": "Waiting for RX-78-2 to run ONNX inference..."
+      "value": "Waiting for RX-78-2 to make its move..."
     },
     {
       "key": "text.02986916caa0",
@@ -2254,7 +2254,7 @@
     },
     {
       "key": "text.045b1e53d8bd",
-      "value": "CLOUD OFFLINE  ·  CHECK URL IN SETTINGS"
+      "value": "OFFLINE  ·  CHECK CONNECTION IN SETTINGS"
     },
     {
       "key": "text.04c3ac34eee0",
@@ -2342,7 +2342,7 @@
     },
     {
       "key": "text.08c60fbf740d",
-      "value": "You can now explore the six maps, the Audition Domain final boss and Online 4P PvP!"
+      "value": "You can now explore the six maps, the Rhythm Domain final boss and Online PvP!"
     },
     {
       "key": "text.09058a487da5",
@@ -2418,7 +2418,7 @@
     },
     {
       "key": "text.0e1d25121d25",
-      "value": "UPDATE CLOUD CONFIGURATION"
+      "value": "UPDATE SERVER SETTINGS"
     },
     {
       "key": "text.0e46e79435f2",
@@ -2546,7 +2546,7 @@
     },
     {
       "key": "text.16faa6bbdc8d",
-      "value": "Opponents: 1–3 elite AI units at levels 5–25. Map 6 features a giant final boss (FULL ARMOR UNICORN // OVERLORD) with a 30-second Audition Domain!"
+      "value": "Opponents: 1–3 elite AI units at levels 5–25. Map 6 features a giant final boss (FULL ARMOR UNICORN // OVERLORD) with a 30-second Rhythm Domain!"
     },
     {
       "key": "text.1734d445f5d3",
@@ -2558,7 +2558,7 @@
     },
     {
       "key": "text.17c18a8c5b2f",
-      "value": "LOCAL VAULT · OFFLINE"
+      "value": "SAVED ON DEVICE · OFFLINE"
     },
     {
       "key": "text.17ce325cb096",
@@ -2570,7 +2570,7 @@
     },
     {
       "key": "text.1874e20c07aa",
-      "value": "CLOUD SERVER / BACKEND SYNC"
+      "value": "ACCOUNT SYNC"
     },
     {
       "key": "text.188eec73ebbf",
@@ -2578,7 +2578,7 @@
     },
     {
       "key": "text.195d01e2a397",
-      "value": "Enemy: one giant final boss — FULL ARMOR UNICORN // OVERLORD (AI levels 26–30). Below 50% HP in Challenge mode, the boss draws you into the Warehouse Domain for a 30-second Audition!"
+      "value": "Enemy: one giant final boss — FULL ARMOR UNICORN // OVERLORD (AI levels 26–30). Below 50% HP in Challenge mode, the boss draws you into the Warehouse Domain for a 30-second Rhythm!"
     },
     {
       "key": "text.1a2fa66140a4",
@@ -2614,7 +2614,7 @@
     },
     {
       "key": "text.1c30cdb0b50a",
-      "value": "UPLOAD TO CLOUD"
+      "value": "UPLOAD SAVE"
     },
     {
       "key": "text.1cbb497ef16d",
@@ -2698,7 +2698,7 @@
     },
     {
       "key": "text.23ee32bab123",
-      "value": "AUDITION WON! // BOSS -50% HP"
+      "value": "RHYTHM WON! // BOSS -50% HP"
     },
     {
       "key": "text.24823e22a0fd",
@@ -2750,7 +2750,7 @@
     },
     {
       "key": "text.2755873eb0b1",
-      "value": "CLOUD SUPPLY DROP"
+      "value": "ONLINE SUPPLY DROP"
     },
     {
       "key": "text.27e07b7a03b9",
@@ -2766,7 +2766,7 @@
     },
     {
       "key": "text.2931ac95b264",
-      "value": "OFFLINE VAULT MODE (AUTOMATIC FALLBACK)"
+      "value": "OFFLINE MODE (SAVED ON THIS DEVICE)"
     },
     {
       "key": "text.29420b96b277",
@@ -2814,7 +2814,7 @@
     },
     {
       "key": "text.2dae712cff22",
-      "value": "• Automatically synchronize with Cloud when online and use Local Vault when disconnected.\n\n"
+      "value": "• Progress syncs automatically when online and is kept on this device when offline.\n\n"
     },
     {
       "key": "text.2e1262415242",
@@ -2970,7 +2970,7 @@
     },
     {
       "key": "text.38ce3b68b192",
-      "value": "CLOUD ONLINE · ID: {0}"
+      "value": "ONLINE · ID: {0}"
     },
     {
       "key": "text.391fb36f7ad8",
@@ -3150,7 +3150,7 @@
     },
     {
       "key": "text.461d001e5ba2",
-      "value": "AUDITION FAILED! // PLAYER -50% HP"
+      "value": "RHYTHM FAILED! // PLAYER -50% HP"
     },
     {
       "key": "text.4672e3eceaea",
@@ -3346,7 +3346,7 @@
     },
     {
       "key": "text.564ec4adf96a",
-      "value": "• Friends open Battle -> Online 4P Arena and enter this room code.\n"
+      "value": "• Friends open Battle -> Online Arena and enter this room code.\n"
     },
     {
       "key": "text.56ea6274a647",
@@ -3558,7 +3558,7 @@
     },
     {
       "key": "text.6539ec564007",
-      "value": "Cloud server offline — check the URL in Settings"
+      "value": "Cannot connect — check your connection"
     },
     {
       "key": "text.65449ea39582",
@@ -3578,7 +3578,7 @@
     },
     {
       "key": "text.668d7c5e8d21",
-      "value": "4P ARENA"
+      "value": "ONLINE ARENA"
     },
     {
       "key": "text.6698e9865202",
@@ -3622,7 +3622,7 @@
     },
     {
       "key": "text.680f18d25b62",
-      "value": "TRY AUDITION [F8]"
+      "value": "TRY RHYTHM [F8]"
     },
     {
       "key": "text.68f7e1921679",
@@ -3674,7 +3674,7 @@
     },
     {
       "key": "text.6b9304094626",
-      "value": "DOWNLOAD FROM CLOUD"
+      "value": "DOWNLOAD SAVE"
     },
     {
       "key": "text.6bc3e35ff0a7",
@@ -3694,7 +3694,7 @@
     },
     {
       "key": "text.6cd3c6e0815f",
-      "value": "Create a room or enter a room code to fight with friends, up to four players, through real-time Cloud rooms."
+      "value": "Create a room or enter a room code to fight online with friends (up to 4 players in co-op)."
     },
     {
       "key": "text.6cf44ef45783",
@@ -3710,7 +3710,7 @@
     },
     {
       "key": "text.6e75e8ddfd60",
-      "value": "AUDITION RITUAL ACTIVATED · SURVIVE 30s (UP TO 3 MISTAKES)"
+      "value": "RHYTHM RITUAL ACTIVATED · SURVIVE 30s (UP TO 3 MISTAKES)"
     },
     {
       "key": "text.6f796f4af6b3",
@@ -3718,7 +3718,7 @@
     },
     {
       "key": "text.6fd217e0f4b4",
-      "value": "SYNC ERROR (LOCAL SAVE)"
+      "value": "ONLINE SAVE FAILED (SAVED ON DEVICE)"
     },
     {
       "key": "text.6fdf7841fa58",
@@ -3858,7 +3858,7 @@
     },
     {
       "key": "text.79ef750cac1d",
-      "value": "• Up to four players synchronize through the Cloud WebSocket server.\n"
+      "value": "• Up to four players play together online.\n"
     },
     {
       "key": "text.7a1053196f49",
@@ -4130,7 +4130,7 @@
     },
     {
       "key": "text.8dd5754457bf",
-      "value": "Downloading data from Cloud..."
+      "value": "Downloading data online..."
     },
     {
       "key": "text.8deeebf4d26c",
@@ -4282,7 +4282,7 @@
     },
     {
       "key": "text.99ff29f1feda",
-      "value": "REAL-TIME CLOUD SYNC ENABLED"
+      "value": "PLAYING LIVE ONLINE"
     },
     {
       "key": "text.9a93470bcccd",
@@ -4294,7 +4294,7 @@
     },
     {
       "key": "text.9ac0b2ac0b30",
-      "value": "CLOUD SYNC · v{0}"
+      "value": "ONLINE · v{0}"
     },
     {
       "key": "text.9af4cfcd105b",
@@ -4302,7 +4302,7 @@
     },
     {
       "key": "text.9b1a78fc16f4",
-      "value": "ORBITAL FINAL BOSS // LEVEL 30 DEEP AI"
+      "value": "ORBITAL FINAL BOSS // LEVEL 30 AI"
     },
     {
       "key": "text.9b85f390a3ae",
@@ -4550,7 +4550,7 @@
     },
     {
       "key": "text.acd73e09de18",
-      "value": "MODE 04 · ONLINE 4P ARENA"
+      "value": "MODE 04 · ONLINE ARENA"
     },
     {
       "key": "text.ad652ab4c7e2",
@@ -4578,7 +4578,7 @@
     },
     {
       "key": "text.af1ed4e6830b",
-      "value": "Unable to connect to the Cloud server. Check the URL in Settings."
+      "value": "Unable to connect to the server. Check your internet connection."
     },
     {
       "key": "text.af477ba997f5",
@@ -4746,7 +4746,7 @@
     },
     {
       "key": "text.baf430845244",
-      "value": "Six maps with rising difficulty, deep tactical AI and 1.5× Credit rewards."
+      "value": "Six maps with rising difficulty, smart AI and 1.5× Credit rewards."
     },
     {
       "key": "text.bb1c7fdd8650",
@@ -4754,7 +4754,7 @@
     },
     {
       "key": "text.bb491471247e",
-      "value": "CLOUD ACCOUNT"
+      "value": "ONLINE ACCOUNT"
     },
     {
       "key": "text.bb9ed81013b1",
@@ -4890,7 +4890,7 @@
     },
     {
       "key": "text.c52ab74eb4d1",
-      "value": "ONLINE 4P ARENA / CLOUD ROOM"
+      "value": "ONLINE ARENA"
     },
     {
       "key": "text.c6b1cf395960",
@@ -4970,11 +4970,11 @@
     },
     {
       "key": "text.cc626577b515",
-      "value": "Creating an Online room on Cloud..."
+      "value": "Creating an online room..."
     },
     {
       "key": "text.cc7a5295a47e",
-      "value": " · WS ONLINE"
+      "value": " · ONLINE"
     },
     {
       "key": "text.cc8affe07bb5",
@@ -5050,7 +5050,7 @@
     },
     {
       "key": "text.d3848d387bc7",
-      "value": "CLOUD API + LOCAL VAULT READY"
+      "value": "ONLINE SAVE READY"
     },
     {
       "key": "text.d407c625cd3a",
@@ -5130,7 +5130,7 @@
     },
     {
       "key": "text.dbd5f0d79426",
-      "value": "CLOUD ONLINE · v{0}"
+      "value": "ONLINE · v{0}"
     },
     {
       "key": "text.dbecdd040c74",
@@ -5218,7 +5218,7 @@
     },
     {
       "key": "text.e497df2cff43",
-      "value": "CONNECTING TO CLOUD..."
+      "value": "CONNECTING..."
     },
     {
       "key": "text.e4b778bf7df4",
@@ -5254,11 +5254,11 @@
     },
     {
       "key": "text.e60080d48787",
-      "value": "Opponents: four-player PvP / Co-op room with HP, Armor and skills synchronized through Cloud."
+      "value": "Opponents: online PvP / Co-op room with HP, Armor and skills updated live."
     },
     {
       "key": "text.e63d4f8145e3",
-      "value": "ONLINE · CLOUD v{0}"
+      "value": "ONLINE · v{0}"
     },
     {
       "key": "text.e63d8ed87d2c",
@@ -5458,7 +5458,7 @@
     },
     {
       "key": "text.f5a634030401",
-      "value": "WAREHOUSE AUDITION DOMAIN · 100 BPM"
+      "value": "WAREHOUSE RHYTHM DOMAIN · 100 BPM"
     },
     {
       "key": "text.f5cdecc1ac4d",
@@ -6110,7 +6110,7 @@
     },
     {
       "key": "merged.82beed894e79",
-      "value": "4P CLOUD ROOM  ·  CO-OP & PVP"
+      "value": "ONLINE ROOM  ·  CO-OP & PVP"
     },
     {
       "key": "merged.28859e2b550e",
@@ -6166,7 +6166,7 @@
     },
     {
       "key": "merged.131624e87d03",
-      "value": "6-map gauntlet scaling Easy → Extreme with Deep Bot AI, ending at Orbital Frontier against 1 Giant Final Boss with 50% HP Factory Audition Domain!"
+      "value": "6-map gauntlet scaling Easy → Extreme with smart AI, ending at Orbital Frontier against 1 Giant Final Boss with 50% HP Factory Rhythm Domain!"
     },
     {
       "key": "merged.c89df1689656",
@@ -6650,7 +6650,7 @@
     },
     {
       "key": "merged.7f59fd5009ae",
-      "value": "Create a 4-player room on Cloud Server and share the 4-character Invite Code with up to 3 friends."
+      "value": "Create a 4-player room and share the 4-character Invite Code with up to 3 friends."
     },
     {
       "key": "merged.c5dc1472f766",
@@ -6702,7 +6702,7 @@
     },
     {
       "key": "merged.81811800c9bf",
-      "value": "CLOUD CHECKING..."
+      "value": "CHECKING CONNECTION..."
     },
     {
       "key": "merged.ed320e6f03f0",
@@ -7006,11 +7006,11 @@
     },
     {
       "key": "merged.6433bf1edbb7",
-      "value": "CLOUD LIVE  ·  "
+      "value": "ONLINE  ·  "
     },
     {
       "key": "merged.53ce5dbad56a",
-      "value": "CLOUD SYNCED  ·  "
+      "value": "SAVED ONLINE  ·  "
     },
     {
       "key": "merged.1bbb9c50dc06",
@@ -7282,7 +7282,7 @@
     },
     {
       "key": "merged.47808d44d171",
-      "value": "CLOUD ROOM 2P  ·  DUEL"
+      "value": "ONLINE ROOM 2P  ·  DUEL"
     },
     {
       "key": "merged.d010d0186fe3",
@@ -7306,15 +7306,15 @@
     },
     {
       "key": "merged.1c53d9ef4f73",
-      "value": "Six increasingly difficult Challenge maps end at Orbital Frontier, where the final boss opens the Audition Domain below 50% HP."
+      "value": "Six increasingly difficult Challenge maps end at Orbital Frontier, where the final boss opens the Rhythm Domain below 50% HP."
     },
     {
       "key": "merged.81597a80ac6f",
-      "value": "Create a Cloud room for 1v1 PvP (2 players) or co-op (up to 4) with a four-character invite code. Press OPEN ONLINE ROOM > to enter the lobby."
+      "value": "Create an online room for 1v1 PvP (2 players) or co-op (up to 4) with a four-character invite code. Press OPEN ONLINE ROOM > to enter the lobby."
     },
     {
       "key": "merged.bfed6fe130c2",
-      "value": "CLOUD ROOM 2P · DUEL"
+      "value": "ONLINE ROOM 2P · DUEL"
     },
     {
       "key": "merged.2ab967797364",
@@ -7430,7 +7430,7 @@
     },
     {
       "key": "merged.1d0c0685d513",
-      "value": "Quick Play (2P Online)"
+      "value": "Quick Play (2 players online)"
     },
     {
       "key": "merged.3622e7c7feaf",
@@ -7442,7 +7442,7 @@
     },
     {
       "key": "merged.149b16a5295b",
-      "value": "EVENT: ORBITAL FRONTIER CONQUEST  ·  AUDITION BOSS DOMAIN  ·  4P ONLINE"
+      "value": "EVENT: ORBITAL FRONTIER CONQUEST  ·  RHYTHM BOSS DOMAIN  ·  ONLINE"
     },
     {
       "key": "merged.ed5b101cae03",
@@ -7510,11 +7510,11 @@
     },
     {
       "key": "merged.43d7051dfc34",
-      "value": "LOCAL MODE · OFFLINE"
+      "value": "PLAYING OFFLINE"
     },
     {
       "key": "merged.e9ee477b6cc2",
-      "value": "CLOUD ONLINE · {lastPingMs}ms"
+      "value": "Ping: {lastPingMs} ms"
     },
     {
       "key": "merged.a6b2d159c8e3",
@@ -7522,7 +7522,7 @@
     },
     {
       "key": "merged.e964288f6fa6",
-      "value": "LOCAL VAULT FALLBACK (OFFLINE)"
+      "value": "CONNECTION LOST · PLAYING OFFLINE"
     },
     {
       "key": "merged.5a6109fae838",
@@ -7702,7 +7702,7 @@
     },
     {
       "key": "merged.33936b5c2fc1",
-      "value": "Audio, language, graphics and progress are saved to your account and synced to Cloud."
+      "value": "Audio, language, graphics and progress are saved to your account online."
     },
     {
       "key": "merged.620d5ed46f32",
@@ -7802,7 +7802,7 @@
     },
     {
       "key": "merged.960b4c4f0b42",
-      "value": "6 Maps Easy→Hard + Final Boss (Audition Domain)"
+      "value": "6 Maps Easy→Hard + Final Boss (Rhythm Domain)"
     },
     {
       "key": "merged.e2fc86262d26",
@@ -7870,11 +7870,11 @@
     },
     {
       "key": "merged.8d0343798bfb",
-      "value": "1× FINAL BOSS FULL ARMOR UNICORN · Deep AI Level {globalLv}."
+      "value": "1× FINAL BOSS FULL ARMOR UNICORN · AI Level {globalLv}."
     },
     {
       "key": "merged.bdb2871d8d0f",
-      "value": "Boss Commander + {enemies - 1} escorts · Deep AI Level {globalLv}."
+      "value": "Boss Commander + {enemies - 1} escorts · AI Level {globalLv}."
     },
     {
       "key": "merged.9df5901dafcd",
@@ -7906,7 +7906,7 @@
     },
     {
       "key": "merged.090c8826f536",
-      "value": "1× FINAL BOSS (FULL ARMOR UNICORN // OVERLORD · AI Level 30). Below 50% HP on its turn, the boss pulls you into a 30-second Audition Domain. More than 3 mistakes: lose 50% HP; victory: boss loses 50% HP."
+      "value": "1× FINAL BOSS (FULL ARMOR UNICORN // OVERLORD · AI Level 30). Below 50% HP on its turn, the boss pulls you into a 30-second Rhythm Domain. More than 3 mistakes: lose 50% HP; victory: boss loses 50% HP."
     },
     {
       "key": "merged.f74ac34a8a6b",
@@ -8074,7 +8074,7 @@
     },
     {
       "key": "merged.31084f82b90f",
-      "value": "TEST AUDITION [F9]"
+      "value": "TEST RHYTHM [F9]"
     },
     {
       "key": "merged.f0e05e68ffcf",
@@ -8098,7 +8098,7 @@
     },
     {
       "key": "merged.bf58f22748a3",
-      "value": "Waiting for the player's turn to run ONNX inference..."
+      "value": "Waiting for the player's turn..."
     },
     {
       "key": "merged.fc1708991b83",
@@ -8302,7 +8302,7 @@
     },
     {
       "key": "polish.48e0e3556caa",
-      "value": "Waiting for RX-78-2 ONNX inference..."
+      "value": "Waiting for RX-78-2 to make its move..."
     },
     {
       "key": "polish.489e03c4ae9d",
@@ -8346,7 +8346,7 @@
     },
     {
       "key": "online.030e41074861",
-      "value": "Create a Co-op room on Cloud Server (MAX 4) and share the 4-character Invite Code with up to 3 friends."
+      "value": "Create a Co-op room (MAX 4) and share the 4-character Invite Code with up to 3 friends."
     },
     {
       "key": "online.e9bee8824b2f",
@@ -8378,11 +8378,11 @@
     },
     {
       "key": "online.346d52ca1c71",
-      "value": "CLOUD LIVE"
+      "value": "ONLINE"
     },
     {
       "key": "online.af2c6757070c",
-      "value": "CLOUD OFFLINE  ·  CHECK SETTINGS URL"
+      "value": "OFFLINE  ·  CHECK CONNECTION IN SETTINGS"
     },
     {
       "key": "online.708068aded6f",
@@ -8410,11 +8410,11 @@
     },
     {
       "key": "online.f12851140ef4",
-      "value": "Create a 1v1 PvP room on Cloud Server (MAX 2) and share the 4-character Invite Code with 1 opponent."
+      "value": "Create a 1v1 PvP room (MAX 2) and share the 4-character Invite Code with 1 opponent."
     },
     {
       "key": "online.188a7f996499",
-      "value": "Create a Co-op Boss room on Cloud Server (MAX 4) and share the 4-character Invite Code with up to 3 friends."
+      "value": "Create a Co-op Boss room (MAX 4) and share the 4-character Invite Code with up to 3 friends."
     },
     {
       "key": "online.6be331ff4f18",
@@ -8426,11 +8426,11 @@
     },
     {
       "key": "online.2a7ee321d7e2",
-      "value": "• Opponent opens Battle → PvP Arena and enters this Invite Code.\n• Maximum 2 players (1v1) synced live via Cloud WebSocket.\n• When Host clicks START 1v1 DUEL, both pilots enter combat together!"
+      "value": "• Opponent opens Battle → PvP Arena and enters this Invite Code.\n• Maximum 2 players (1v1) playing live online.\n• When Host clicks START 1v1 DUEL, both pilots enter combat together!"
     },
     {
       "key": "online.09cd04da3656",
-      "value": "• Friends open Challenge → Invite Co-op and enter this Invite Code.\n• Maximum 4 players per room synced live via Cloud WebSocket.\n• When Host clicks START CO-OP RAID, all squad members launch together!"
+      "value": "• Friends open Challenge → Invite Co-op and enter this Invite Code.\n• Maximum 4 players per room playing live online.\n• When Host clicks START CO-OP RAID, all squad members launch together!"
     },
     {
       "key": "online.22e0fb38a3f8",
@@ -8558,7 +8558,7 @@
     },
     {
       "key": "online.dabbaac7d311",
-      "value": "Cloud Server offline — verify URL in Settings"
+      "value": "Cannot connect — check your connection"
     },
     {
       "key": "online.19ab528f9ce8",
@@ -8638,7 +8638,7 @@
     },
     {
       "key": "final.23b6c0a724ce",
-      "value": "REAL-TIME CLOUD SYNC ACTIVE"
+      "value": "PLAYING LIVE ONLINE"
     },
     {
       "key": "final.e193781132d5",
@@ -8682,11 +8682,11 @@
     },
     {
       "key": "final.7f89e3cd9aaa",
-      "value": "CLOUD BATTLE SYNC ERROR"
+      "value": "ONLINE BATTLE CONNECTION ERROR"
     },
     {
       "key": "final.b7223f300287",
-      "value": "CHECK RENDER DEPLOY"
+      "value": "CHECK YOUR CONNECTION"
     },
     {
       "key": "final.62970b50ec41",
@@ -8703,6 +8703,338 @@
     {
       "key": "final.da4f3b265245",
       "value": "KEEP CLEAR   /   HEAVY MOBILE SUIT"
+    },
+    {
+      "key": "hud.burst_delta",
+      "value": "BURST {0} → {1}"
+    },
+    {
+      "key": "hud.tap_again",
+      "value": "{0}  ·  TAP AGAIN / SPACE"
+    },
+    {
+      "key": "hud.aoe_total",
+      "value": "EST {0} HP TOTAL  ·  AOE"
+    },
+    {
+      "key": "hud.splash",
+      "value": " + {0} SPLASH"
+    },
+    {
+      "key": "hud.ai_badge_close",
+      "value": "AI ADVICE · {0}%"
+    },
+    {
+      "key": "hud.ai_badge_strong",
+      "value": "ADVANCED AI · {0}%"
+    },
+    {
+      "key": "hud.advisor_header",
+      "value": "[{0}] RECOMMENDED: {1} [{2}] ({3}%)"
+    },
+    {
+      "key": "hud.advisor_win",
+      "value": "WIN: {0}%"
+    },
+    {
+      "key": "hud.advisor_alt",
+      "value": "  |  Alternative: {0} [{1}] ({2}%)"
+    },
+    {
+      "key": "hud.advisor_target",
+      "value": "  |  Target: {0}"
+    },
+    {
+      "key": "hud.advisor_hide",
+      "value": "[H] HIDE AI"
+    },
+    {
+      "key": "hud.advisor_show",
+      "value": "[H] SHOW AI ADVISOR"
+    },
+    {
+      "key": "hud.advisor_tag_ai",
+      "value": "TACTICAL AI"
+    },
+    {
+      "key": "hud.music_on",
+      "value": "[M] MUSIC: ON"
+    },
+    {
+      "key": "hud.music_off",
+      "value": "[M] MUSIC: OFF"
+    },
+    {
+      "key": "hud.pause",
+      "value": "PAUSE"
+    },
+    {
+      "key": "loadscreen.tag.campaign",
+      "value": "STORY CAMPAIGN"
+    },
+    {
+      "key": "loadscreen.tag.challenge",
+      "value": "CHALLENGE"
+    },
+    {
+      "key": "loadscreen.tag.training",
+      "value": "TRAINING"
+    },
+    {
+      "key": "loadscreen.tag.online",
+      "value": "ONLINE BATTLE"
+    },
+    {
+      "key": "loadscreen.tag.tutorial",
+      "value": "ROOKIE TRIAL"
+    },
+    {
+      "key": "loadscreen.tag.return",
+      "value": "RETURN TO BASE"
+    },
+    {
+      "key": "loadscreen.lobby",
+      "value": "HOME BASE"
+    },
+    {
+      "key": "loadscreen.lobbySub",
+      "value": "Docking Gundam and syncing battle records"
+    },
+    {
+      "key": "loadscreen.status1",
+      "value": "SYNCING BATTLEFIELD DATA"
+    },
+    {
+      "key": "loadscreen.status2",
+      "value": "LOADING WEAPONS & MODULES"
+    },
+    {
+      "key": "loadscreen.status3",
+      "value": "IGNITING GN CORE"
+    },
+    {
+      "key": "loadscreen.status4",
+      "value": "LINKING PILOT CONTROLS"
+    },
+    {
+      "key": "loadscreen.ready",
+      "value": "LAUNCH READY"
+    },
+    {
+      "key": "loadscreen.tip",
+      "value": "TACTICAL TIP"
+    },
+    {
+      "key": "victory.title",
+      "value": "VICTORY"
+    },
+    {
+      "key": "victory.subtitle",
+      "value": "MISSION COMPLETE"
+    },
+    {
+      "key": "victory.subtitleChallenge",
+      "value": "CHALLENGE CONQUERED"
+    },
+    {
+      "key": "victory.rating1",
+      "value": "CLOSE CALL"
+    },
+    {
+      "key": "victory.rating2",
+      "value": "SOLID WIN"
+    },
+    {
+      "key": "victory.rating3",
+      "value": "FLAWLESS ACE"
+    },
+    {
+      "key": "victory.targets",
+      "value": "Targets defeated"
+    },
+    {
+      "key": "victory.hpLeft",
+      "value": "Gundam HP remaining"
+    },
+    {
+      "key": "victory.rewards",
+      "value": "BATTLE REWARDS"
+    },
+    {
+      "key": "victory.noReward",
+      "value": "FREE PRACTICE · NO REWARDS"
+    },
+    {
+      "key": "victory.tutorialReward",
+      "value": "ROOKIE TRIAL CLEARED: +2,000 CREDITS + 1 ASSAULT MODULE"
+    },
+    {
+      "key": "victory.next",
+      "value": "NEXT STAGE"
+    },
+    {
+      "key": "victory.nextChallenge",
+      "value": "NEXT CHALLENGE"
+    },
+    {
+      "key": "victory.retry",
+      "value": "RETRY STAGE"
+    },
+    {
+      "key": "victory.lobby",
+      "value": "RETURN TO LOBBY"
+    },
+    {
+      "key": "challenge.back",
+      "value": "ESC // BACK"
+    },
+    {
+      "key": "challenge.header",
+      "value": "CHALLENGE // BOSS GAUNTLET"
+    },
+    {
+      "key": "challenge.title",
+      "value": "CHALLENGE MODE"
+    },
+    {
+      "key": "challenge.subtitle",
+      "value": "Climb 6 tiers of bosses, from Easy to the Final Boss"
+    },
+    {
+      "key": "challenge.progress",
+      "value": "CONQUERED {0}/{1}"
+    },
+    {
+      "key": "challenge.tier",
+      "value": "TIER {0}/{1}  ·  {2}"
+    },
+    {
+      "key": "challenge.tierRow",
+      "value": "{0}  ·  {1}"
+    },
+    {
+      "key": "challenge.diff1",
+      "value": "EASY"
+    },
+    {
+      "key": "challenge.diff2",
+      "value": "NORMAL TIER"
+    },
+    {
+      "key": "challenge.diff3",
+      "value": "HARD TIER"
+    },
+    {
+      "key": "challenge.diff4",
+      "value": "VERY HARD TIER"
+    },
+    {
+      "key": "challenge.diff5",
+      "value": "EXTREME TIER"
+    },
+    {
+      "key": "challenge.diff6",
+      "value": "FINAL BOSS"
+    },
+    {
+      "key": "challenge.intel",
+      "value": "BOSS INTEL"
+    },
+    {
+      "key": "challenge.stat.level",
+      "value": "AI LEVEL"
+    },
+    {
+      "key": "challenge.stat.hp",
+      "value": "HIT POINTS"
+    },
+    {
+      "key": "challenge.stat.armor",
+      "value": "ARMOR"
+    },
+    {
+      "key": "challenge.stat.attack",
+      "value": "ATTACK"
+    },
+    {
+      "key": "challenge.gundam",
+      "value": "GUNDAM: {0}   ·   HP {1}  /  ATK {2}"
+    },
+    {
+      "key": "challenge.noGundam",
+      "value": "NO GUNDAM SELECTED"
+    },
+    {
+      "key": "challenge.reward",
+      "value": "VICTORY REWARD   +{0} CREDITS  /  +{1} F-CORE"
+    },
+    {
+      "key": "challenge.noReward",
+      "value": "FREE PRACTICE / NO REWARDS"
+    },
+    {
+      "key": "challenge.invite",
+      "value": "+ INVITE FRIENDS"
+    },
+    {
+      "key": "challenge.deploy",
+      "value": "START CHALLENGE"
+    },
+    {
+      "key": "challenge.cleared",
+      "value": "CLEARED"
+    },
+    {
+      "key": "challenge.ready",
+      "value": "READY"
+    },
+    {
+      "key": "challenge.finalBoss",
+      "value": "FINAL BOSS"
+    },
+    {
+      "key": "challenge.locked",
+      "value": "LOCKED"
+    },
+    {
+      "key": "challenge.lockedHint",
+      "value": "Clear {0} ({1}) first to unlock this tier."
+    },
+    {
+      "key": "challenge.roomGuest",
+      "value": "You are in room {0} ({1}). Only the room host can deploy."
+    },
+    {
+      "key": "challenge.roomStage",
+      "value": "Room {0} is locked to {1}. Select {1} or leave the room to change map."
+    },
+    {
+      "key": "err.ROOM_STAGE_MISMATCH",
+      "value": "THIS ROOM IS ON A DIFFERENT MAP — SELECT THE HOST'S MAP TO JOIN"
+    },
+    {
+      "key": "err.AUTH_SESSION_REPLACED",
+      "value": "This account just signed in on another device. Please sign in again."
+    },
+    {
+      "key": "err.CHALLENGE_LOCKED",
+      "value": "This Challenge tier is still locked."
+    },
+    {
+      "key": "ux.login.noConnection",
+      "value": "NO CONNECTION"
+    },
+    {
+      "key": "ux.login.playingOffline",
+      "value": "PLAYING OFFLINE"
+    },
+    {
+      "key": "ux.login.connectionLost",
+      "value": "Connection lost · playing offline"
+    },
+    {
+      "key": "ux.login.eventBanner",
+      "value": "EVENT: ORBITAL FRONTIER CONQUEST  ·  RHYTHM BOSS DOMAIN  ·  ONLINE"
     }
   ]
 }

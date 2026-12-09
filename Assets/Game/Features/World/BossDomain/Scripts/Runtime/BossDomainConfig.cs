@@ -14,7 +14,7 @@ namespace GundamGame.BossDomain
     {
         [Header("Boss Identity & Scale")]
         public string bossDisplayName = "FULL ARMOR UNICORN // OVERLORD";
-        public string bossSubtitle = "TRÙM CUỐI QUỸ ĐẠO // AI SÂU CẤP 30";
+        public string bossSubtitle = "TRÙM CUỐI QUỸ ĐẠO // AI CẤP 30";
         [Header("Custom Boss Model Override (Optional — leave null for RX-78-X fallback)")]
         public EnemyProfile bossEnemyProfile;
         [Range(1.0f, 1.8f)] public float customBossScale = 1.15f;

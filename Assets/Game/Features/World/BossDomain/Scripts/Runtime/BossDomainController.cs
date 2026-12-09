@@ -35,6 +35,49 @@ namespace GundamGame.BossDomain
 
         public bool IsDomainRunning => domainRunning;
 
+        // Campaign finisher mode: the lethal hit on a Challenge-style boss opens the Audition domain.
+        GundamGame.Challenge.ChallengeBossController finisherBoss;
+        bool finisherMode;
+        public bool IsFinisherMode => finisherMode;
+
+        /// <summary>
+        /// Campaign boss finisher: no 50% trigger and no extra boss bar. When the boss takes a lethal hit
+        /// (ChallengeBossController.ClashOnLethal) the Audition domain runs; win = boss destroyed,
+        /// lose = boss recovers (ChallengeBossController.LethalClashRecovery) and the fight continues.
+        /// </summary>
+        public void BindFinisher(CharacterBattlePackage pkg, GundamGame.Challenge.ChallengeBossController boss, Canvas battleHudCanvas, TMP_FontAsset font = null)
+        {
+            package = pkg;
+            finisherBoss = boss;
+            bossFighter = boss.fighter ? boss.fighter : boss.GetComponent<DemoFighter>();
+            storyBattleHudCanvas = battleHudCanvas;
+            finisherMode = true;
+            config = Resources.Load<BossDomainConfig>("BossDomainConfig");
+            if (!config) config = BossDomainConfig.CreateRuntimeDefault();
+            transitionFx = gameObject.AddComponent<BossDomainTransitionFX>();
+            transitionFx.Initialize(font);
+            transitionFx.WinBanner = "KẾT LIỄU THÀNH CÔNG  //  BOSS BỊ HẠ!";
+            transitionFx.LoseBanner = "KẾT LIỄU THẤT BẠI  //  BOSS HỒI PHỤC!";
+            transitionFx.ReturnBanner = "ĐANG QUAY LẠI CHIẾN TRƯỜNG...";
+            audition = gameObject.AddComponent<AuditionMinigameController>();
+            audition.Initialize(config, font);
+            audition.WinTitle = "THẮNG VŨ ĐIỆU!  //  BOSS BỊ HẠ";
+            audition.LoseTitle = "THẤT BẠI VŨ ĐIỆU!  //  BOSS HỒI 25% HP";
+            boss.ClashOnLethal = true;
+            boss.ClashRequested += OnFinisherRequested;
+        }
+
+        void OnFinisherRequested()
+        {
+            if (domainRunning || !finisherBoss) return;
+            StartCoroutine(ExecuteFactoryAuditionSequence(resumeTurnFlowOnExit: false));
+        }
+
+        void OnDestroy()
+        {
+            if (finisherBoss) finisherBoss.ClashRequested -= OnFinisherRequested;
+        }
+
         public void Bind(CharacterBattlePackage pkg, DemoFighter boss, Canvas battleHudCanvas, TMP_FontAsset font = null)
         {
             package = pkg;
@@ -71,11 +114,13 @@ namespace GundamGame.BossDomain
             if (!bossFighter || domainTriggered || domainRunning || !package || package.Victory || package.Defeat) return;
 
             var kb = Keyboard.current;
-            if (kb != null && kb.f9Key.wasPressedThisFrame && GundamGame.Administration.AdminAuthorizationService.IsAdmin)
+            if (!finisherMode && kb != null && kb.f9Key.wasPressedThisFrame && GundamGame.Administration.AdminAuthorizationService.IsAdmin)
                 TriggerDemoDomainNow();
         }
 
-        public void StartAdminTest(){GundamGame.Administration.AdminAuthorizationService.Demand();if(domainRunning)return;domainTriggered=false;TriggerDemoDomainNow();}
+        public void StartAdminTest(){GundamGame.Administration.AdminAuthorizationService.Demand();if(domainRunning)return;
+            if(finisherMode){if(bossFighter&&bossFighter.IsAlive)bossFighter.ReceivePreciseCombatHit(bossFighter.maxHealth*10f,0,1,0);return;}
+            domainTriggered=false;TriggerDemoDomainNow();}
         public void ForceAdminResult(bool won){if(audition)audition.ForceResult(won);}
         public void TriggerDemoDomainNow()
         {
@@ -236,7 +281,16 @@ namespace GundamGame.BossDomain
                 stageBeatRings: domainBeatRings);
 
             // 3. APPLY EXACT -50% HP PENALTY TO BOSS (WIN) OR PLAYER (LOSE)
-            if (result.playerWon)
+            if (finisherMode)
+            {
+                // Campaign finisher: win destroys the boss, lose lets it recover.
+                if (finisherBoss) finisherBoss.ResolveClash(result.playerWon);
+                // Drop any remaining Ultimate hits so they do not land after the domain.
+                if (package.unicorn) package.unicorn.CompleteChallengeExecution();
+                if (package.extreme) package.extreme.CompleteChallengeExecution();
+                if (package.rouge && package.rouge.presentation) package.rouge.presentation.CompleteExecutionClash();
+            }
+            else if (result.playerWon)
             {
                 int dmg = config.bossPenaltyMode == DomainHpPenaltyMode.PercentOfMaxHp
                     ? Mathf.CeilToInt(bossFighter.maxHealth * config.hpPenaltyFraction)
@@ -284,7 +338,7 @@ namespace GundamGame.BossDomain
 
         void OnGUI()
         {
-            if(!GundamGame.Administration.AdminAuthorizationService.IsAdmin)return;
+            if(finisherMode || !GundamGame.Administration.AdminAuthorizationService.IsAdmin)return;
             if (domainTriggered || domainRunning || !bossFighter || !bossFighter.IsAlive || !package || package.Cinematic || package.Victory || package.Defeat)
                 return;
 
@@ -295,7 +349,7 @@ namespace GundamGame.BossDomain
             }
             // Clickable Demo button right beside AI HUD [B/F3] so presenter can test Factory Audition anytime!
             float w = 176f, h = 28f;
-            if (GUI.Button(new Rect((Screen.width * 0.5f) + 76f, 12f, w, h), GundamGame.Loc.Text("THỬ AUDITION [F9]"), demoPillStyle))
+            if (GUI.Button(new Rect((Screen.width * 0.5f) + 76f, 12f, w, h), GundamGame.Loc.Text("THỬ VŨ ĐIỆU [F9]"), demoPillStyle))
                 TriggerDemoDomainNow();
         }
     }

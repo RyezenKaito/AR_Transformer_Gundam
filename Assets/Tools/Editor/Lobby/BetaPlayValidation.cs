@@ -99,7 +99,6 @@ namespace GundamLobby.Editor
                 Check(package.extreme.SkillCompletions>before,"ONEX skill "+(i+1)+" completes");
             }
             Check(!UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude).Any(t=>t.text.Contains("[MISSING:")),"No missing localization keys in live battle");
-            ExecutionRhythmCoreValidation.Run(Check);
             yield return Shot("06_ONEX_AfterSkills");
             PlayerProgress.GrantTutorialBonus(18000,1000,null,0,"Isolated QA funds");
             Check(PlayerProgress.BuyGundam("Unicorn",out _),"QA unlocks Unicorn through purchase");Check(PlayerProgress.BuyGundam("StrikeRouge",out _),"QA unlocks Rouge through purchase");
@@ -125,17 +124,6 @@ namespace GundamLobby.Editor
             double readyAt=EditorApplication.timeSinceStartup+15;while(!package.extreme.Ready&&EditorApplication.timeSinceStartup<readyAt)yield return null;
             Check(boss.CompletedTurns>0,"ONEX uses the authored boss AI/timeline for an enemy turn");
             package.SetEnemiesFrozenForTest(true);boss.fighter.ApplyBossVitals(Mathf.RoundToInt(boss.fighter.maxHealth*.45f),0,0,false);package.FillBurst();Check(package.extreme.Cast(3),"ONEX Ultimate starts against weakened boss");
-            var clash=UnityEngine.Object.FindFirstObjectByType<GundamGame.Challenge.ExecutionClashController>();
-            readyAt=EditorApplication.timeSinceStartup+12;while(!clash.Running&&EditorApplication.timeSinceStartup<readyAt)yield return null;
-            Check(clash.Running,"ONEX Ultimate opens execution rhythm");yield return Shot("08_ONEX_Mercury_Rhythm");
-            BattlePauseOverlay.Show();yield return Delay(.15);Check(clash.Rhythm.Suspended,"Shared pause suspends the rhythm clock");UnityEngine.Object.FindFirstObjectByType<BattlePauseOverlay>().Resume();yield return Delay(.8);
-            int beforeFail=boss.fighter.Health;clash.Finish(false);yield return Delay(.3);
-            Check(boss.fighter.Health==Mathf.Min(boss.fighter.maxHealth,beforeFail+Mathf.RoundToInt(boss.fighter.maxHealth*.1f))&&boss.fighter.Armor==boss.fighter.maxArmor,"Failed execution restores 10% boss HP and full Armor");
-            int afterFail=boss.fighter.Health;yield return Delay(.7);Check(boss.fighter.Health==afterFail&&!package.extreme.IsCasting,"ONEX drops remaining Ultimate hits after execution");
-            readyAt=EditorApplication.timeSinceStartup+12;while(!package.extreme.Ready&&EditorApplication.timeSinceStartup<readyAt)yield return null;
-            boss.fighter.ApplyBossVitals(Mathf.RoundToInt(boss.fighter.maxHealth*.45f),0,0,false);package.FillBurst();Check(package.extreme.Cast(3),"ONEX can retry execution");
-            readyAt=EditorApplication.timeSinceStartup+12;while(!clash.Running&&EditorApplication.timeSinceStartup<readyAt)yield return null;Check(clash.Running,"Second execution starts");clash.Finish(true);yield return Delay(.4);
-            Check(!boss.fighter.IsAlive&&package.Victory,"Successful ONEX execution wins the boss encounter");yield return Shot("09_ONEX_Mercury_Victory");
         }
     }
 }

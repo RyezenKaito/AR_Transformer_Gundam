@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
 
-from app.auth import router as auth_router, _extract_bearer
+from app.auth import router as auth_router, _extract_bearer, session_listeners
 from app.defaults import default_save_data
 from app.administration import router as administration_router, provision_admin
 import hmac
@@ -28,14 +28,17 @@ class ConnectionHub:
 
     def __init__(self) -> None:
         self.player_sockets: dict[str, set[WebSocket]] = {}
+        self.socket_sessions: dict[WebSocket, str] = {}
         self.dashboard_sockets: set[WebSocket] = set()
 
-    async def connect_player(self, player_id: str, ws: WebSocket) -> None:
+    async def connect_player(self, player_id: str, ws: WebSocket, session_id: str = "") -> None:
         await ws.accept()
         self.player_sockets.setdefault(player_id, set()).add(ws)
+        self.socket_sessions[ws] = session_id
         await self.broadcast_dashboard({"event": "presence", "onlinePlayers": list(self.player_sockets.keys())})
 
     async def disconnect_player(self, player_id: str, ws: WebSocket) -> None:
+        self.socket_sessions.pop(ws, None)
         sockets = self.player_sockets.get(player_id)
         if sockets:
             sockets.discard(ws)
@@ -59,6 +62,18 @@ class ConnectionHub:
             except Exception:
                 dead.append(ws)
         for ws in dead:
+            await self.disconnect_player(player_id, ws)
+
+    async def kick_replaced_sessions(self, player_id: str, current_session_id: str) -> None:
+        """Single-device rule: a newer login signs every older device out immediately."""
+        for ws in list(self.player_sockets.get(player_id, set())):
+            if self.socket_sessions.get(ws, "") == current_session_id:
+                continue
+            try:
+                await ws.send_json({"event": "session_replaced", "errorCode": "AUTH_SESSION_REPLACED"})
+                await ws.close(code=4001)
+            except Exception:
+                pass
             await self.disconnect_player(player_id, ws)
 
     async def push_to_room(self, member_ids: list[str], message: dict[str, Any]) -> None:
@@ -88,7 +103,15 @@ async def lifespan(_: FastAPI):
     init_pool()
     init_schema()
     provision_admin()
+    loop = asyncio.get_running_loop()
+
+    def on_session_replaced(player_id: str, session_id: str) -> None:
+        # Login runs in FastAPI's threadpool; hop back onto the event loop.
+        asyncio.run_coroutine_threadsafe(hub.kick_replaced_sessions(player_id, session_id), loop)
+
+    session_listeners.append(on_session_replaced)
     yield
+    session_listeners.remove(on_session_replaced)
     close_pool()
 
 
@@ -183,6 +206,47 @@ class LiveConfigRequest(BaseModel):
 
 
 MAX_ROOM_PLAYERS = 4
+# 1v1 PvP is strictly two players: enforced on create, join and battle entry.
+PVP_MAX_PLAYERS = 2
+
+
+def is_pvp_mode(mode: str | None) -> bool:
+    return "PVP" in (mode or "").strip().upper()
+
+
+def room_capacity(room: dict[str, Any]) -> int:
+    cap = int(room.get("maxPlayers", MAX_ROOM_PLAYERS))
+    return min(cap, PVP_MAX_PLAYERS) if is_pvp_mode(room.get("mode")) else cap
+
+
+def normalize_stage_id(stage_id: str | None) -> str:
+    """'CH-01', 'ch-1 ' and 'CH-1' all name the same Challenge tier."""
+    clean = (stage_id or "").strip().upper()
+    if clean.startswith("CH-") and clean[3:].isdigit():
+        return f"CH-{int(clean[3:])}"
+    return clean
+
+
+def room_is_stage_bound(room: dict[str, Any]) -> bool:
+    return not is_pvp_mode(room.get("mode"))
+
+
+def require_challenge_unlocked(player_id: str, stage_id: str | None) -> None:
+    """Challenge tiers are climbed in order (CH-1 -> CH-6); admins may skip."""
+    stage = normalize_stage_id(stage_id)
+    if not stage.startswith("CH-") or not stage[3:].isdigit() or int(stage[3:]) <= 1:
+        return
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT player_id, role FROM accounts WHERE player_id = %s;", (player_id,))
+            acc = cur.fetchone()
+            if acc and acc.get("role") == "admin":
+                return
+            cur.execute("SELECT save_data FROM players WHERE player_id = %s;", (player_id,))
+            row = cur.fetchone()
+    cleared = {normalize_stage_id(s) for s in ((row or {}).get("save_data") or {}).get("clearedStages", []) if isinstance(s, str)}
+    if f"CH-{int(stage[3:]) - 1}" not in cleared:
+        raise HTTPException(status_code=403, detail="CHALLENGE_LOCKED")
 
 
 class RoomMemberPayload(BaseModel):
@@ -192,6 +256,10 @@ class RoomMemberPayload(BaseModel):
     level: int = Field(default=20, ge=1, le=99)
     power: int = Field(default=1000, ge=0, le=999999)
     expectedMode: str = Field(default="", max_length=32)
+    # Map the joining client currently has selected. A co-op room is bound to the
+    # host's map, so a guest on another map is refused instead of fighting a
+    # different boss in the "same" room.
+    expectedStageId: str = Field(default="", max_length=32)
 
 
 class CreateRoomRequest(RoomMemberPayload):
@@ -227,6 +295,7 @@ class BattleInitRequest(BaseModel):
     maxHp: int = Field(..., ge=1, le=999999)
     maxArmor: float = Field(default=0, ge=0, le=999999)
     enemies: list[BattleEnemyInit] = Field(default_factory=list)
+    stageId: str = Field(default="", max_length=32)
 
 
 class BattleHitRequest(BaseModel):
@@ -297,7 +366,7 @@ class OnlineRoomStore:
             "stageId": room["stageId"],
             "hostPlayerId": room["hostPlayerId"],
             "status": room["status"],
-            "maxPlayers": int(room.get("maxPlayers", MAX_ROOM_PLAYERS)),
+            "maxPlayers": room_capacity(room),
             "playerCount": len(room["members"]),
             "createdAt": room["createdAt"],
             "members": room["members"],
@@ -316,11 +385,13 @@ class OnlineRoomStore:
         self.remove_player_everywhere(req.playerId)
         code = self._gen_code()
         mode_up = req.mode.upper()
-        cap = 2 if mode_up == "PVP ARENA" else max(2, min(MAX_ROOM_PLAYERS, int(req.maxPlayers)))
+        if is_pvp_mode(mode_up):
+            mode_up = "PVP ARENA"
+        cap = PVP_MAX_PLAYERS if is_pvp_mode(mode_up) else max(2, min(MAX_ROOM_PLAYERS, int(req.maxPlayers)))
         room = {
             "code": code,
             "mode": mode_up,
-            "stageId": req.stageId,
+            "stageId": normalize_stage_id(req.stageId) if mode_up != "PVP ARENA" else req.stageId,
             "maxPlayers": cap,
             "hostPlayerId": req.playerId,
             "status": "open",
@@ -353,6 +424,9 @@ class OnlineRoomStore:
                 status_code=400,
                 detail=f"Room {room['code']} is {room_mode} — open {room_mode} to join!",
             )
+        expected_stage = normalize_stage_id(req.expectedStageId)
+        if room_is_stage_bound(room) and expected_stage and expected_stage != normalize_stage_id(room.get("stageId")):
+            raise HTTPException(status_code=409, detail="ROOM_STAGE_MISMATCH")
         for m in room["members"]:
             if m["playerId"] == req.playerId:
                 m["commanderName"] = req.commanderName or m["commanderName"]
@@ -360,9 +434,8 @@ class OnlineRoomStore:
                 m["level"] = req.level
                 m["power"] = req.power
                 return self._serialize(room), [x["playerId"] for x in room["members"]]
-        room_cap = int(room.get("maxPlayers", MAX_ROOM_PLAYERS))
-        if len(room["members"]) >= room_cap:
-            raise HTTPException(status_code=409, detail=f"Room is full ({room_cap}/{room_cap} players)")
+        if len(room["members"]) >= room_capacity(room):
+            raise HTTPException(status_code=409, detail="ROOM_FULL")
         self.remove_player_everywhere(req.playerId)
         room["members"].append(
             {
@@ -467,6 +540,8 @@ class OnlineRoomStore:
         room = self.rooms.get(code.upper())
         if not room:
             raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
+        if room_is_stage_bound(room) and req.stageId and normalize_stage_id(req.stageId) != normalize_stage_id(room.get("stageId")):
+            raise HTTPException(status_code=409, detail="ROOM_STAGE_MISMATCH")
         b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
         players = b["players"]
         existing = players.get(req.playerId)
@@ -488,7 +563,7 @@ class OnlineRoomStore:
                 "initialized": True,
             }
         if not b["enemies"] and req.enemies:
-            is_pvp = room["mode"] == "PVP ARENA"
+            is_pvp = is_pvp_mode(room["mode"])
             coop_scale = 1.0 if is_pvp else (1.0 + 0.35 * max(0, len(room["members"]) - 1))
             b["enemies"] = [
                 {
@@ -509,7 +584,7 @@ class OnlineRoomStore:
         if not room:
             raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
         b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
-        is_pvp = room["mode"] == "PVP ARENA"
+        is_pvp = is_pvp_mode(room["mode"])
         actor = b["players"].setdefault(
             req.playerId,
             {
@@ -606,7 +681,7 @@ class OnlineRoomStore:
             p["maxArmor"] = float(req.maxArmor)
             p["alive"] = req.hp > 0
             # Re-evaluate PvP winner cleanly (e.g. if defender survived via Dodge/Parry!)
-            if room["mode"] == "PVP ARENA" and len(b["players"]) >= 2:
+            if is_pvp_mode(room["mode"]) and len(b["players"]) >= 2:
                 alive_players = [pl for pl in b["players"].values() if pl.get("alive", False)]
                 if len(alive_players) >= 2:
                     b["winner"] = ""
@@ -1078,6 +1153,8 @@ def get_online_room(code: str):
 @app.post("/api/rooms")
 async def create_online_room(body: CreateRoomRequest, authorization: str | None = Header(default=None)):
     require_owner(body.playerId, authorization)
+    if not is_pvp_mode(body.mode):
+        require_challenge_unlocked(body.playerId, body.stageId)
     room = room_store.create(body)
     event = {"event": "room_updated", "room": room}
     await hub.push_to_room([m["playerId"] for m in room["members"]], event)
@@ -1088,6 +1165,9 @@ async def create_online_room(body: CreateRoomRequest, authorization: str | None 
 @app.post("/api/rooms/{code}/join")
 async def join_online_room(code: str, body: RoomMemberPayload, authorization: str | None = Header(default=None)):
     require_owner(body.playerId, authorization)
+    target = room_store.rooms.get(code.upper())
+    if target and room_is_stage_bound(target) and not any(m["playerId"] == body.playerId for m in target["members"]):
+        require_challenge_unlocked(body.playerId, target.get("stageId"))
     room, members = room_store.join(code, body)
     event = {"event": "room_updated", "room": room}
     await hub.push_to_room(members, event)
@@ -1223,11 +1303,13 @@ async def dashboard_websocket(ws: WebSocket):
 @app.websocket("/ws/{player_id}")
 async def player_websocket(ws: WebSocket, player_id: str):
     try:
-        require_owner(player_id, ws.headers.get("authorization"))
-    except HTTPException:
-        await ws.close(code=1008)
+        identity = _extract_bearer(ws.headers.get("authorization"))
+        if identity["pid"] != player_id:
+            raise HTTPException(403, detail="PROFILE_OWNER_REQUIRED")
+    except HTTPException as error:
+        await ws.close(code=4001 if error.detail == "AUTH_SESSION_REPLACED" else 1008)
         return
-    await hub.connect_player(player_id, ws)
+    await hub.connect_player(player_id, ws, str(identity.get("sid") or ""))
     try:
         await ws.send_json({"event": "connected", "playerId": player_id})
         while True:

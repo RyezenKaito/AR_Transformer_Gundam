@@ -50,6 +50,9 @@ namespace GundamLobby
             BuildStoryCampaign(storyCampaign,spaceBackdrop,rosterCanvas,chapters,stages,
                 back,openChapter,selectStage,deployStage);
 
+            challengePage=FadingPage("Challenge Gauntlet",Root);
+            BuildChallengePage(challengePage,spaceBackdrop,stages,back,selectStage,deployStage);
+
             loading=FadingPage("Loading stage",Root);
             ImageBox("Loading backdrop",loading,0,0,1,1,Deep);
             loadText=Label("",loading,.18f,.42f,.82f,.59f,38,White,TextAlignmentOptions.Center);
@@ -64,6 +67,7 @@ namespace GundamLobby
             mode.gameObject.SetActive(page==LobbyStoryFlow.Page.Modes);
             storyCampaign.gameObject.SetActive(page==LobbyStoryFlow.Page.Chapters||page==LobbyStoryFlow.Page.Stages);
             loading.gameObject.SetActive(page==LobbyStoryFlow.Page.Loading);
+            challengePage.gameObject.SetActive(page==LobbyStoryFlow.Page.Challenge);
         }
 
         public void SetTransition(LobbyStoryFlow.Page page,float alpha,float offset)
@@ -72,10 +76,11 @@ namespace GundamLobby
             {
                 LobbyStoryFlow.Page.Modes => mode,
                 LobbyStoryFlow.Page.Chapters or LobbyStoryFlow.Page.Stages => storyCampaign,
+                LobbyStoryFlow.Page.Challenge => challengePage,
                 _ => loading
             };
             view.GetComponent<CanvasGroup>().alpha=alpha;
-            var content=view==mode?modeContent:view==storyCampaign?storySafeArea:view;
+            var content=view==mode?modeContent:view==storyCampaign?storySafeArea:view==challengePage?challengeSafeArea:view;
             content.anchoredPosition=new Vector2(offset,0);
         }
 
@@ -91,7 +96,7 @@ namespace GundamLobby
         public void Focus(LobbyStoryFlow.Page page)
         {
             var focused=page==LobbyStoryFlow.Page.Modes?story:page==LobbyStoryFlow.Page.Chapters?chapterCards[0].Button:
-                stageItems[0].Button;
+                page==LobbyStoryFlow.Page.Challenge&&challengeTiers.Length>0?challengeTiers[0].Button:stageItems[0].Button;
             if(focused && EventSystem.current)EventSystem.current.SetSelectedGameObject(focused.gameObject);
         }
 
@@ -101,8 +106,8 @@ namespace GundamLobby
             var safe=Screen.safeArea;
             var min=new Vector2(safe.xMin/Screen.width,safe.yMin/Screen.height);
             var max=new Vector2(safe.xMax/Screen.width,safe.yMax/Screen.height);
-            storySafeArea.anchorMin=modeSafeArea.anchorMin=min;
-            storySafeArea.anchorMax=modeSafeArea.anchorMax=max;
+            storySafeArea.anchorMin=modeSafeArea.anchorMin=challengeSafeArea.anchorMin=min;
+            storySafeArea.anchorMax=modeSafeArea.anchorMax=challengeSafeArea.anchorMax=max;
         }
 
         public void TickRadar()

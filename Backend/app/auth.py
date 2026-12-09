@@ -6,7 +6,7 @@ import os
 import re
 import secrets
 import time
-from typing import Any
+from typing import Any, Callable
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -19,6 +19,24 @@ TOKEN_TTL_SECONDS = 30 * 24 * 3600
 USERNAME_RE = re.compile(r"^[a-zA-Z0-9_.]{3,24}$")
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+# One account = one device. Every login/register rotates accounts.session_id and
+# embeds it in the token as "sid"; a token whose sid is no longer current is
+# refused with AUTH_SESSION_REPLACED (newest login wins, older device is signed out).
+# Listeners (wired by main.py) kick the old device's live WebSocket at once.
+session_listeners: list[Callable[[str, str], None]] = []
+
+
+def new_session_id() -> str:
+    return secrets.token_urlsafe(18)
+
+
+def _notify_session_replaced(player_id: str, session_id: str) -> None:
+    for listener in list(session_listeners):
+        try:
+            listener(player_id, session_id)
+        except Exception:
+            pass
 
 
 _default_account_save = default_save_data
@@ -35,13 +53,15 @@ def verify_password(password: str, expected_hash: str, salt_hex: str) -> bool:
     return hmac.compare_digest(actual, expected_hash)
 
 
-def issue_token(player_id: str, username: str, role: str = "user") -> str:
+def issue_token(player_id: str, username: str, role: str = "user", sid: str | None = None) -> str:
     payload = {
         "pid": player_id,
         "usr": username,
         "role": role,
         "exp": int(time.time()) + TOKEN_TTL_SECONDS,
     }
+    if sid:
+        payload["sid"] = sid
     raw = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii")
     sig = hmac.new(AUTH_SECRET, raw.encode("ascii"), hashlib.sha256).hexdigest()
     return f"{raw}.{sig}"
@@ -71,7 +91,19 @@ def _extract_bearer(authorization: str | None) -> dict[str, Any]:
     payload = verify_token(token)
     if not payload or not payload.get("pid"):
         raise HTTPException(status_code=401, detail="AUTH_TOKEN_EXPIRED")
+    _require_current_session(payload)
     return payload
+
+
+def _require_current_session(payload: dict[str, Any]) -> None:
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT session_id FROM accounts WHERE player_id = %s;", (payload["pid"],))
+            row = cur.fetchone()
+    current = row.get("session_id") if row else None
+    # Accounts that never logged in after this rule shipped have no session yet.
+    if current and not hmac.compare_digest(str(payload.get("sid") or ""), str(current)):
+        raise HTTPException(status_code=401, detail="AUTH_SESSION_REPLACED")
 
 
 class RegisterRequest(BaseModel):
@@ -128,8 +160,10 @@ def register_account(body: RegisterRequest):
                 """,
                 (player_id, commander, json.dumps(initial_save)),
             )
+            sid = new_session_id()
+            cur.execute("UPDATE accounts SET session_id = %s WHERE player_id = %s;", (sid, player_id))
 
-    token = issue_token(player_id, username)
+    token = issue_token(player_id, username, sid=sid)
     return {
         "playerId": player_id,
         "username": username,
@@ -159,12 +193,14 @@ def login_account(body: LoginRequest):
             if not acc or not verify_password(body.password, acc["password_hash"], acc["password_salt"]):
                 raise HTTPException(status_code=401, detail="AUTH_INVALID_CREDENTIALS")
 
-            cur.execute("UPDATE accounts SET last_login_at = NOW() WHERE player_id = %s;", (acc["player_id"],))
+            sid = new_session_id()
+            cur.execute("UPDATE accounts SET last_login_at = NOW(), session_id = %s WHERE player_id = %s;", (sid, acc["player_id"]))
             cur.execute("SELECT save_data FROM players WHERE player_id = %s;", (acc["player_id"],))
             prow = cur.fetchone()
             save_data = prow["save_data"] if prow and prow.get("save_data") else _default_account_save(acc["commander_name"])
 
-    token = issue_token(acc["player_id"], acc["username_display"], acc.get("role", "user"))
+    token = issue_token(acc["player_id"], acc["username_display"], acc.get("role", "user"), sid=sid)
+    _notify_session_replaced(acc["player_id"], sid)
     return {
         "playerId": acc["player_id"],
         "username": acc["username_display"],

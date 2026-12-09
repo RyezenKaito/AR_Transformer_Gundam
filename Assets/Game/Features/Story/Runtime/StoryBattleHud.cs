@@ -72,6 +72,7 @@ namespace GundamGame.Story
             battle.Subscribe(ShowReactionResult);
             TurnBasedBattle.AI.BossSkillAdvisorController.AdviceChanged+=OnAdvisorChanged;
             GundamLobby.GundamBgmManager.StateChanged+=RefreshMusicToggleLabel;
+            GundamGame.LocalizationManager.LanguageChanged+=OnLanguageChanged;
             SyncAdvisorState();
         }
 
@@ -81,6 +82,20 @@ namespace GundamGame.Story
             advisorShown=visible && advice!=null;
             RefreshAdvisorUi();
             if(battle!=null && battle.PlayerTurn)RefreshSkills();
+        }
+
+        // HUD-owned labels are written in the active language; redraw them when it changes.
+        void OnLanguageChanged(GameLanguage _)
+        {
+            if(battle==null)return;
+            if(pauseTextLabel)pauseTextLabel.text=L("hud.pause");
+            if(advisorHideText)advisorHideText.text=L("hud.advisor_hide");
+            if(advisorShowText)advisorShowText.text=L("hud.advisor_show");
+            RefreshMusicToggleLabel();
+            RefreshTelemetry();
+            RefreshTimeline();
+            if(advisorShown)RefreshAdvisorUi();
+            RefreshSkills();
         }
 
         void SyncAdvisorState()
@@ -144,6 +159,7 @@ namespace GundamGame.Story
                 overhead[i].Refresh(battle.Camera,visible,fieldActive&&target==battle.Opponents[i],
                     battle.Paused?0:Time.unscaledDeltaTime,
                     showAiTarget && i==currentAdvice.recommendedTargetIndex);
+            RefreshBossBar();
             if(!visible)return;
 
             UpdateSafeArea();
@@ -197,6 +213,7 @@ namespace GundamGame.Story
         void OnDestroy()
         {
             GundamLobby.GundamBgmManager.StateChanged-=RefreshMusicToggleLabel;
+            GundamGame.LocalizationManager.LanguageChanged-=OnLanguageChanged;
             TurnBasedBattle.AI.BossSkillAdvisorController.AdviceChanged-=OnAdvisorChanged;
             battle?.Unsubscribe(ShowReactionResult);
             if(overhead!=null)

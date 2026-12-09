@@ -14,7 +14,7 @@ namespace GundamLobby
     [AddComponentMenu("Gundam Lobby/Main Menu Controller")]
     public sealed class LobbyStoryFlow : MonoBehaviour
     {
-        public enum Page { Closed, Modes, Chapters, Stages, Loading }
+        public enum Page { Closed, Modes, Chapters, Stages, Loading, Challenge }
 
         [SerializeField] RectTransform campaignCanvas;
         [SerializeField] TMP_FontAsset bodyFont, displayFont;
@@ -82,7 +82,19 @@ namespace GundamLobby
             StartCoroutine(ChangePage(Page.Chapters,1));
         }
 
-        public void OpenChallengeMode() => OpenMapLevels(StoryCampaignCatalog.ChallengeChapterIndex);
+        // Challenge has its own gauntlet page instead of the Story chapter map + drawer.
+        public void OpenChallengeMode()
+        {
+            EnsureInitialized();
+            if(IsOpen)return;
+            if(EventSystem.current)previousSelection=EventSystem.current.currentSelectedGameObject;
+            enteredAtChapters=true;
+            enteredAtMapLevels=false;
+            selectedChapter=StoryCampaignCatalog.ChallengeChapterIndex;
+            selectedStage=hud.BindChallenge(runtimeStages);
+            hud.ShowChallenge(SelectedStage,selectedStage,GameSessionManager.EquippedGundam);
+            StartCoroutine(ChangePage(Page.Challenge,1));
+        }
 
         public void OpenMapLevels(int mapIndex)
         {
@@ -156,6 +168,20 @@ namespace GundamLobby
             if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame && !OnlineSquadPanel.BlocksInput)Back();
         }
 
+        // Used after login: whatever page was open before, the player lands in the main hall.
+        public void CloseImmediate()
+        {
+            if(hud==null||(CurrentPage==Page.Closed&&!transitioning))return;
+            if(CurrentPage==Page.Loading)return;
+            StopAllCoroutines();
+            hud.FinishDrawerTransition(false);
+            hud.SetCurtain(0);
+            hud.SetVisible(Page.Closed);
+            CurrentPage=Page.Closed;
+            enteredAtMapLevels=false;
+            EndTransition(Page.Closed);
+        }
+
         public void Back()
         {
             if(transitioning)return;
@@ -163,6 +189,7 @@ namespace GundamLobby
             {
                 case Page.Modes: StartCoroutine(ChangePage(Page.Closed,-1)); break;
                 case Page.Chapters: StartCoroutine(ChangePage(enteredAtChapters?Page.Closed:Page.Modes,-1)); break;
+                case Page.Challenge: StartCoroutine(ChangePage(Page.Closed,-1)); break;
                 case Page.Stages:
                     if(enteredAtMapLevels) StartCoroutine(CloseDirectStages());
                     else StartCoroutine(ChangeDrawer(false));
@@ -202,21 +229,44 @@ namespace GundamLobby
 
         void SelectMission(int index)
         {
-            if(CurrentPage!=Page.Stages || transitioning)return;
+            if((CurrentPage!=Page.Stages && CurrentPage!=Page.Challenge) || transitioning)return;
             var chapter=StoryCampaignCatalog.Chapters[selectedChapter];
             selectedStage=Mathf.Clamp(index,0,Mathf.Max(0,chapter.stageCount-1));
-            hud.ShowMission(SelectedStage,selectedStage,GameSessionManager.EquippedGundam);
+            if(CurrentPage==Page.Challenge)hud.ShowChallenge(SelectedStage,selectedStage,GameSessionManager.EquippedGundam);
+            else hud.ShowMission(SelectedStage,selectedStage,GameSessionManager.EquippedGundam);
         }
 
         void Deploy()
         {
-            if(CurrentPage!=Page.Stages || transitioning)return;
+            if((CurrentPage!=Page.Stages && CurrentPage!=Page.Challenge) || transitioning)return;
             if(!GameSessionManager.EquippedGundam)
             {
                 hud.ShowDeployError("Equipped Gundam data is unavailable.");
                 return;
             }
             var stage=SelectedStage;
+            if(CurrentPage==Page.Challenge&&!CampaignHud.ChallengeTierUnlocked(runtimeStages,selectedStage))
+            {
+                hud.ShowDeployError(CampaignHud.ChallengeLockedMessage(selectedStage));
+                return;
+            }
+            // In a co-op room the room's map is authoritative: only the host deploys,
+            // and only on the map the room was opened with.
+            string roomStage=OnlineSquadPanel.ActiveRoomStageId;
+            if(!string.IsNullOrEmpty(roomStage))
+            {
+                string roomId=OnlineSquadPanel.NormalizeStageId(roomStage);
+                if(!OnlineSquadPanel.ActiveRoomIsHost)
+                {
+                    hud.ShowDeployError(Loc.Format("challenge.roomGuest",OnlineSquadPanel.ActiveRoomCode,roomId));
+                    return;
+                }
+                if(!OnlineSquadPanel.SameStage(roomStage,stage.stageId))
+                {
+                    hud.ShowDeployError(Loc.Format("challenge.roomStage",OnlineSquadPanel.ActiveRoomCode,roomId));
+                    return;
+                }
+            }
             int scene=SceneUtility.GetBuildIndexByScenePath(stage.scenePath);
             if(scene<0)
             {
@@ -231,6 +281,8 @@ namespace GundamLobby
 
         IEnumerator LoadStage(int globalStageIndex)
         {
+            if(runtimeStages!=null&&globalStageIndex>=0&&globalStageIndex<runtimeStages.Length&&runtimeStages[globalStageIndex])
+                GameLoadingScreen.PendingPreview=runtimeStages[globalStageIndex].thumbnail;
             yield return ChangePage(Page.Loading,1);
             if(!StoryArenaSession.Launch(globalStageIndex))
                 hud.ShowDeployError("Unable to launch arena scene.");

@@ -28,10 +28,10 @@ namespace GundamGame
             shade.color=new Color(.004f,.012f,.022f,.97f);shade.raycastTarget=true;
             shade.rectTransform.anchorMin=Vector2.zero;shade.rectTransform.anchorMax=Vector2.one;shade.rectTransform.offsetMin=shade.rectTransform.offsetMax=Vector2.zero;
             var card=ProgressionUi.Shape("Settings Modal Card",transform,180,68,1560,944,new Color(.016f,.044f,.070f,.995f),new Color(.14f,.40f,.52f,.95f));
-            card.raycastTarget=true;
+            card.raycastTarget=true;UiCanvasScalerHelper.CenterOn1080(card.rectTransform);
             ProgressionUi.Shape("Settings Top Accent",card.transform,0,0,8,84,ProgressionUi.Cyan,Color.clear);
             panel=ProgressionUi.Rect("Settings Content",transform,220,100,1480,880);
-            body=ProgressionUi.Rect("Settings Body",panel,0,152,1480,645);
+            body=ProgressionUi.Rect("Settings Body",panel,0,152,1480,645);UiCanvasScalerHelper.CenterOn1080(panel);
         }
         void Render()
         {
@@ -72,7 +72,7 @@ namespace GundamGame
                     Toggle("settings.damageNumbers",s.damageNumbers,v=>s.damageNumbers=v);
                     Cycle("settings.battleSpeed",new[]{"1×","1.5×","2×"},s.battleSpeed>=2?2:s.battleSpeed>=1.5?1:0,v=>s.battleSpeed=v==2?2:v==1?1.5f:1);break;
                 case 4:
-                    Label(AuthSession.Username+"  /  "+CloudSyncClient.CurrentSessionId);
+                    Label(AuthSession.Username+"  /  "+PlayerProgress.CommanderName);
                     Action("settings.pull",()=>CloudSyncClient.PullFromCloud());Action("settings.push",()=>CloudSyncClient.PushToCloud());
                     if(CloudSyncClient.HasConflict){Action("cloud.keepLocal",()=>CloudSyncClient.ResolveConflict(true));Action("cloud.useRemote",()=>CloudSyncClient.ResolveConflict(false));}
                     Action("settings.feedback",()=>BetaFeedbackOverlay.Open());
@@ -84,8 +84,10 @@ namespace GundamGame
                         AuthSession.Logout(dashboard);if(battle)SceneLoadingOverlay.Load("HomeLobby");
                     });
                     if(!Application.isMobilePlatform)Action("nav.quit",()=>{confirmQuit=true;Render();});
-                    Action("settings.advanced",()=>{advanced=!advanced;Render();});
-                    if(advanced)Input("settings.server",CloudSyncClient.BaseUrl,value=>
+                    // Server address is a developer setting; players never need to see a URL.
+                    bool canEditServer=GundamGame.Administration.AdminAuthorizationService.IsAdmin;
+                    if(canEditServer)Action("settings.advanced",()=>{advanced=!advanced;Render();});
+                    if(advanced&&canEditServer)Input("settings.server",CloudSyncClient.BaseUrl,value=>
                     {
                         if(Uri.TryCreate(value,UriKind.Absolute,out var uri)&&(uri.Scheme=="https"||uri.Scheme=="http"))CloudSyncClient.Configure(value,CloudSyncClient.PlayerId);
                     });break;

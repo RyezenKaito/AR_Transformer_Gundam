@@ -43,6 +43,10 @@ namespace GundamGame.Challenge
         public float ParryRate=>Rate(BattleReactionResult.FullBlock)+Rate(BattleReactionResult.HalfBlock);
         public string LastDecision=>Skill.name+" / BURST "+Burst+" / "+ai.Source;
         public bool NativeAuditionBound;
+        /// <summary>Campaign rule: skip the "Ultimate below 50%" trigger; the lethal hit opens the clash instead.</summary>
+        public bool ClashOnLethal;
+        /// <summary>HP fraction the boss recovers when the player loses a lethal clash.</summary>
+        public float LethalClashRecovery=.25f;
         public event Action ClashRequested;
         public static event Action<int, string> BossSkillStarted;
         readonly Queue<BattleReactionResult> reactions=new();
@@ -189,7 +193,15 @@ namespace GundamGame.Challenge
             if(minimum&&hp>0&&scale>0)damage=Mathf.Max(1,damage);
             bool broken=oldArmor>0&&after<=0;
             // Challenge intentionally triggers on ANY connected Full Burst hit below half, not just a lethal hit.
-            if(!NativeAuditionBound&&!GundamGame.Administration.BattleDebugSession.BlockExecutionAuto&&PlayerUltimateActive&&fighter.Health<fighter.maxHealth*.5f&&scale>0)
+            // Only freeze the boss for a clash when something actually runs it (otherwise the boss became invulnerable).
+            bool clashReady=ClashRequested!=null&&!NativeAuditionBound&&!GundamGame.Administration.BattleDebugSession.BlockExecutionAuto&&scale>0;
+            // Campaign rule: any skill deals damage; the hit that would kill the boss opens the finisher instead.
+            if(ClashOnLethal&&clashReady&&!fighter.InfiniteHealthForTest&&damage>=fighter.Health-Mathf.Max(floor,fighter.MinimumHealthForTest)&&floor<=0&&fighter.MinimumHealthForTest<=0)
+            {
+                fighter.ApplyBossVitals(1,after,Mathf.Max(0,fighter.Health-1),broken);
+                ClashActive=true;ClashCount++;ClashRequested?.Invoke();return 0;
+            }
+            if(!ClashOnLethal&&clashReady&&PlayerUltimateActive&&fighter.Health<fighter.maxHealth*.5f)
             {
                 int held=Mathf.Max(1,fighter.Health-damage);fighter.ApplyBossVitals(held,after,Mathf.Min(damage,fighter.Health-1),broken);
                 ClashActive=true;ClashCount++;ClashRequested?.Invoke();return 0;
@@ -200,7 +212,8 @@ namespace GundamGame.Challenge
         public void ResolveClash(bool won)
         {
             if(!ClashActive)return;ClashActive=false;PlayerUltimateActive=false;
-            fighter.ApplyBossVitals(won?0:Mathf.Min(fighter.maxHealth,fighter.Health+Mathf.RoundToInt(fighter.maxHealth*.1f)),won?0:fighter.maxArmor,0,false);
+            float heal=ClashOnLethal?LethalClashRecovery:.1f;
+            fighter.ApplyBossVitals(won?0:Mathf.Min(fighter.maxHealth,fighter.Health+Mathf.RoundToInt(fighter.maxHealth*heal)),won?0:fighter.maxArmor,0,false);
         }
         public void Pose(float time)
         {

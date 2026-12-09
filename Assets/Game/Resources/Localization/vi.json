@@ -18,11 +18,11 @@
     },
     {
       "key": "admin.credits",
-      "value": "CỘNG TÍN DỤNG"
+      "value": "CỘNG CREDITS"
     },
     {
       "key": "admin.crystals",
-      "value": "CỘNG PHA LÊ"
+      "value": "CỘNG CRYSTALS"
     },
     {
       "key": "admin.denied",
@@ -266,15 +266,15 @@
     },
     {
       "key": "battle.exec_ready",
-      "value": "SẴN SÀNG KẾT LIỄU AUDITION"
+      "value": "SẴN SÀNG KẾT LIỄU VŨ ĐIỆU"
     },
     {
       "key": "battle.executionReady",
-      "value": "SẴN SÀNG KẾT LIỄU AUDITION"
+      "value": "SẴN SÀNG KẾT LIỄU VŨ ĐIỆU"
     },
     {
       "key": "battle.finisherReady",
-      "value": "SẴN SÀNG ĐÒN KẾT LIỄU AUDITION"
+      "value": "SẴN SÀNG ĐÒN KẾT LIỄU VŨ ĐIỆU"
     },
     {
       "key": "battle.finisher_ready",
@@ -322,7 +322,7 @@
     },
     {
       "key": "cloud.useRemote",
-      "value": "GIẢI QUYẾT: DÙNG BẢN LƯU CLOUD"
+      "value": "GIẢI QUYẾT: DÙNG BẢN LƯU TRỰC TUYẾN"
     },
     {
       "key": "enemy.elite",
@@ -382,7 +382,7 @@
     },
     {
       "key": "err.AUTH_TOKEN_REQUIRED",
-      "value": "Vui lòng đăng nhập tài khoản Cloud để tiếp tục."
+      "value": "Vui lòng đăng nhập tài khoản để tiếp tục."
     },
     {
       "key": "err.AUTH_USERNAME_EXISTS",
@@ -390,7 +390,7 @@
     },
     {
       "key": "err.DB_UNAVAILABLE",
-      "value": "Máy chủ Cloud đang khởi động. Vui lòng thử lại sau."
+      "value": "Máy chủ đang khởi động. Vui lòng thử lại sau."
     },
     {
       "key": "err.PROFILE_OWNER_REQUIRED",
@@ -410,7 +410,7 @@
     },
     {
       "key": "err.ROOM_FULL",
-      "value": "Phòng đã đủ 4 người chơi."
+      "value": "Phòng đã đủ người."
     },
     {
       "key": "err.ROOM_HOST_REQUIRED",
@@ -426,15 +426,15 @@
     },
     {
       "key": "err.SAVE_VERSION_CONFLICT",
-      "value": "Hồ sơ Cloud xung đột. Bản lưu máy được giữ lại."
+      "value": "Bản lưu trực tuyến bị xung đột. Bản lưu trên máy được giữ lại."
     },
     {
       "key": "feedback.instructions",
-      "value": "Mô tả lỗi và các bước tái hiện. Báo cáo kèm thông tin chẩn đoán, không kèm mật khẩu hay token."
+      "value": "Mô tả lỗi và các bước tái hiện. Báo cáo kèm thông tin chẩn đoán, không bao giờ kèm mật khẩu."
     },
     {
       "key": "feedback.saved",
-      "value": "Cloud chưa khả dụng. Báo cáo đã được lưu trên máy:"
+      "value": "Chưa kết nối được. Báo cáo đã được lưu trên máy:"
     },
     {
       "key": "feedback.send",
@@ -630,11 +630,11 @@
     },
     {
       "key": "legacy.label137",
-      "value": "ĐẤU TRƯỜNG ONLINE 4P"
+      "value": "ĐẤU TRƯỜNG TRỰC TUYẾN"
     },
     {
       "key": "legacy.label138",
-      "value": "PHÒNG CLOUD 4P  ·  PHỐI HỢP & PVP"
+      "value": "PHÒNG TRỰC TUYẾN  ·  PHỐI HỢP & PVP"
     },
     {
       "key": "legacy.label139",
@@ -698,7 +698,7 @@
     },
     {
       "key": "legacy.label152",
-      "value": "Chuỗi 6 bản đồ tăng độ khó Dễ → Cực Khó với Deep Bot AI, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối khổng lồ có Lãnh Địa Audition khi còn 50% HP!"
+      "value": "Chuỗi 6 bản đồ tăng độ khó Dễ → Cực Khó với AI đối thủ thông minh, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối khổng lồ có Lãnh Địa Vũ Điệu khi còn 50% HP!"
     },
     {
       "key": "legacy.label153",
@@ -1170,7 +1170,7 @@
     },
     {
       "key": "legacy.label259",
-      "value": "ĐỘI HÌNH ONLINE 4P  //  MỜI BẠN BÈ"
+      "value": "ĐỘI HÌNH TRỰC TUYẾN  //  MỜI BẠN BÈ"
     },
     {
       "key": "legacy.label26",
@@ -1234,11 +1234,11 @@
     },
     {
       "key": "legacy.label273",
-      "value": "Tạo phòng 4 người trên máy chủ Cloud và gửi mã phòng 4 ký tự cho tối đa 3 người bạn."
+      "value": "Tạo phòng 4 người và gửi mã phòng 4 ký tự cho tối đa 3 người bạn."
     },
     {
       "key": "legacy.label274",
-      "value": "+  TẠO PHÒNG ONLINE (TỐI ĐA 4P)"
+      "value": "+  TẠO PHÒNG TRỰC TUYẾN (TỐI ĐA 4)"
     },
     {
       "key": "legacy.label275",
@@ -1290,7 +1290,7 @@
     },
     {
       "key": "legacy.label286",
-      "value": "ĐANG KIỂM TRA CLOUD..."
+      "value": "ĐANG KIỂM TRA KẾT NỐI..."
     },
     {
       "key": "legacy.label287",
@@ -1778,7 +1778,7 @@
     },
     {
       "key": "loading.tip12",
-      "value": "Giữ bản lưu máy khi đồng bộ Cloud thông báo xung đột."
+      "value": "Khi bản lưu trực tuyến bị xung đột, bạn có thể giữ bản lưu trên máy."
     },
     {
       "key": "loading.tip2",
@@ -1830,7 +1830,7 @@
     },
     {
       "key": "nav.quitConfirm",
-      "value": "Lưu trên máy và thoát? Đồng bộ Cloud đang chờ sẽ tiếp tục khi đăng nhập lại."
+      "value": "Lưu và thoát? Tiến trình chưa gửi sẽ tự tải lên khi đăng nhập lại."
     },
     {
       "key": "nav.start",
@@ -1978,11 +1978,11 @@
     },
     {
       "key": "settings.pull",
-      "value": "TẢI HỒ SƠ TỪ CLOUD"
+      "value": "TẢI BẢN LƯU TRỰC TUYẾN"
     },
     {
       "key": "settings.push",
-      "value": "GỬI HỒ SƠ LÊN CLOUD"
+      "value": "GỬI BẢN LƯU LÊN MẠNG"
     },
     {
       "key": "settings.quality",
@@ -2022,7 +2022,7 @@
     },
     {
       "key": "settings.server",
-      "value": "Địa chỉ máy chủ Cloud"
+      "value": "Địa chỉ máy chủ"
     },
     {
       "key": "settings.sfx",
@@ -2166,7 +2166,7 @@
     },
     {
       "key": "text.002c40cd476d",
-      "value": "Đang lưu dữ liệu lên Cloud..."
+      "value": "Đang lưu dữ liệu trực tuyến..."
     },
     {
       "key": "text.003f5bb0c7e5",
@@ -2218,7 +2218,7 @@
     },
     {
       "key": "text.0283e68b243d",
-      "value": "Đang chờ lượt RX-78-2 suy luận ONNX..."
+      "value": "Đang chờ RX-78-2 ra đòn..."
     },
     {
       "key": "text.02986916caa0",
@@ -2254,7 +2254,7 @@
     },
     {
       "key": "text.045b1e53d8bd",
-      "value": "CLOUD NGOẠI TUYẾN  ·  KIỂM TRA URL TRONG CÀI ĐẶT"
+      "value": "MẤT KẾT NỐI  ·  KIỂM TRA KẾT NỐI TRONG CÀI ĐẶT"
     },
     {
       "key": "text.04c3ac34eee0",
@@ -2342,7 +2342,7 @@
     },
     {
       "key": "text.08c60fbf740d",
-      "value": "Từ giờ bạn hoàn toàn tự do chinh phục 6 Bản đồ, Boss Cuối Lãnh Địa Audition và Online 4P PvP!"
+      "value": "Từ giờ bạn hoàn toàn tự do chinh phục 6 Bản đồ, Boss Cuối Lãnh Địa Vũ Điệu và PvP Trực Tuyến!"
     },
     {
       "key": "text.09058a487da5",
@@ -2418,7 +2418,7 @@
     },
     {
       "key": "text.0e1d25121d25",
-      "value": "CẬP NHẬT CẤU HÌNH CLOUD"
+      "value": "CẬP NHẬT CÀI ĐẶT MÁY CHỦ"
     },
     {
       "key": "text.0e46e79435f2",
@@ -2546,7 +2546,7 @@
     },
     {
       "key": "text.16faa6bbdc8d",
-      "value": "Đối thủ: 1-3x AI Tinh Nhuệ Cấp 5->25 và Bản đồ 6 đấu 1x TRÙM CUỐI KHỔNG LỒ (FULL ARMOR UNICORN // OVERLORD) có cơ chế Lãnh Địa Audition 30 giây!"
+      "value": "Đối thủ: 1-3x AI Tinh Nhuệ Cấp 5->25 và Bản đồ 6 đấu 1x TRÙM CUỐI KHỔNG LỒ (FULL ARMOR UNICORN // OVERLORD) có cơ chế Lãnh Địa Vũ Điệu 30 giây!"
     },
     {
       "key": "text.1734d445f5d3",
@@ -2558,7 +2558,7 @@
     },
     {
       "key": "text.17c18a8c5b2f",
-      "value": "KHO CỤC BỘ · NGOẠI TUYẾN"
+      "value": "LƯU TRÊN MÁY · NGOẠI TUYẾN"
     },
     {
       "key": "text.17ce325cb096",
@@ -2570,7 +2570,7 @@
     },
     {
       "key": "text.1874e20c07aa",
-      "value": "ĐỒNG BỘ MÁY CHỦ CLOUD  /  BACKEND"
+      "value": "ĐỒNG BỘ TÀI KHOẢN"
     },
     {
       "key": "text.188eec73ebbf",
@@ -2578,7 +2578,7 @@
     },
     {
       "key": "text.195d01e2a397",
-      "value": "Địch tại đây: 1x TRÙM CUỐI KHỔNG LỒ — FULL ARMOR UNICORN // OVERLORD (AI Cấp 26-30). Khi còn 50% HP ở chế độ Thử Thách, Boss kéo bạn vào Lãnh Địa Nhà Kho (Audition 30 giây)!"
+      "value": "Địch tại đây: 1x TRÙM CUỐI KHỔNG LỒ — FULL ARMOR UNICORN // OVERLORD (AI Cấp 26-30). Khi còn 50% HP ở chế độ Thử Thách, Boss kéo bạn vào Lãnh Địa Nhà Kho (vũ điệu 30 giây)!"
     },
     {
       "key": "text.1a2fa66140a4",
@@ -2614,7 +2614,7 @@
     },
     {
       "key": "text.1c30cdb0b50a",
-      "value": "ĐẨY LÊN CLOUD"
+      "value": "GỬI BẢN LƯU"
     },
     {
       "key": "text.1cbb497ef16d",
@@ -2698,7 +2698,7 @@
     },
     {
       "key": "text.23ee32bab123",
-      "value": "THẮNG AUDITION!  //  BOSS -50% HP"
+      "value": "THẮNG VŨ ĐIỆU!  //  BOSS -50% HP"
     },
     {
       "key": "text.24823e22a0fd",
@@ -2750,7 +2750,7 @@
     },
     {
       "key": "text.2755873eb0b1",
-      "value": "GÓI TIẾP TẾ TỪ CLOUD"
+      "value": "GÓI TIẾP TẾ TRỰC TUYẾN"
     },
     {
       "key": "text.27e07b7a03b9",
@@ -2766,7 +2766,7 @@
     },
     {
       "key": "text.2931ac95b264",
-      "value": "OFFLINE VAULT MODE (TỰ ĐỘNG DỰ PHÒNG)"
+      "value": "CHẾ ĐỘ OFFLINE (LƯU TRÊN MÁY)"
     },
     {
       "key": "text.29420b96b277",
@@ -2814,7 +2814,7 @@
     },
     {
       "key": "text.2dae712cff22",
-      "value": "• Tự động đồng bộ Cloud khi có mạng và chuyển dự phòng Local Vault khi mất kết nối.\n\n"
+      "value": "• Tự động lưu trực tuyến khi có mạng và lưu trên máy khi mất kết nối.\n\n"
     },
     {
       "key": "text.2e1262415242",
@@ -2970,7 +2970,7 @@
     },
     {
       "key": "text.38ce3b68b192",
-      "value": "CLOUD TRỰC TUYẾN  ·  ID: {0}"
+      "value": "TRỰC TUYẾN  ·  ID: {0}"
     },
     {
       "key": "text.391fb36f7ad8",
@@ -3150,7 +3150,7 @@
     },
     {
       "key": "text.461d001e5ba2",
-      "value": "THẤT BẠI AUDITION!  //  NGƯỜI CHƠI -50% HP"
+      "value": "THẤT BẠI VŨ ĐIỆU!  //  NGƯỜI CHƠI -50% HP"
     },
     {
       "key": "text.4672e3eceaea",
@@ -3346,7 +3346,7 @@
     },
     {
       "key": "text.564ec4adf96a",
-      "value": "• Bạn bè mở Chiến Đấu -> Đấu Trường Online 4P và nhập mã phòng này.\n"
+      "value": "• Bạn bè mở Chiến Đấu -> Đấu Trường Trực Tuyến và nhập mã phòng này.\n"
     },
     {
       "key": "text.56ea6274a647",
@@ -3558,7 +3558,7 @@
     },
     {
       "key": "text.6539ec564007",
-      "value": "Máy chủ Cloud ngoại tuyến — kiểm tra URL trong Cài đặt"
+      "value": "Không kết nối được — kiểm tra kết nối mạng"
     },
     {
       "key": "text.65449ea39582",
@@ -3578,7 +3578,7 @@
     },
     {
       "key": "text.668d7c5e8d21",
-      "value": "ĐẤU TRƯỜNG 4P"
+      "value": "ĐẤU TRƯỜNG TRỰC TUYẾN"
     },
     {
       "key": "text.6698e9865202",
@@ -3622,7 +3622,7 @@
     },
     {
       "key": "text.680f18d25b62",
-      "value": "THỬ AUDITION [F8]"
+      "value": "THỬ VŨ ĐIỆU [F8]"
     },
     {
       "key": "text.68f7e1921679",
@@ -3674,7 +3674,7 @@
     },
     {
       "key": "text.6b9304094626",
-      "value": "TẢI TỪ CLOUD"
+      "value": "TẢI BẢN LƯU"
     },
     {
       "key": "text.6bc3e35ff0a7",
@@ -3694,7 +3694,7 @@
     },
     {
       "key": "text.6cd3c6e0815f",
-      "value": "Tạo phòng hoặc nhập mã phòng để chiến đấu cùng bạn bè (tối đa 4 người chơi) qua hệ thống Phòng Cloud thời gian thực."
+      "value": "Tạo phòng hoặc nhập mã phòng để chiến đấu trực tuyến cùng bạn bè (co-op tối đa 4 người)."
     },
     {
       "key": "text.6cf44ef45783",
@@ -3710,7 +3710,7 @@
     },
     {
       "key": "text.6e75e8ddfd60",
-      "value": "KÍCH HOẠT NGHI THỨC AUDITION  ·  SỐNG SÓT 30s (TỐI ĐA 3 LỖI)"
+      "value": "KÍCH HOẠT NGHI THỨC VŨ ĐIỆU  ·  SỐNG SÓT 30s (TỐI ĐA 3 LỖI)"
     },
     {
       "key": "text.6f796f4af6b3",
@@ -3718,7 +3718,7 @@
     },
     {
       "key": "text.6fd217e0f4b4",
-      "value": "LỖI ĐỒNG BỘ (LƯU MÁY)"
+      "value": "LƯU TRỰC TUYẾN LỖI (ĐÃ LƯU TRÊN MÁY)"
     },
     {
       "key": "text.6fdf7841fa58",
@@ -3858,11 +3858,11 @@
     },
     {
       "key": "text.79ef750cac1d",
-      "value": "• Tối đa 4 người chơi đồng bộ trực tiếp qua máy chủ Cloud WebSocket.\n"
+      "value": "• Tối đa 4 người chơi cùng nhau trực tuyến.\n"
     },
     {
       "key": "text.7a1053196f49",
-      "value": "TÍN DỤNG"
+      "value": "CREDITS"
     },
     {
       "key": "text.7a4b9bfb93b5",
@@ -4038,7 +4038,7 @@
     },
     {
       "key": "text.87c3c05ef183",
-      "value": "PHA LÊ"
+      "value": "CRYSTALS"
     },
     {
       "key": "text.8818236cb766",
@@ -4130,7 +4130,7 @@
     },
     {
       "key": "text.8dd5754457bf",
-      "value": "Đang tải dữ liệu từ Cloud..."
+      "value": "Đang tải dữ liệu trực tuyến..."
     },
     {
       "key": "text.8deeebf4d26c",
@@ -4282,7 +4282,7 @@
     },
     {
       "key": "text.99ff29f1feda",
-      "value": "ĐỒNG BỘ CLOUD THỜI GIAN THỰC ĐANG BẬT"
+      "value": "ĐANG CHƠI TRỰC TUYẾN"
     },
     {
       "key": "text.9a93470bcccd",
@@ -4294,7 +4294,7 @@
     },
     {
       "key": "text.9ac0b2ac0b30",
-      "value": "ĐỒNG BỘ CLOUD  ·  v{0}"
+      "value": "TRỰC TUYẾN  ·  v{0}"
     },
     {
       "key": "text.9af4cfcd105b",
@@ -4302,7 +4302,7 @@
     },
     {
       "key": "text.9b1a78fc16f4",
-      "value": "TRÙM CUỐI QUỸ ĐẠO // AI SÂU CẤP 30"
+      "value": "TRÙM CUỐI QUỸ ĐẠO // AI CẤP 30"
     },
     {
       "key": "text.9b85f390a3ae",
@@ -4550,7 +4550,7 @@
     },
     {
       "key": "text.acd73e09de18",
-      "value": "CHẾ ĐỘ 04  ·  ĐẤU TRƯỜNG TRỰC TUYẾN 4P"
+      "value": "CHẾ ĐỘ 04  ·  ĐẤU TRƯỜNG TRỰC TUYẾN"
     },
     {
       "key": "text.ad652ab4c7e2",
@@ -4578,7 +4578,7 @@
     },
     {
       "key": "text.af1ed4e6830b",
-      "value": "Không kết nối được máy chủ Cloud. Hãy kiểm tra URL trong Cài đặt."
+      "value": "Không kết nối được máy chủ. Hãy kiểm tra kết nối mạng."
     },
     {
       "key": "text.af477ba997f5",
@@ -4746,7 +4746,7 @@
     },
     {
       "key": "text.baf430845244",
-      "value": "Chuỗi 6 bản đồ leo thang độ khó từ Dễ đến Cực Khó với AI Chiến Thuật Sâu và phần thưởng Credits x1.5."
+      "value": "Chuỗi 6 bản đồ leo thang độ khó từ Dễ đến Cực Khó với AI thông minh và phần thưởng Credits x1.5."
     },
     {
       "key": "text.bb1c7fdd8650",
@@ -4754,7 +4754,7 @@
     },
     {
       "key": "text.bb491471247e",
-      "value": "TÀI KHOẢN CLOUD"
+      "value": "TÀI KHOẢN TRỰC TUYẾN"
     },
     {
       "key": "text.bb9ed81013b1",
@@ -4890,7 +4890,7 @@
     },
     {
       "key": "text.c52ab74eb4d1",
-      "value": "ĐẤU TRƯỜNG ONLINE 4P / PHÒNG CLOUD"
+      "value": "ĐẤU TRƯỜNG TRỰC TUYẾN"
     },
     {
       "key": "text.c6b1cf395960",
@@ -4970,11 +4970,11 @@
     },
     {
       "key": "text.cc626577b515",
-      "value": "Đang tạo phòng Online trên Cloud..."
+      "value": "Đang tạo phòng trực tuyến..."
     },
     {
       "key": "text.cc7a5295a47e",
-      "value": "  ·  WS TRỰC TUYẾN"
+      "value": "  ·  TRỰC TUYẾN"
     },
     {
       "key": "text.cc8affe07bb5",
@@ -5050,7 +5050,7 @@
     },
     {
       "key": "text.d3848d387bc7",
-      "value": "CLOUD API + KHO MÁY SẴN SÀNG"
+      "value": "LƯU TRỰC TUYẾN SẴN SÀNG"
     },
     {
       "key": "text.d407c625cd3a",
@@ -5130,7 +5130,7 @@
     },
     {
       "key": "text.dbd5f0d79426",
-      "value": "CLOUD TRỰC TUYẾN  ·  v{0}"
+      "value": "TRỰC TUYẾN  ·  v{0}"
     },
     {
       "key": "text.dbecdd040c74",
@@ -5218,7 +5218,7 @@
     },
     {
       "key": "text.e497df2cff43",
-      "value": "ĐANG KẾT NỐI CLOUD..."
+      "value": "ĐANG KẾT NỐI..."
     },
     {
       "key": "text.e4b778bf7df4",
@@ -5254,11 +5254,11 @@
     },
     {
       "key": "text.e60080d48787",
-      "value": "Đối thủ: Phòng PvP / Phối hợp 4 người đồng bộ trực tiếp HP, Giáp và kỹ năng qua Cloud."
+      "value": "Đối thủ: Phòng PvP / Phối hợp trực tuyến, HP, Giáp và kỹ năng cập nhật trực tiếp."
     },
     {
       "key": "text.e63d4f8145e3",
-      "value": "TRỰC TUYẾN · CLOUD v{0}"
+      "value": "TRỰC TUYẾN · v{0}"
     },
     {
       "key": "text.e63d8ed87d2c",
@@ -5458,7 +5458,7 @@
     },
     {
       "key": "text.f5a634030401",
-      "value": "LÃNH ĐỊA NHÀ KHO AUDITION  ·  100 BPM"
+      "value": "LÃNH ĐỊA VŨ ĐIỆU NHÀ KHO  ·  100 BPM"
     },
     {
       "key": "text.f5cdecc1ac4d",
@@ -6106,11 +6106,11 @@
     },
     {
       "key": "merged.b52411bd36b2",
-      "value": "ĐẤU TRƯỜNG ONLINE 4P"
+      "value": "ĐẤU TRƯỜNG TRỰC TUYẾN"
     },
     {
       "key": "merged.82beed894e79",
-      "value": "PHÒNG CLOUD 4P  ·  PHỐI HỢP & PVP"
+      "value": "PHÒNG TRỰC TUYẾN  ·  PHỐI HỢP & PVP"
     },
     {
       "key": "merged.28859e2b550e",
@@ -6166,7 +6166,7 @@
     },
     {
       "key": "merged.131624e87d03",
-      "value": "Chuỗi 6 bản đồ tăng độ khó Dễ → Cực Khó với Deep Bot AI, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối khổng lồ có Lãnh Địa Audition khi còn 50% HP!"
+      "value": "Chuỗi 6 bản đồ tăng độ khó Dễ → Cực Khó với AI đối thủ thông minh, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối khổng lồ có Lãnh Địa Vũ Điệu khi còn 50% HP!"
     },
     {
       "key": "merged.c89df1689656",
@@ -6594,7 +6594,7 @@
     },
     {
       "key": "merged.e9cb99f3c5f0",
-      "value": "ĐỘI HÌNH ONLINE 4P  //  MỜI BẠN BÈ"
+      "value": "ĐỘI HÌNH TRỰC TUYẾN  //  MỜI BẠN BÈ"
     },
     {
       "key": "merged.a672a9d6d431",
@@ -6650,11 +6650,11 @@
     },
     {
       "key": "merged.7f59fd5009ae",
-      "value": "Tạo phòng 4 người trên máy chủ Cloud và gửi mã phòng 4 ký tự cho tối đa 3 người bạn."
+      "value": "Tạo phòng 4 người và gửi mã phòng 4 ký tự cho tối đa 3 người bạn."
     },
     {
       "key": "merged.c5dc1472f766",
-      "value": "+  TẠO PHÒNG ONLINE (TỐI ĐA 4P)"
+      "value": "+  TẠO PHÒNG TRỰC TUYẾN (TỐI ĐA 4)"
     },
     {
       "key": "merged.9477cce3e61f",
@@ -6702,7 +6702,7 @@
     },
     {
       "key": "merged.81811800c9bf",
-      "value": "ĐANG KIỂM TRA CLOUD..."
+      "value": "ĐANG KIỂM TRA KẾT NỐI..."
     },
     {
       "key": "merged.ed320e6f03f0",
@@ -7006,11 +7006,11 @@
     },
     {
       "key": "merged.6433bf1edbb7",
-      "value": "CLOUD TRỰC TUYẾN  ·  "
+      "value": "TRỰC TUYẾN  ·  "
     },
     {
       "key": "merged.53ce5dbad56a",
-      "value": "ĐỒNG BỘ CLOUD  ·  "
+      "value": "ĐÃ LƯU TRỰC TUYẾN  ·  "
     },
     {
       "key": "merged.1bbb9c50dc06",
@@ -7282,7 +7282,7 @@
     },
     {
       "key": "merged.47808d44d171",
-      "value": "PHÒNG CLOUD 2P  ·  ĐẤU TAY ĐÔI"
+      "value": "PHÒNG TRỰC TUYẾN 2 NGƯỜI  ·  ĐẤU TAY ĐÔI"
     },
     {
       "key": "merged.d010d0186fe3",
@@ -7306,15 +7306,15 @@
     },
     {
       "key": "merged.1c53d9ef4f73",
-      "value": "Chuỗi 6 bản đồ tăng độ khó Dễ -> Cực Khó với Deep Bot AI, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối có Lãnh Địa Audition khi còn 50% HP!"
+      "value": "Chuỗi 6 bản đồ tăng độ khó Dễ -> Cực Khó với AI đối thủ thông minh, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối có Lãnh Địa Vũ Điệu khi còn 50% HP!"
     },
     {
       "key": "merged.81597a80ac6f",
-      "value": "Tạo phòng Cloud tối đa 4 người chơi để đấu PvP 1v1 hoặc phối hợp Co-op với bạn bè qua mã mời 4 ký tự. Nhấn MỞ PHÒNG ONLINE > để vào sảnh chờ."
+      "value": "Tạo phòng trực tuyến để đấu PvP 1v1 (2 người) hoặc phối hợp Co-op (tối đa 4 người) với bạn bè qua mã mời 4 ký tự. Nhấn MỞ PHÒNG ONLINE > để vào sảnh chờ."
     },
     {
       "key": "merged.bfed6fe130c2",
-      "value": "PHÒNG CLOUD 2P · ĐẤU TAY ĐÔI"
+      "value": "PHÒNG TRỰC TUYẾN 2 NGƯỜI · ĐẤU TAY ĐÔI"
     },
     {
       "key": "merged.2ab967797364",
@@ -7430,7 +7430,7 @@
     },
     {
       "key": "merged.1d0c0685d513",
-      "value": "Chơi thử nhanh (2P Online)"
+      "value": "Chơi thử nhanh (2 người trực tuyến)"
     },
     {
       "key": "merged.3622e7c7feaf",
@@ -7442,7 +7442,7 @@
     },
     {
       "key": "merged.149b16a5295b",
-      "value": "SỰ KIỆN: CHINH PHỤC VÀNH ĐAI QUỸ ĐẠO  ·  LÃNH ĐỊA BOSS AUDITION  ·  4P ONLINE"
+      "value": "SỰ KIỆN: CHINH PHỤC VÀNH ĐAI QUỸ ĐẠO  ·  LÃNH ĐỊA BOSS VŨ ĐIỆU  ·  ONLINE"
     },
     {
       "key": "merged.ed5b101cae03",
@@ -7510,11 +7510,11 @@
     },
     {
       "key": "merged.43d7051dfc34",
-      "value": "CHẾ ĐỘ CỤC BỘ · OFFLINE"
+      "value": "CHƠI OFFLINE"
     },
     {
       "key": "merged.e9ee477b6cc2",
-      "value": "CLOUD TRỰC TUYẾN · {lastPingMs}ms"
+      "value": "Ping: {lastPingMs} ms"
     },
     {
       "key": "merged.a6b2d159c8e3",
@@ -7522,7 +7522,7 @@
     },
     {
       "key": "merged.e964288f6fa6",
-      "value": "DỰ PHÒNG KHO MÁY (OFFLINE)"
+      "value": "Mất kết nối · chơi offline"
     },
     {
       "key": "merged.5a6109fae838",
@@ -7702,7 +7702,7 @@
     },
     {
       "key": "merged.33936b5c2fc1",
-      "value": "Mọi thay đổi (Âm thanh, Ngôn ngữ, Đồ họa, Tiến độ) tự động lưu theo tài khoản & đồng bộ Cloud."
+      "value": "Mọi thay đổi (Âm thanh, Ngôn ngữ, Đồ họa, Tiến độ) tự động lưu theo tài khoản trực tuyến."
     },
     {
       "key": "merged.620d5ed46f32",
@@ -7802,7 +7802,7 @@
     },
     {
       "key": "merged.960b4c4f0b42",
-      "value": "6 Bản đồ Dễ→Khó + Trùm Cuối Map 6 (Lãnh Địa Audition)"
+      "value": "6 Bản đồ Dễ→Khó + Trùm Cuối Map 6 (Lãnh Địa Vũ Điệu)"
     },
     {
       "key": "merged.e2fc86262d26",
@@ -7870,11 +7870,11 @@
     },
     {
       "key": "merged.8d0343798bfb",
-      "value": "1× TRÙM CUỐI FULL ARMOR UNICORN · Deep AI Cấp {globalLv}."
+      "value": "1× TRÙM CUỐI FULL ARMOR UNICORN · AI Cấp {globalLv}."
     },
     {
       "key": "merged.bdb2871d8d0f",
-      "value": "Chỉ huy Boss + {enemies - 1} hộ tống · Deep AI Cấp {globalLv}."
+      "value": "Chỉ huy Boss + {enemies - 1} hộ tống · AI Cấp {globalLv}."
     },
     {
       "key": "merged.9df5901dafcd",
@@ -7906,7 +7906,7 @@
     },
     {
       "key": "merged.090c8826f536",
-      "value": "1× TRÙM CUỐI KHỔNG LỒ (FULL ARMOR UNICORN // OVERLORD · Deep AI Cấp 30). Khi còn 50% HP ở lượt Boss, Boss kéo bạn vào Lãnh Địa Nhà Kho đấu nhịp Audition 30 giây (>3 lỗi: -50% HP bạn; Thắng: -50% HP Boss)!"
+      "value": "1× TRÙM CUỐI KHỔNG LỒ (FULL ARMOR UNICORN // OVERLORD · AI Cấp 30). Khi còn 50% HP ở lượt Boss, Boss kéo bạn vào Lãnh Địa Vũ Điệu 30 giây (>3 lỗi: -50% HP bạn; Thắng: -50% HP Boss)!"
     },
     {
       "key": "merged.f74ac34a8a6b",
@@ -8074,7 +8074,7 @@
     },
     {
       "key": "merged.31084f82b90f",
-      "value": "THỬ AUDITION [F9]"
+      "value": "THỬ VŨ ĐIỆU [F9]"
     },
     {
       "key": "merged.f0e05e68ffcf",
@@ -8098,7 +8098,7 @@
     },
     {
       "key": "merged.bf58f22748a3",
-      "value": "Đang chờ lượt người chơi để suy luận ONNX..."
+      "value": "Đang chờ lượt người chơi..."
     },
     {
       "key": "merged.fc1708991b83",
@@ -8302,7 +8302,7 @@
     },
     {
       "key": "polish.48e0e3556caa",
-      "value": "Đang chờ lượt RX-78-2 suy luận ONNX..."
+      "value": "Đang chờ RX-78-2 ra đòn..."
     },
     {
       "key": "polish.489e03c4ae9d",
@@ -8346,7 +8346,7 @@
     },
     {
       "key": "online.030e41074861",
-      "value": "Tạo phòng Co-op trên Cloud (tối đa 4 người) và chia sẻ mã mời 4 ký tự cho tối đa 3 người bạn."
+      "value": "Tạo phòng Co-op trực tuyến (tối đa 4 người) và chia sẻ mã mời 4 ký tự cho tối đa 3 người bạn."
     },
     {
       "key": "online.e9bee8824b2f",
@@ -8378,11 +8378,11 @@
     },
     {
       "key": "online.346d52ca1c71",
-      "value": "CLOUD TRỰC TUYẾN"
+      "value": "TRỰC TUYẾN"
     },
     {
       "key": "online.af2c6757070c",
-      "value": "CLOUD NGOẠI TUYẾN  ·  KIỂM TRA URL TRONG CÀI ĐẶT"
+      "value": "MẤT KẾT NỐI  ·  KIỂM TRA KẾT NỐI TRONG CÀI ĐẶT"
     },
     {
       "key": "online.708068aded6f",
@@ -8410,11 +8410,11 @@
     },
     {
       "key": "online.f12851140ef4",
-      "value": "Tạo phòng PvP 1v1 trên Cloud (tối đa 2 người) và chia sẻ mã mời 4 ký tự cho đối thủ."
+      "value": "Tạo phòng PvP 1v1 trực tuyến (tối đa 2 người) và chia sẻ mã mời 4 ký tự cho đối thủ."
     },
     {
       "key": "online.188a7f996499",
-      "value": "Tạo phòng săn Boss Co-op trên Cloud (tối đa 4 người) và chia sẻ mã mời 4 ký tự cho tối đa 3 người bạn."
+      "value": "Tạo phòng săn Boss Co-op trực tuyến (tối đa 4 người) và chia sẻ mã mời 4 ký tự cho tối đa 3 người bạn."
     },
     {
       "key": "online.6be331ff4f18",
@@ -8426,11 +8426,11 @@
     },
     {
       "key": "online.2a7ee321d7e2",
-      "value": "• Đối thủ mở Chiến đấu → Đấu trường PvP và nhập mã mời này.\n• Tối đa 2 người (1v1), đồng bộ trực tiếp qua Cloud WebSocket.\n• Khi chủ phòng nhấn BẮT ĐẦU 1V1, cả hai cùng vào trận!"
+      "value": "• Đối thủ mở Chiến đấu → Đấu trường PvP và nhập mã mời này.\n• Tối đa 2 người (1v1), chơi trực tiếp trực tuyến.\n• Khi chủ phòng nhấn BẮT ĐẦU 1V1, cả hai cùng vào trận!"
     },
     {
       "key": "online.09cd04da3656",
-      "value": "• Bạn bè mở Thử thách → Mời Co-op và nhập mã mời này.\n• Tối đa 4 người mỗi phòng, đồng bộ trực tiếp qua Cloud WebSocket.\n• Khi chủ phòng nhấn BẮT ĐẦU CO-OP, cả đội cùng xuất kích!"
+      "value": "• Bạn bè mở Thử thách → Mời Co-op và nhập mã mời này.\n• Tối đa 4 người mỗi phòng, chơi trực tiếp trực tuyến.\n• Khi chủ phòng nhấn BẮT ĐẦU CO-OP, cả đội cùng xuất kích!"
     },
     {
       "key": "online.22e0fb38a3f8",
@@ -8558,7 +8558,7 @@
     },
     {
       "key": "online.dabbaac7d311",
-      "value": "Máy chủ Cloud ngoại tuyến — kiểm tra URL trong Cài đặt"
+      "value": "Không kết nối được — kiểm tra kết nối mạng"
     },
     {
       "key": "online.19ab528f9ce8",
@@ -8638,7 +8638,7 @@
     },
     {
       "key": "final.23b6c0a724ce",
-      "value": "ĐỒNG BỘ CLOUD TRỰC TIẾP ĐANG HOẠT ĐỘNG"
+      "value": "ĐANG CHƠI TRỰC TUYẾN"
     },
     {
       "key": "final.e193781132d5",
@@ -8682,11 +8682,11 @@
     },
     {
       "key": "final.7f89e3cd9aaa",
-      "value": "LỖI ĐỒNG BỘ TRẬN QUA CLOUD"
+      "value": "LỖI KẾT NỐI TRẬN TRỰC TUYẾN"
     },
     {
       "key": "final.b7223f300287",
-      "value": "KIỂM TRA MÁY CHỦ RENDER"
+      "value": "KIỂM TRA KẾT NỐI MẠNG"
     },
     {
       "key": "final.62970b50ec41",
@@ -8703,6 +8703,338 @@
     {
       "key": "final.da4f3b265245",
       "value": "GIỮ KHOẢNG CÁCH   /   CƠ GIÁP HẠNG NẶNG"
+    },
+    {
+      "key": "hud.burst_delta",
+      "value": "BURST {0} → {1}"
+    },
+    {
+      "key": "hud.tap_again",
+      "value": "{0}  ·  CHẠM LẦN NỮA / SPACE"
+    },
+    {
+      "key": "hud.aoe_total",
+      "value": "ƯỚC TÍNH {0} HP TỔNG  ·  DIỆN RỘNG"
+    },
+    {
+      "key": "hud.splash",
+      "value": " + {0} LAN"
+    },
+    {
+      "key": "hud.ai_badge_close",
+      "value": "AI GỢI Ý · {0}%"
+    },
+    {
+      "key": "hud.ai_badge_strong",
+      "value": "AI MẠNH · {0}%"
+    },
+    {
+      "key": "hud.advisor_header",
+      "value": "[{0}] KHUYÊN DÙNG: {1} [{2}] ({3}%)"
+    },
+    {
+      "key": "hud.advisor_win",
+      "value": "THẮNG: {0}%"
+    },
+    {
+      "key": "hud.advisor_alt",
+      "value": "  |  Cân nhắc: {0} [{1}] ({2}%)"
+    },
+    {
+      "key": "hud.advisor_target",
+      "value": "  |  Mục tiêu: {0}"
+    },
+    {
+      "key": "hud.advisor_hide",
+      "value": "[H] ẨN AI"
+    },
+    {
+      "key": "hud.advisor_show",
+      "value": "[H] BẬT AI GỢI Ý"
+    },
+    {
+      "key": "hud.advisor_tag_ai",
+      "value": "AI CHIẾN THUẬT"
+    },
+    {
+      "key": "hud.music_on",
+      "value": "[M] NHẠC: BẬT"
+    },
+    {
+      "key": "hud.music_off",
+      "value": "[M] NHẠC: TẮT"
+    },
+    {
+      "key": "hud.pause",
+      "value": "TẠM DỪNG"
+    },
+    {
+      "key": "loadscreen.tag.campaign",
+      "value": "CHIẾN DỊCH"
+    },
+    {
+      "key": "loadscreen.tag.challenge",
+      "value": "THỬ THÁCH"
+    },
+    {
+      "key": "loadscreen.tag.training",
+      "value": "TẬP LUYỆN"
+    },
+    {
+      "key": "loadscreen.tag.online",
+      "value": "ĐẤU TRỰC TUYẾN"
+    },
+    {
+      "key": "loadscreen.tag.tutorial",
+      "value": "ĐẤU THỬ TÂN THỦ"
+    },
+    {
+      "key": "loadscreen.tag.return",
+      "value": "TRỞ VỀ CĂN CỨ"
+    },
+    {
+      "key": "loadscreen.lobby",
+      "value": "CĂN CỨ CHÍNH"
+    },
+    {
+      "key": "loadscreen.lobbySub",
+      "value": "Đưa Gundam về dock và đồng bộ chiến tích"
+    },
+    {
+      "key": "loadscreen.status1",
+      "value": "ĐỒNG BỘ DỮ LIỆU CHIẾN TRƯỜNG"
+    },
+    {
+      "key": "loadscreen.status2",
+      "value": "NẠP VŨ KHÍ & MÔ-ĐUN"
+    },
+    {
+      "key": "loadscreen.status3",
+      "value": "KHỞI ĐỘNG LÕI GN"
+    },
+    {
+      "key": "loadscreen.status4",
+      "value": "LIÊN KẾT HỆ ĐIỀU KHIỂN PHI CÔNG"
+    },
+    {
+      "key": "loadscreen.ready",
+      "value": "SẴN SÀNG XUẤT KÍCH"
+    },
+    {
+      "key": "loadscreen.tip",
+      "value": "MẸO CHIẾN THUẬT"
+    },
+    {
+      "key": "victory.title",
+      "value": "CHIẾN THẮNG"
+    },
+    {
+      "key": "victory.subtitle",
+      "value": "NHIỆM VỤ HOÀN THÀNH"
+    },
+    {
+      "key": "victory.subtitleChallenge",
+      "value": "ĐÃ CHINH PHỤC THỬ THÁCH"
+    },
+    {
+      "key": "victory.rating1",
+      "value": "THẮNG SÁT NÚT"
+    },
+    {
+      "key": "victory.rating2",
+      "value": "CHIẾN THẮNG VỮNG VÀNG"
+    },
+    {
+      "key": "victory.rating3",
+      "value": "ÁT CHỦ BÀI HOÀN HẢO"
+    },
+    {
+      "key": "victory.targets",
+      "value": "Mục tiêu đã hạ"
+    },
+    {
+      "key": "victory.hpLeft",
+      "value": "HP Gundam còn lại"
+    },
+    {
+      "key": "victory.rewards",
+      "value": "THƯỞNG TRẬN ĐẤU"
+    },
+    {
+      "key": "victory.noReward",
+      "value": "TẬP LUYỆN TỰ DO · KHÔNG THƯỞNG"
+    },
+    {
+      "key": "victory.tutorialReward",
+      "value": "HOÀN THÀNH ĐẤU THỬ: +2,000 CREDITS + 1 MÔ-ĐUN ASSAULT"
+    },
+    {
+      "key": "victory.next",
+      "value": "MÀN TIẾP THEO"
+    },
+    {
+      "key": "victory.nextChallenge",
+      "value": "THỬ THÁCH TIẾP"
+    },
+    {
+      "key": "victory.retry",
+      "value": "CHƠI LẠI MÀN"
+    },
+    {
+      "key": "victory.lobby",
+      "value": "VỀ SẢNH CHÍNH"
+    },
+    {
+      "key": "challenge.back",
+      "value": "ESC // QUAY LẠI"
+    },
+    {
+      "key": "challenge.header",
+      "value": "THỬ THÁCH // CHUỖI TRÙM"
+    },
+    {
+      "key": "challenge.title",
+      "value": "CHẾ ĐỘ THỬ THÁCH"
+    },
+    {
+      "key": "challenge.subtitle",
+      "value": "Leo 6 tầng boss, từ Dễ đến Trùm Cuối"
+    },
+    {
+      "key": "challenge.progress",
+      "value": "ĐÃ CHINH PHỤC {0}/{1}"
+    },
+    {
+      "key": "challenge.tier",
+      "value": "TẦNG {0}/{1}  ·  {2}"
+    },
+    {
+      "key": "challenge.tierRow",
+      "value": "{0}  ·  {1}"
+    },
+    {
+      "key": "challenge.diff1",
+      "value": "DỄ"
+    },
+    {
+      "key": "challenge.diff2",
+      "value": "THƯỜNG"
+    },
+    {
+      "key": "challenge.diff3",
+      "value": "KHÓ"
+    },
+    {
+      "key": "challenge.diff4",
+      "value": "RẤT KHÓ"
+    },
+    {
+      "key": "challenge.diff5",
+      "value": "CỰC KHÓ"
+    },
+    {
+      "key": "challenge.diff6",
+      "value": "TRÙM CUỐI"
+    },
+    {
+      "key": "challenge.intel",
+      "value": "THÔNG TIN TRÙM"
+    },
+    {
+      "key": "challenge.stat.level",
+      "value": "AI CẤP"
+    },
+    {
+      "key": "challenge.stat.hp",
+      "value": "MÁU (HP)"
+    },
+    {
+      "key": "challenge.stat.armor",
+      "value": "GIÁP"
+    },
+    {
+      "key": "challenge.stat.attack",
+      "value": "TẤN CÔNG"
+    },
+    {
+      "key": "challenge.gundam",
+      "value": "GUNDAM: {0}   ·   HP {1}  /  ATK {2}"
+    },
+    {
+      "key": "challenge.noGundam",
+      "value": "CHƯA CHỌN GUNDAM"
+    },
+    {
+      "key": "challenge.reward",
+      "value": "THƯỞNG CHIẾN THẮNG   +{0} CREDITS  /  +{1} F-CORE"
+    },
+    {
+      "key": "challenge.noReward",
+      "value": "TẬP TỰ DO / KHÔNG THƯỞNG"
+    },
+    {
+      "key": "challenge.invite",
+      "value": "+ MỜI BẠN BÈ"
+    },
+    {
+      "key": "challenge.deploy",
+      "value": "KHIÊU CHIẾN"
+    },
+    {
+      "key": "challenge.cleared",
+      "value": "ĐÃ QUA"
+    },
+    {
+      "key": "challenge.ready",
+      "value": "SẴN SÀNG"
+    },
+    {
+      "key": "challenge.finalBoss",
+      "value": "TRÙM CUỐI"
+    },
+    {
+      "key": "challenge.locked",
+      "value": "ĐÃ KHÓA"
+    },
+    {
+      "key": "challenge.lockedHint",
+      "value": "Hãy hạ {0} ({1}) trước để mở khóa cấp này."
+    },
+    {
+      "key": "challenge.roomGuest",
+      "value": "Bạn đang ở phòng {0} ({1}). Chỉ chủ phòng mới được xuất kích."
+    },
+    {
+      "key": "challenge.roomStage",
+      "value": "Phòng {0} đã khóa bản đồ {1}. Hãy chọn {1} hoặc rời phòng để đổi bản đồ."
+    },
+    {
+      "key": "err.ROOM_STAGE_MISMATCH",
+      "value": "PHÒNG NÀY ĐANG Ở BẢN ĐỒ KHÁC — HÃY CHỌN ĐÚNG BẢN ĐỒ CỦA CHỦ PHÒNG"
+    },
+    {
+      "key": "err.AUTH_SESSION_REPLACED",
+      "value": "Tài khoản vừa đăng nhập trên thiết bị khác. Vui lòng đăng nhập lại."
+    },
+    {
+      "key": "err.CHALLENGE_LOCKED",
+      "value": "Cấp Thử thách này vẫn đang bị khóa."
+    },
+    {
+      "key": "ux.login.noConnection",
+      "value": "MẤT KẾT NỐI"
+    },
+    {
+      "key": "ux.login.playingOffline",
+      "value": "CHƠI OFFLINE"
+    },
+    {
+      "key": "ux.login.connectionLost",
+      "value": "Mất kết nối · chơi offline"
+    },
+    {
+      "key": "ux.login.eventBanner",
+      "value": "SỰ KIỆN: CHINH PHỤC VÀNH ĐAI QUỸ ĐẠO  ·  LÃNH ĐỊA BOSS VŨ ĐIỆU  ·  ONLINE"
     }
   ]
 }

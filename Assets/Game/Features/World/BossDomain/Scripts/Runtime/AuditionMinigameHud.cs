@@ -126,7 +126,7 @@ namespace GundamGame.BossDomain
             var topBar = SpriteBox("TopAuditionBar", go.transform, 400f, 18f, 1120f, 92f, sprites.Capsule, new Color(0.02f, 0.05f, 0.11f, 0.84f), true);
             Box("TopBarGlowLine", topBar, 46f, 2f, 1028f, 3f, new Color(0.24f, 0.92f, 1f, 0.90f));
 
-            Text("DomainTag", "LÃNH ĐỊA NHÀ KHO AUDITION  ·  100 BPM", topBar, font, 34f, 10f, 380f, 22f, 15f, new Color(0.38f, 0.92f, 1f), TextAlignmentOptions.MidlineLeft);
+            Text("DomainTag", "LÃNH ĐỊA VŨ ĐIỆU NHÀ KHO  ·  100 BPM", topBar, font, 34f, 10f, 380f, 22f, 15f, new Color(0.38f, 0.92f, 1f), TextAlignmentOptions.MidlineLeft);
             mistakeText = Text("MistakeLabel", "LÁ CHẮN: 3 / 3", topBar, font, 34f, 38f, 180f, 36f, 22f, Color.white, TextAlignmentOptions.MidlineLeft);
 
             for (int i = 0; i < 3; i++)
@@ -781,11 +781,14 @@ namespace GundamGame.BossDomain
             judgementIsNegative = isNegative;
         }
 
+        /// <summary>Optional outcome titles (campaign finisher uses different rewards than the Map 6 domain).</summary>
+        public string WinTitle, LoseTitle;
+
         public void ShowOutcome(bool playerWon, string detail)
         {
             if (!outcomePanel) return;
             outcomePanel.gameObject.SetActive(true);
-            outcomeTitle.text = playerWon ? "THẮNG AUDITION!  //  BOSS -50% HP" : "THẤT BẠI AUDITION!  //  NGƯỜI CHƠI -50% HP";
+            outcomeTitle.text = playerWon ? (WinTitle ?? "THẮNG VŨ ĐIỆU!  //  BOSS -50% HP") : (LoseTitle ?? "THẤT BẠI VŨ ĐIỆU!  //  NGƯỜI CHƠI -50% HP");
             outcomeTitle.color = playerWon ? EmeraldShield : CrimsonDanger;
             outcomeSub.text = detail;
             TriggerFlash(playerWon ? new Color(0.24f, 1f, 0.80f, 0.38f) : new Color(1f, 0.14f, 0.20f, 0.42f), 0.35f);

@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e639badbbef901c46a61a2d36f058e5b, type: 3}
+  m_Name: StoryCampaignRoster
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Story.StoryCampaignRoster
+  maps:
+  - mapIndex: 0
+    escort: {fileID: 0}
+    escortName: 
+    escortStats:
+      hp: 300
+      armor: 80
+      attack: 85
+      defense: 65
+      speed: 135
+      breakDamage: 45
+    escortScale: 0.88
+    boss: {fileID: 11400000, guid: 4ef13202281b3b143a6d50417c121229, type: 2}
+    bossName: UNICORN GUNDAM
+    bossStats:
+      hp: 700
+      armor: 170
+      attack: 92
+      defense: 74
+      speed: 136
+      breakDamage: 70
+    bossScale: 1.08
+  - mapIndex: 1
+    escort: {fileID: 11400000, guid: 291ad4c0fe4461647848d81597f9d640, type: 2}
+    escortName: JUSTICE GUNDAM
+    escortStats:
+      hp: 250
+      armor: 80
+      attack: 84
+      defense: 68
+      speed: 138
+      breakDamage: 45
+    escortScale: 0.86
+    boss: {fileID: 11400000, guid: 0b579767801fcd941b62063ca8c8eeba, type: 2}
+    bossName: BLUE FLAME
+    bossStats:
+      hp: 1050
+      armor: 220
+      attack: 104
+      defense: 84
+      speed: 146
+      breakDamage: 90
+    bossScale: 1.08
+  - mapIndex: 2
+    escort: {fileID: 11400000, guid: 297d050e10adbcb46a8467a86ca404ec, type: 2}
+    escortName: KAMIKI BURNING
+    escortStats:
+      hp: 285
+      armor: 90
+      attack: 90
+      defense: 72
+      speed: 142
+      breakDamage: 52
+    escortScale: 0.9
+    boss: {fileID: 11400000, guid: 297d050e10adbcb46a8467a86ca404ec, type: 2}
+    bossName: KAMIKI BURNING
+    bossStats:
+      hp: 1400
+      armor: 280
+      attack: 118
+      defense: 95
+      speed: 150
+      breakDamage: 110
+    bossScale: 1.15

@@ -419,6 +419,7 @@ namespace GundamLobby
                 if(account!=CurrentSessionId)yield break;
                 if (req.result != UnityWebRequest.Result.Success)
                 {
+                    if (CheckSessionReplaced(req)) yield break;
                     initialSyncDone = true;
                     SetStatus(false, GundamGame.Loc.Get("text.6fd217e0f4b4"));
                     yield break;
@@ -490,6 +491,7 @@ namespace GundamLobby
                 }
                 else
                 {
+                    if(CheckSessionReplaced(req)){uploading=false;yield break;}
                     if(req.responseCode==409){syncConflict=true;SetStatus(false,GundamGame.Loc.Get("cloud.conflict"));}
                     else {uploadQueued=true;uploadAt=Time.unscaledTime+15;}
                     SetStatus(false, GundamGame.Loc.Get("text.d705fe8b5053"));
@@ -542,7 +544,11 @@ namespace GundamLobby
                         {
                             var res = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), token);
                             if (res.MessageType == WebSocketMessageType.Close)
+                            {
+                                if ((int?)ws.CloseStatus == 4001)
+                                    incomingWs.Enqueue("{\"event\":\"session_replaced\"}");
                                 break;
+                            }
                             sb.Append(Encoding.UTF8.GetString(buffer, 0, res.Count));
                             if (res.EndOfMessage)
                             {
@@ -562,11 +568,27 @@ namespace GundamLobby
             }
         }
 
+        // Server enforces one device per account: a newer login invalidates this
+        // token (HTTP 401 AUTH_SESSION_REPLACED / WebSocket close 4001).
+        public static bool CheckSessionReplaced(UnityWebRequest req)
+        {
+            if(req==null||req.responseCode!=401)return false;
+            string body=req.downloadHandler!=null?req.downloadHandler.text:"";
+            if(string.IsNullOrEmpty(body)||!body.Contains("AUTH_SESSION_REPLACED"))return false;
+            AuthSession.HandleSessionReplaced();
+            return true;
+        }
+
         void HandleWebSocketMessage(string raw)
         {
             string owner=JsonExtractString(raw,"playerId");
             if(!string.IsNullOrEmpty(owner)&&owner!=CurrentSessionId)return;
             string evt = JsonExtractString(raw, "event");
+            if (evt == "session_replaced")
+            {
+                AuthSession.HandleSessionReplaced();
+                return;
+            }
             if((evt=="player_updated"||evt=="cloud_gift")&&PlayerPrefs.GetInt(PendingKey,0)>0)
             {syncConflict=true;SetStatus(false,GundamGame.Loc.Get("cloud.conflict"));return;}
             if (evt == "__ws_open")

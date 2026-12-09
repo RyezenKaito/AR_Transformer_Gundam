@@ -41,6 +41,8 @@ namespace GundamGame.BossDomain
         bool clipsOwned;
 
         public AudioSource SfxSource => sfxSource;
+        /// <summary>Optional outcome titles forwarded to the HUD (null = Map 6 domain defaults).</summary>
+        public string WinTitle, LoseTitle;
         public AudioClip BassDropClip => bassDropClip;
 
         public void Initialize(BossDomainConfig cfg, TMP_FontAsset font = null)
@@ -448,6 +450,7 @@ namespace GundamGame.BossDomain
 
             bool playerWon = forcedResult ?? (!failedEarly && mistakes <= maxMistakes);
             hud.UpdateStats(Mathf.Max(0f, duration - elapsedTotal), mistakes, maxMistakes, combo, phrasesCleared);
+            hud.WinTitle = WinTitle; hud.LoseTitle = LoseTitle;
             hud.ShowOutcome(
                 playerWon,
                 playerWon

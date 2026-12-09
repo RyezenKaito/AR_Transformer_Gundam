@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using GundamLobby;
 using GundamGame.CombatDemo;
 using GundamGame.Challenge;
-using GundamGame.Combat.Rhythm;
 using UnityEngine;
 namespace GundamGame.Administration
 {
@@ -76,13 +75,9 @@ namespace GundamGame.Administration
         {
             Touch();var domain=FindAnyObjectByType<GundamGame.BossDomain.BossDomainController>();
             if(domain){if(!CanChoose||Package.Cinematic)throw new InvalidOperationException(Loc.Get("admin.waitTurn"));domain.StartAdminTest();return;}
-            var clash=FindAnyObjectByType<ExecutionClashController>();if(!clash||clash.Running)throw new InvalidOperationException(Loc.Get("admin.noBoss"));
-            if(Package.Cinematic||!CanChoose)throw new InvalidOperationException(Loc.Get("admin.waitTurn"));
-            EnemiesImmortal=false;EnemyHP(.45f);EnemyArmor(false);Package.FillBurst();clash.Boss.PlayerUltimateActive=true;
-            // Use the normal receive -> ClashRequested pipeline, including its state flags.
-            clash.Boss.Receive(1,0,1,0,false);
+            throw new InvalidOperationException(Loc.Get("admin.noBoss"));
         }
-        public void FinishExecution(bool won){Touch();var domain=FindAnyObjectByType<GundamGame.BossDomain.BossDomainController>();if(domain&&domain.IsDomainRunning){domain.ForceAdminResult(won);return;}var clash=FindAnyObjectByType<ExecutionClashController>();if(clash&&clash.Running)clash.Finish(won);}
+        public void FinishExecution(bool won){Touch();var domain=FindAnyObjectByType<GundamGame.BossDomain.BossDomainController>();if(domain&&domain.IsDomainRunning){domain.ForceAdminResult(won);return;}}
         public void SetSpeed(float value){Touch();if(!speedChanged)originalSpeed=GameSettingsManager.Current.battleSpeed;speedChanged=true;GameSettingsManager.Current.battleSpeed=value;GameSettingsManager.Apply(false);}
         public void ResetFlags()
         {
@@ -95,7 +90,7 @@ namespace GundamGame.Administration
         }
         public void ResetBattle()
         {
-            Touch();var clash=FindAnyObjectByType<ExecutionClashController>();if(clash&&clash.Running)throw new InvalidOperationException(Loc.Get("admin.waitTurn"));
+            Touch();var domain=FindAnyObjectByType<GundamGame.BossDomain.BossDomainController>();if(domain&&domain.IsDomainRunning)throw new InvalidOperationException(Loc.Get("admin.waitTurn"));
             // Reloading the canonical scene resets sockets, coroutines, VFX and cameras together.
             SceneLoadingOverlay.Load(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path);
         }

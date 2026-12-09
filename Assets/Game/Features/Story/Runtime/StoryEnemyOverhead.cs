@@ -15,6 +15,8 @@ namespace GundamGame.Story
         readonly TMP_Text armorLabel, aiTargetLabel;
         readonly HitNumber[] numbers=new HitNumber[6];
         int nextNumber;
+        /// <summary>True when the centered boss bar shows this unit; hides the small overhead bars.</summary>
+        public bool HideVitals;
 
         public StoryEnemyOverhead(Transform parent,DemoFighter fighter,Camera camera,TMP_FontAsset font)
         {
@@ -73,7 +75,7 @@ namespace GundamGame.Story
             if(!inFront)return;
             float scale=camera.pixelHeight/1080f;
             Place(head,camera,above,scale);
-            bars.gameObject.SetActive(fighter.IsAlive);
+            bars.gameObject.SetActive(fighter.IsAlive && !HideVitals);
             bars.TintEdge(selected?Red:(aiRecommended?Amber:Line));
             if(aiTargetBadge)
             {

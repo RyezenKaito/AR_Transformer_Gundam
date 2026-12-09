@@ -28,6 +28,22 @@ namespace GundamLobby
             return Array.FindIndex(GundamGame.Story.StoryCampaignCatalog.Stages,p=>string.Equals(p.stageId,clean,StringComparison.OrdinalIgnoreCase));
         }
         public static bool LastLaunchedRoomIsActive()=>!string.IsNullOrEmpty(SortieSession.OnlineRoomCode);
+        // "CH-01", "ch-1" and "CH-1" name the same Challenge tier.
+        public static string NormalizeStageId(string id)
+        {
+            string clean=(id??"").Trim().ToUpperInvariant();
+            if(clean.StartsWith("CH-",StringComparison.Ordinal)&&int.TryParse(clean.Substring(3),out int n))clean="CH-"+n;
+            return clean;
+        }
+        public static bool SameStage(string a,string b)=>NormalizeStageId(a)==NormalizeStageId(b);
+        static bool IsStageBound(string mode)=>!IsPvpMode(mode);
+        // 1v1 PvP is strictly two players, whatever an older server reports as maxPlayers.
+        public const int PvpMaxPlayers = 2;
+        static bool IsPvpMode(string mode)=>!string.IsNullOrEmpty(mode)&&mode.IndexOf("PVP",StringComparison.OrdinalIgnoreCase)>=0;
+        static int RoomCap(RoomDto room)=>room==null?4:IsPvpMode(room.mode)?PvpMaxPlayers:(room.maxPlayers>0?Mathf.Min(room.maxPlayers,4):4);
+        // The room's map is authoritative: every member fights this stage.
+        public static string ActiveRoomStageId => instance && instance.currentRoom != null && !string.IsNullOrEmpty(instance.activeRoomCode) && IsStageBound(instance.currentRoom.mode) ? instance.currentRoom.stageId : "";
+        public static bool ActiveRoomIsHost => instance && instance.currentRoom != null && instance.currentRoom.hostPlayerId == CloudSyncClient.PlayerId;
         public static int ActivePlayerCount => instance && instance.currentRoom != null && instance.currentRoom.members != null
             ? Mathf.Max(1, instance.currentRoom.members.Length)
             : 1;
@@ -133,7 +149,14 @@ namespace GundamLobby
         {
             if (!dashboard) dashboard = FindFirstObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
             string nextMode = string.IsNullOrEmpty(modeName) ? "CHALLENGE" : modeName.ToUpperInvariant();
-            if (currentRoom != null && !string.Equals(currentRoom.mode, nextMode, StringComparison.OrdinalIgnoreCase))
+            string nextStage = string.IsNullOrEmpty(stageId) ? "CH-01" : stageId;
+            bool modeChanged = currentRoom != null && !string.Equals(currentRoom.mode, nextMode, StringComparison.OrdinalIgnoreCase);
+            // A co-op room is locked to the map it was opened on. Selecting another
+            // map and opening the squad panel again leaves the old room instead of
+            // keeping members whose clients would load different bosses.
+            bool stageChanged = !modeChanged && currentRoom != null && IsStageBound(nextMode) && !SameStage(currentRoom.stageId, nextStage);
+            string leftNotice = stageChanged ? $"ĐÃ RỜI PHÒNG {activeRoomCode} ({NormalizeStageId(currentRoom.stageId)}) VÌ BẠN ĐÃ ĐỔI SANG {NormalizeStageId(nextStage)}" : null;
+            if (modeChanged || stageChanged)
             {
                 string staleCode = activeRoomCode;
                 currentRoom = null;
@@ -143,13 +166,14 @@ namespace GundamLobby
             }
             guestLaunchTriggered = false;
             currentMode = nextMode;
-            currentStageId = string.IsNullOrEmpty(stageId) ? "CH-01" : stageId;
+            currentStageId = nextStage;
             currentMaxPlayers = currentMode == "PVP ARENA" ? 2 : Mathf.Clamp(maxPlayers, 2, 4);
             launchCallback = onLaunchMatch;
 
             BuildUi();
             root.SetActive(true);
             RefreshUi();
+            if (leftNotice != null) ShowNotice(leftNotice, Amber);
             nextRoomPollAt = Time.unscaledTime + 1.0f;
             nextPublicPollAt = Time.unscaledTime + 3.5f;
             if (!string.IsNullOrEmpty(activeRoomCode))
@@ -211,7 +235,7 @@ namespace GundamLobby
             headerSub = MakeText("Sub", "", frame.transform, 44, 76, 860, 26, 17, Cyan);
             headerSub.enableAutoSizing = false;
 
-            cloudBadge = MakeText("Cloud Badge", "CLOUD CHECKING...", frame.transform, 1020, 34, 506, 30, 18, BrightCyan);
+            cloudBadge = MakeText("Cloud Badge", "CHECKING CONNECTION...", frame.transform, 1020, 34, 506, 30, 18, BrightCyan);
             cloudBadge.alignment = TextAlignmentOptions.MidlineRight;
             cloudBadge.enableAutoSizing = false;
 
@@ -261,7 +285,7 @@ namespace GundamLobby
             noRoomGroup = ProgressionUi.Rect("No Room Group", rightPanel, 0, 0, 594, 620).gameObject;
             var hostTitle = MakeText("Host Title", "HOST A NEW ONLINE ROOM", noRoomGroup.transform, 0, 0, 594, 28, 20, BrightCyan);
             hostTitle.enableAutoSizing = false;
-            hostDescLabel = MakeText("Host Desc", "Create a Co-op room on Cloud Server (MAX 4) and share the 4-character Invite Code with up to 3 friends.", noRoomGroup.transform, 0, 32, 594, 50, 17, Muted);
+            hostDescLabel = MakeText("Host Desc", "Create a Co-op room (MAX 4) and share the 4-character Invite Code with up to 3 friends.", noRoomGroup.transform, 0, 32, 594, 50, 17, Muted);
             hostDescLabel.textWrappingMode = TextWrappingModes.Normal;
             hostDescLabel.enableAutoSizing = false;
 
@@ -320,7 +344,7 @@ namespace GundamLobby
 
             roomTipLabel = MakeText("Room Tip",
                 "• Friends open Challenge → Invite Co-op and enter this code.\n" +
-                "• Maximum 4 players per room synced live via Cloud WebSocket.\n" +
+                "• Maximum 4 players per room, playing live online.\n" +
                 "• When Host clicks START MATCH, all squad members launch together!",
                 inRoomGroup.transform, 4, 256, 586, 150, 18, Muted);
             roomTipLabel.textWrappingMode = TextWrappingModes.Normal;
@@ -393,8 +417,8 @@ namespace GundamLobby
             if (!cloudBadge) return;
             bool live = CloudSyncClient.IsOnline;
             cloudBadge.text = live
-                ? $"CLOUD LIVE  ·  ID: {CloudSyncClient.PlayerId}"
-                : "CLOUD OFFLINE  ·  CHECK SETTINGS URL";
+                ? $"ONLINE  ·  ID: {CloudSyncClient.PlayerId}"
+                : "OFFLINE  ·  CHECK CONNECTION IN SETTINGS";
             cloudBadge.color = live ? Green : Amber;
         }
 
@@ -408,7 +432,7 @@ namespace GundamLobby
 
             bool isPvp = currentMode == "PVP ARENA";
             int count = inRoom && currentRoom.members != null ? currentRoom.members.Length : 1;
-            int max = inRoom && currentRoom.maxPlayers > 0 ? currentRoom.maxPlayers : currentMaxPlayers;
+            int max = isPvp ? PvpMaxPlayers : (inRoom ? RoomCap(currentRoom) : currentMaxPlayers);
             if (headingLabel)
                 headingLabel.text = isPvp ? "PVP ARENA  //  1v1 REAL-TIME DUEL" : "CHALLENGE CO-OP  //  BOSS RAID SQUAD";
             headerSub.text = isPvp
@@ -417,16 +441,16 @@ namespace GundamLobby
             squadCountLabel.text = $"{count} / {max} PLAYERS";
             if (hostDescLabel)
                 hostDescLabel.text = isPvp
-                    ? "Create a 1v1 PvP room on Cloud Server (MAX 2) and share the 4-character Invite Code with 1 opponent."
-                    : "Create a Co-op Boss room on Cloud Server (MAX 4) and share the 4-character Invite Code with up to 3 friends.";
+                    ? "Create a 1v1 PvP room (MAX 2) and share the 4-character Invite Code with 1 opponent."
+                    : "Create a Co-op Boss room (MAX 4) and share the 4-character Invite Code with up to 3 friends.";
             if (createBtnLabel)
                 createBtnLabel.text = isPvp
                     ? "+  CREATE 1v1 PVP ROOM (MAX 2)"
                     : "+  CREATE CO-OP ROOM (MAX 4)";
             if (roomTipLabel)
                 roomTipLabel.text = isPvp
-                    ? "• Opponent opens Battle → PvP Arena and enters this Invite Code.\n• Maximum 2 players (1v1) synced live via Cloud WebSocket.\n• When Host clicks START 1v1 DUEL, both pilots enter combat together!"
-                    : "• Friends open Challenge → Invite Co-op and enter this Invite Code.\n• Maximum 4 players per room synced live via Cloud WebSocket.\n• When Host clicks START CO-OP RAID, all squad members launch together!";
+                    ? "• Opponent opens Battle → PvP Arena and enters this Invite Code.\n• Maximum 2 players (1v1) playing live online.\n• When Host clicks START 1v1 DUEL, both pilots enter combat together!"
+                    : "• Friends open Challenge → Invite Co-op and enter this Invite Code.\n• Maximum 4 players per room playing live online.\n• When Host clicks START CO-OP RAID, all squad members launch together!";
 
             SortieSession.OnlineRoomCode = inRoom ? currentRoom.code : "";
             SortieSession.OnlineSquadCount = count;
@@ -648,7 +672,7 @@ namespace GundamLobby
             string cname = EscapeJson(PlayerProgress.CommanderName);
             string uid = EscapeJson(unitId);
             if (!includeRoomMeta)
-                return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr},\"expectedMode\":\"{EscapeJson(currentMode)}\"}}";
+                return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr},\"expectedMode\":\"{EscapeJson(currentMode)}\",\"expectedStageId\":\"{(IsStageBound(currentMode) ? EscapeJson(currentStageId) : "")}\"}}";
             return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr},\"mode\":\"{EscapeJson(currentMode)}\",\"stageId\":\"{EscapeJson(currentStageId)}\",\"maxPlayers\":{currentMaxPlayers}}}";
         }
 
@@ -656,7 +680,7 @@ namespace GundamLobby
         {
             if (busy) yield break;
             busy = true;
-            ShowNotice("Creating online room on Cloud...", BrightCyan);
+            ShowNotice("Creating an online room...", BrightCyan);
             string url = CloudSyncClient.BaseUrl + "/api/rooms";
             using (var req = PostJson(url, BuildMemberJson(true)))
             {
@@ -673,7 +697,7 @@ namespace GundamLobby
                 }
                 else
                 {
-                    ShowNotice("Could not reach Cloud Server. Check Settings -> Server URL.", Amber);
+                    ShowNotice("Unable to connect to the server. Check your internet connection.", Amber);
                 }
             }
             busy = false;
@@ -696,7 +720,19 @@ namespace GundamLobby
                     var env = JsonUtility.FromJson<RoomEnvelope>(req.downloadHandler.text);
                     if (env != null && env.room != null)
                     {
-                        if (!string.IsNullOrEmpty(env.room.mode) &&
+                        bool wrongStage = IsStageBound(currentMode) && !SameStage(env.room.stageId, currentStageId);
+                        if (wrongStage)
+                        {
+                            // Older servers do not check the map; refuse on the client too.
+                            string leaveUrl = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(env.room.code) + "/leave";
+                            string leaveBody = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\"}}";
+                            using (var leaveReq = PostJson(leaveUrl, leaveBody))
+                                yield return leaveReq.SendWebRequest();
+                            currentRoom = null;
+                            activeRoomCode = "";
+                            ShowNotice($"PHÒNG {env.room.code} ĐANG ĐÁNH {NormalizeStageId(env.room.stageId)} — HÃY CHỌN {NormalizeStageId(env.room.stageId)} RỒI VÀO LẠI", Amber);
+                        }
+                        else if (!string.IsNullOrEmpty(env.room.mode) &&
                             !string.Equals(env.room.mode, currentMode, StringComparison.OrdinalIgnoreCase))
                         {
                             string wrongMode = env.room.mode.ToUpperInvariant();
@@ -707,6 +743,17 @@ namespace GundamLobby
                             currentRoom = null;
                             activeRoomCode = "";
                             ShowNotice($"ROOM {env.room.code} IS {wrongMode} — OPEN {wrongMode} TO JOIN!", Amber);
+                        }
+                        else if (IsPvpMode(env.room.mode) && env.room.members != null && env.room.members.Length > PvpMaxPlayers)
+                        {
+                            // Older servers did not cap PvP rooms; never let a third player into a 1v1.
+                            string leaveUrl = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(env.room.code) + "/leave";
+                            string leaveBody = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\"}}";
+                            using (var leaveReq = PostJson(leaveUrl, leaveBody))
+                                yield return leaveReq.SendWebRequest();
+                            currentRoom = null;
+                            activeRoomCode = "";
+                            ShowNotice(GundamGame.Loc.Error("ROOM_FULL", "ROOM IS FULL (2/2 PLAYERS)"), Amber);
                         }
                         else
                         {
@@ -777,9 +824,10 @@ namespace GundamLobby
                             !string.Equals(r.mode, currentMode, StringComparison.OrdinalIgnoreCase))
                             continue;
                         publicRoomCodes[shown] = r.code;
-                        bool full = r.playerCount >= r.maxPlayers;
+                        int cap = RoomCap(r);
+                        bool full = r.playerCount >= cap;
                         publicRoomBtns[shown].interactable = !full;
-                        publicRoomLabels[shown].text = $"[{r.code}]   {r.mode}  ·  {r.playerCount}/{r.maxPlayers} PILOTS   {(full ? "(FULL)" : "→ CLICK TO JOIN")}";
+                        publicRoomLabels[shown].text = $"[{r.code}]   {r.mode}  ·  {Mathf.Min(r.playerCount, cap)}/{cap} PILOTS   {(full ? "(FULL)" : "→ CLICK TO JOIN")}";
                         shown++;
                     }
                     for (int i = shown; i < publicRoomBtns.Length; i++)
@@ -795,7 +843,7 @@ namespace GundamLobby
                     {
                         publicRoomCodes[i] = "";
                         publicRoomBtns[i].interactable = false;
-                        publicRoomLabels[i].text = i == 0 ? "Cloud Server offline — verify URL in Settings" : "—";
+                        publicRoomLabels[i].text = i == 0 ? "Cannot connect — check your connection" : "—";
                     }
                 }
             }

@@ -98,6 +98,7 @@ def init_schema() -> None:
                 );
 
                 ALTER TABLE accounts ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
+                ALTER TABLE accounts ADD COLUMN IF NOT EXISTS session_id TEXT;
 
                 CREATE INDEX IF NOT EXISTS idx_accounts_username_lower
                     ON accounts (username_lower);

@@ -40,7 +40,7 @@ namespace GundamLobby
                 return striker.catalog.units[Mathf.Clamp(Application.isPlaying ? striker.EquippedIndex : striker.defaultIndex, 0, striker.catalog.units.Length - 1)];
             }
         }
-        void Start() { Refresh(); Fit(); }
+        void Start() { Refresh(); Fit(); MissionRewardGlow.Attach(this); }
         public void Refresh()
         {
             commanderLevel = PlayerProgress.CommanderLevel;

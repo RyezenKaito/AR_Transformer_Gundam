@@ -268,7 +268,7 @@ namespace GundamLobby
             mapInput.interactable=mapInput.blocksRaycasts=!open;
         }
 
-        public void ShowDeployError(string message) => missionBrief.text=message;
+        public void ShowDeployError(string message){missionBrief.text=message;ShowChallengeError(message);}
 
         public void ShowMission(StoryStage stage,int index,CharacterCombatProfile profile)
         {

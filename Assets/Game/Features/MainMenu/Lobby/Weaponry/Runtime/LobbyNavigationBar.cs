@@ -45,6 +45,8 @@ namespace GundamLobby
             {
                 string amount=i==0?PlayerProgress.Credits.ToString("N0"):PlayerProgress.Crystals.ToString("N0");
                 if(i==0&&amount.Contains("/")){var parts=amount.Split('/');amount=parts[0].Trim()+" <size=70%><color=#829EAC>/ "+parts[1].Trim()+"</color></size>";}
+                // Numbers must never be hidden by Ellipsis when the font is taller than the 29px slot.
+                resourceValues[i].overflowMode=TextOverflowModes.Overflow;resourceValues[i].textWrappingMode=TextWrappingModes.NoWrap;
                 resourceValues[i].text=amount;
             }
             lastModel=dashboard.lobby.gundamPrefab;progressVersion=PlayerProgress.Version;

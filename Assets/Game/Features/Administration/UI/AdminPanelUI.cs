@@ -23,7 +23,7 @@ namespace GundamGame.Administration
             font=LocFontResolver.Resolve();var canvas=GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=2400;UiCanvasScalerHelper.Fit16x9(GetComponent<CanvasScaler>());
             var shade=ProgressionUi.Rect("Scrim",transform,0,0,1920,1080).gameObject.AddComponent<Image>();shade.color=new Color(.004f,.012f,.022f,.96f);shade.raycastTarget=true;shade.rectTransform.anchorMin=Vector2.zero;shade.rectTransform.anchorMax=Vector2.one;shade.rectTransform.offsetMin=shade.rectTransform.offsetMax=Vector2.zero;
             card=ProgressionUi.Rect("Admin Card",transform,200,65,1520,950);body=ProgressionUi.Rect("Controls",card,30,170,1460,650);
-            if(battle){wasPaused=battle.Package.IsPaused;oldScale=Time.timeScale;battle.Package.SetPaused(true);Time.timeScale=0;if(battle.Package.ExecutionActive){var clash=FindAnyObjectByType<GundamGame.Challenge.ExecutionClashController>();if(clash&&clash.Rhythm)clash.Rhythm.Suspend();}}
+            if(battle){wasPaused=battle.Package.IsPaused;oldScale=Time.timeScale;battle.Package.SetPaused(true);Time.timeScale=0;}
             Render();
         }
         void Clear(Transform parent){foreach(Transform child in parent){child.gameObject.SetActive(false);Destroy(child.gameObject);}}
@@ -111,7 +111,7 @@ namespace GundamGame.Administration
         void ResumeBeforeClose(){if(resumed)return;resumed=true;RestoreBattle();}
         void RestoreBattle()
         {
-            if(battle&&battle.Package){battle.Package.SetPaused(wasPaused);Time.timeScale=oldScale;var clash=FindAnyObjectByType<GundamGame.Challenge.ExecutionClashController>();if(clash&&clash.Running&&clash.Rhythm&&clash.Rhythm.Suspended)clash.Rhythm.Resume();}
+            if(battle&&battle.Package){battle.Package.SetPaused(wasPaused);Time.timeScale=oldScale;}
         }
         void OnDestroy(){ResumeBeforeClose();if(instance==this)instance=null;}
     }

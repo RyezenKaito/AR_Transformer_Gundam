@@ -161,6 +161,8 @@ namespace GundamLobby
         }
 
         string roomCode;
+        // Stage this client actually loaded; the server refuses it if it is not the room's map.
+        [NonSerialized] public string stageId;
         bool isPvp;
         bool isTurnSynced;
         CharacterBattlePackage package;
@@ -792,7 +794,8 @@ namespace GundamLobby
             enemiesJson.Append(']');
 
             string payload = $"{{\"playerId\":\"{myId}\",\"commanderName\":\"{cname}\",\"unitId\":\"{unitId}\"," +
-                             $"\"maxHp\":{Mathf.Max(1, playerFighter.maxHealth)},\"maxArmor\":{Mathf.Max(0, playerFighter.maxArmor)},\"enemies\":{enemiesJson}}}";
+                             $"\"maxHp\":{Mathf.Max(1, playerFighter.maxHealth)},\"maxArmor\":{Mathf.Max(0, playerFighter.maxArmor)},\"enemies\":{enemiesJson}," +
+                             $"\"stageId\":\"{(isPvp ? "" : EscapeJson(stageId ?? ""))}\"}}";
 
             string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle/init";
             using (var req = PostJson(url, payload))
@@ -806,7 +809,7 @@ namespace GundamLobby
                 }
                 else if (hudFeed)
                 {
-                    hudFeed.text = $"CLOUD BATTLE SYNC ERROR ({req.responseCode}) — CHECK RENDER DEPLOY";
+                    hudFeed.text = $"ONLINE BATTLE CONNECTION ERROR ({req.responseCode}) — CHECK YOUR CONNECTION";
                 }
             }
             initialized = true;
@@ -851,7 +854,7 @@ namespace GundamLobby
                 }
                 else if (hudFeed)
                 {
-                    hudFeed.text = $"CLOUD BATTLE SYNC ERROR ({req.responseCode}) — CHECK RENDER DEPLOY";
+                    hudFeed.text = $"ONLINE BATTLE CONNECTION ERROR ({req.responseCode}) — CHECK YOUR CONNECTION";
                 }
             }
         }
@@ -914,7 +917,7 @@ namespace GundamLobby
                 }
                 else if (hudFeed)
                 {
-                    hudFeed.text = $"CLOUD BATTLE SYNC ERROR ({req.responseCode}) — CHECK RENDER DEPLOY";
+                    hudFeed.text = $"ONLINE BATTLE CONNECTION ERROR ({req.responseCode}) — CHECK YOUR CONNECTION";
                 }
             }
         }
@@ -1040,7 +1043,7 @@ namespace GundamLobby
             var feedRule = ProgressionUi.Shape("Feed Rule", panel.transform, 14, feedY, 358, 1, new Color(.125f, .785f, .965f, .30f), Color.clear);
             feedRule.geometry = LobbyShape.Geometry.Box;
 
-            hudFeed = ProgressionUi.Text("Live Feed", "REAL-TIME CLOUD SYNC ACTIVE", panel.transform, font, 14, feedY + 6, 358, 44, 13, new Color(1f, .80f, .40f));
+            hudFeed = ProgressionUi.Text("Live Feed", "PLAYING LIVE ONLINE", panel.transform, font, 14, feedY + 6, 358, 44, 13, new Color(1f, .80f, .40f));
             hudFeed.textWrappingMode = TextWrappingModes.Normal;
             hudFeed.enableAutoSizing = false;
         }

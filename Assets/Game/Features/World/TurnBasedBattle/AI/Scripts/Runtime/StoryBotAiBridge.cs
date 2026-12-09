@@ -491,7 +491,7 @@ namespace TurnBasedBattle.AI
             }
             else
             {
-                GUI.Label(new Rect(x, y, w, 24f), GundamGame.Loc.Text("Đang chờ lượt RX-78-2 suy luận ONNX..."), smallStyle);
+                GUI.Label(new Rect(x, y, w, 24f), GundamGame.Loc.Text("Đang chờ RX-78-2 ra đòn..."), smallStyle);
             }
         }
     }

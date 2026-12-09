@@ -130,7 +130,6 @@ namespace GundamLobby.Editor
             var coach=UnityEngine.Object.FindAnyObjectByType<BattleTutorialCoach>();
             Check(coach&&story.ActivePackage.unicorn,"Tutorial trial starts on StreetCity with Unicorn and live combat coach");
             Check(story.ActivePackage.Opponents.Length==3&&story.ActivePackage.player.IsAlive,"Trial retains enemy formation and live player");
-            ExecutionRhythmCoreValidation.Run(Check);
             ScreenCapture.CaptureScreenshot(Folder+"/04_TutorialBattle.png");yield return Delay(.3f);
         }
     }

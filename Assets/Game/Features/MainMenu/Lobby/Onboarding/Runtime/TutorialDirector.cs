@@ -939,7 +939,7 @@ namespace GundamLobby
                 "[OK] Mua thử trang bị tại SHOP\n" +
                 "[OK] Gán trang bị 3D trên Gundam tại WEAPONRY",
                 "QUÀ TỐT NGHIỆP ĐÃ CỘNG VÀO TÀI KHOẢN:  +3,000 CREDITS  ·  +50 CRYSTALS!",
-                "Từ giờ bạn hoàn toàn tự do chinh phục 6 Bản đồ, Boss Cuối Lãnh Địa Audition và Online 4P PvP!",
+                "Từ giờ bạn hoàn toàn tự do chinh phục 6 Bản đồ, Boss Cuối Lãnh Địa Vũ Điệu và PvP Trực Tuyến!",
                 "HOÀN TẤT & CHƠI TỰ DO >",
                 () =>
                 {

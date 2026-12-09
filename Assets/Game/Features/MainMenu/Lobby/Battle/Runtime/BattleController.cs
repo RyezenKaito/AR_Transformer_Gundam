@@ -232,7 +232,7 @@ namespace GundamLobby
             onlinePvpLabel.fontStyle=FontStyles.Normal;onlinePvpLabel.alignment=TextAlignmentOptions.MidlineLeft;
             onlinePvpLabel.textWrappingMode=TextWrappingModes.NoWrap;
 
-            onlinePvpSubLabel=ProgressionUi.Text("Subtitle","PHÒNG CLOUD 2P  ·  ĐẤU TAY ĐÔI",onlinePvpButton.transform,font,76f,h-42f,w-148f,28f,subSize,subCol);
+            onlinePvpSubLabel=ProgressionUi.Text("Subtitle","PHÒNG TRỰC TUYẾN 2 NGƯỜI  ·  ĐẤU TAY ĐÔI",onlinePvpButton.transform,font,76f,h-42f,w-148f,28f,subSize,subCol);
             onlinePvpSubLabel.enableAutoSizing=true;onlinePvpSubLabel.fontSizeMin=13f;onlinePvpSubLabel.fontSizeMax=subSize;
             onlinePvpSubLabel.fontStyle=FontStyles.Normal;onlinePvpSubLabel.alignment=TextAlignmentOptions.MidlineLeft;
             onlinePvpSubLabel.textWrappingMode=TextWrappingModes.NoWrap;
@@ -280,7 +280,7 @@ namespace GundamLobby
             if(string.IsNullOrEmpty(code))
             {
                 onlinePvpLabel.text = vi ? "ĐẤU TRƯỜNG ONLINE 1V1" : "ONLINE PVP ARENA";
-                if(onlinePvpSubLabel)onlinePvpSubLabel.text = vi ? "PHÒNG CLOUD 2P  ·  ĐẤU TAY ĐÔI" : "2P CLOUD ROOM  ·  1V1 DUEL";
+                if(onlinePvpSubLabel)onlinePvpSubLabel.text = vi ? "PHÒNG TRỰC TUYẾN 2 NGƯỜI  ·  ĐẤU TAY ĐÔI" : "ONLINE ROOM 2P  ·  1V1 DUEL";
             }
             else
             {
@@ -358,16 +358,16 @@ namespace GundamLobby
                     ? (vi ? "Chế độ Tập luyện mở khóa toàn bộ 6 điểm bản đồ trên Hologram 3D! Nhấn chọn bất kỳ bản đồ nào (01–06) để luyện combo với 5/5 Burst & sát thương địch -35%."
                           : "Training unlocks all 6 maps on the 3D Hologram! Click any map pin (01–06) to practice freely with 5/5 Burst & -35% enemy damage.")
                     : (isChallenge
-                        ? (vi ? "Chuỗi 6 bản đồ tăng độ khó Dễ -> Cực Khó với Deep Bot AI, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối có Lãnh Địa Audition khi còn 50% HP!"
-                              : "6-map gauntlet scaling Easy -> Extreme with Deep Bot AI, ending at Orbital Frontier against the Final Boss with a 50% HP Audition Domain!")
-                        : (vi ? "Tạo phòng Cloud tối đa 4 người chơi để đấu PvP 1v1 hoặc phối hợp Co-op với bạn bè qua mã mời 4 ký tự. Nhấn MỞ PHÒNG ONLINE > để vào sảnh chờ."
-                              : "Create a 4-player Cloud Room for PvP or Co-op with friends using a 4-character invite code. Press OPEN ONLINE ROOM > to join.")));
+                        ? (vi ? "Chuỗi 6 bản đồ tăng độ khó Dễ -> Cực Khó với AI đối thủ thông minh, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối có Lãnh Địa Vũ Điệu khi còn 50% HP!"
+                              : "6-map gauntlet scaling Easy -> Extreme with smart AI enemies, ending at Orbital Frontier against the Final Boss and its Rhythm Domain at 50% HP!")
+                        : (vi ? "Tạo phòng trực tuyến để đấu PvP 1v1 (2 người) hoặc phối hợp Co-op (tối đa 4 người) với bạn bè qua mã mời 4 ký tự. Nhấn MỞ PHÒNG ONLINE > để vào sảnh chờ."
+                              : "Create an online room for 1v1 PvP (2 players) or Co-op (up to 4) with friends using a 4-character invite code. Press OPEN ONLINE ROOM > to join.")));
 
             codeLabel.text = (vi ? "CHIẾN ĐẤU THEO LƯỢT  /  " : "TURN-BASED COMBAT  /  ") +
                 (isCampaign ? (vi ? "6 BẢN ĐỒ · 30 MÀN" : "6 SECTORS · 30 STAGES")
                 : (isTraining ? (vi ? "CHỌN TỰ DO 6 BẢN ĐỒ" : "FREE MAP SELECT (01-06)")
                 : (isChallenge ? (vi ? "6 BẢN ĐỒ · BOSS CUỐI" : "6 MAPS · FINAL BOSS")
-                : (vi ? "PHÒNG CLOUD 2P · ĐẤU TAY ĐÔI" : "2P CLOUD ROOM · 1V1 DUEL"))));
+                : (vi ? "PHÒNG TRỰC TUYẾN 2 NGƯỜI · ĐẤU TAY ĐÔI" : "ONLINE ROOM 2P · 1V1 DUEL"))));
 
             energyLabel.text = isTraining
                 ? (vi ? "5/5 BURST  ·  NHẤN CHỌN BẢN ĐỒ TRÊN HOLOGRAM" : "5/5 BURST  ·  CLICK ANY MAP ON HOLOGRAM")
@@ -414,7 +414,7 @@ namespace GundamLobby
                 else if(SelectedMode == ChallengeModeIndex)
                     locationLabel.text = vi ? "THỬ THÁCH 6 BẢN ĐỒ · BOSS CUỐI" : "6-MAP CHALLENGE · FINAL BOSS";
                 else if(SelectedMode == OnlinePvpModeIndex)
-                    locationLabel.text = vi ? "PHÒNG CLOUD 2P · ĐẤU TAY ĐÔI" : "2P CLOUD ROOM · 1V1 DUEL";
+                    locationLabel.text = vi ? "PHÒNG TRỰC TUYẾN 2 NGƯỜI · ĐẤU TAY ĐÔI" : "ONLINE ROOM 2P · 1V1 DUEL";
                 else
                     locationLabel.text = vi ? "VƯỢT ẢI CHIẾN DỊCH (MAP 01-06)" : "CAMPAIGN STAGES (MAP 01-06)";
             }

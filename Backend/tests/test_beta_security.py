@@ -105,6 +105,21 @@ class BetaSecurityTests(unittest.TestCase):
         self.assertEqual('beta_b',left.json()['room']['hostPlayerId'])
         self.assertEqual(404,self.client.get('/api/rooms/INVALID').status_code)
 
+    def test_challenge_room_is_bound_to_host_map_and_tiers_unlock_in_order(self):
+        issue=self.api._extract_bearer.__globals__['issue_token'];guest={'Authorization':'Bearer '+issue('beta_b','beta_b')}
+        room=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','mode':'CHALLENGE','stageId':'CH-01'}).json()['room']
+        self.assertEqual('CH-1',room['stageId'])
+        wrong=self.client.post(f"/api/rooms/{room['code']}/join",headers=guest,json={'playerId':'beta_b','expectedMode':'CHALLENGE','expectedStageId':'CH-6'})
+        self.assertEqual(409,wrong.status_code);self.assertEqual('ROOM_STAGE_MISMATCH',wrong.json()['errorCode'])
+        ok=self.client.post(f"/api/rooms/{room['code']}/join",headers=guest,json={'playerId':'beta_b','expectedMode':'CHALLENGE','expectedStageId':'CH-1'})
+        self.assertEqual(200,ok.status_code,ok.text)
+        init=dict(playerId='beta_b',maxHp=100,stageId='CH-6',enemies=[])
+        self.assertEqual(409,self.client.post(f"/api/rooms/{room['code']}/battle/init",headers=guest,json=init).status_code)
+        locked=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','mode':'CHALLENGE','stageId':'CH-3'})
+        self.assertEqual(403,locked.status_code);self.assertEqual('CHALLENGE_LOCKED',locked.json()['errorCode'])
+        self.db.players['beta_a']=dict(player_id='beta_a',save_data={'clearedStages':['CH-1','CH-2']},version=1)
+        self.assertEqual(200,self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','mode':'CHALLENGE','stageId':'CH-3'}).status_code)
+
     def test_pvp_room_is_limited_to_two_real_players(self):
         issue=self.api._extract_bearer.__globals__['issue_token']
         response=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','mode':'PVP ARENA','stageId':'PVP_ARENA','unitId':'Extreme','maxPlayers':4})
@@ -113,6 +128,10 @@ class BetaSecurityTests(unittest.TestCase):
         for index,name in enumerate(['beta_b','beta_c']):
             result=self.client.post(f"/api/rooms/{room['code']}/join",headers={'Authorization':'Bearer '+issue(name,name)},json={'playerId':name,'unitId':'Unicorn'})
             self.assertEqual(200 if index==0 else 409,result.status_code,result.text)
+            if index==1:self.assertEqual('ROOM_FULL',result.json()['errorCode'])
+        # Any PvP spelling is still capped at two players.
+        lower=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','mode':'pvp arena','stageId':'PVP_ARENA','maxPlayers':4}).json()['room']
+        self.assertEqual(2,lower['maxPlayers']);self.assertEqual('PVP ARENA',lower['mode'])
 
     def test_two_authenticated_websockets_receive_room_updates(self):
         issue=self.api._extract_bearer.__globals__['issue_token'];other={'Authorization':'Bearer '+issue('beta_b','beta_b')}

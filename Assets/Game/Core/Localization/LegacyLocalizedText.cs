@@ -3,6 +3,8 @@ using UnityEngine.UI;
 namespace GundamGame
 {
     // Compatibility binding for the existing uGUI HUDs. No scene-wide text scans.
+    // Late execution order: re-translate after HUD scripts rewrite the label, before render.
+    [DefaultExecutionOrder(31000)]
     [RequireComponent(typeof(Text))]
     public sealed class LegacyLocalizedText : MonoBehaviour
     {

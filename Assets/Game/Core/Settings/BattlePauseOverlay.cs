@@ -14,7 +14,7 @@ namespace GundamGame
         static BattlePauseOverlay instance;
         GameObject view;TMP_FontAsset font;CharacterBattlePackage package;
         TurnBasedBattle.TurnBattleManager turnBattle;
-        GundamGame.Combat.Rhythm.ExecutionRhythmSession rhythm;bool wasPackagePaused;
+        bool wasPackagePaused;
         float savedScale=1;bool active,confirmLobby;
         public static bool IsPaused=>instance&&instance.active;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -40,7 +40,6 @@ namespace GundamGame
             turnBattle=FindFirstObjectByType<TurnBasedBattle.TurnBattleManager>();
             savedScale=Time.timeScale;Time.timeScale=0;active=true;
             wasPackagePaused=package&&package.IsPaused;
-            rhythm=FindFirstObjectByType<GundamGame.Combat.Rhythm.ExecutionRhythmSession>();if(rhythm&&rhythm.Running)rhythm.Suspend();
             if(package)package.SetPaused(true);if(turnBattle&&!turnBattle.Paused)turnBattle.TogglePause();AudioManager.PauseFilter(true);Build();
         }
         void Build()
@@ -49,8 +48,8 @@ namespace GundamGame
             view=new GameObject("Pause Overlay",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));view.transform.SetParent(transform,false);
             var canvas=view.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=1800;
             UiCanvasScalerHelper.Fit16x9(view.GetComponent<CanvasScaler>());font=AuthSession.FindVietnameseFont(TMP_Settings.defaultFontAsset);
-            var shade=ProgressionUi.Shape("Shade",view.transform,0,0,1920,1080,new Color(.005f,.015f,.025f,.98f),Color.clear);shade.raycastTarget=true;
-            var panel=ProgressionUi.Rect("Pause Panel",view.transform,610,155,700,800);
+            var shade=ProgressionUi.Shape("Shade",view.transform,0,0,1920,1080,new Color(.005f,.015f,.025f,.98f),Color.clear);shade.raycastTarget=true;UiCanvasScalerHelper.Stretch(shade.rectTransform);
+            var panel=ProgressionUi.Rect("Pause Panel",view.transform,610,155,700,800);UiCanvasScalerHelper.CenterOn1080(panel);
             ProgressionUi.Text("Pause Title",Loc.Get(confirmLobby?"pause.confirmLobby":"pause.title"),panel,font,0,0,700,90,36,ProgressionUi.Cyan);
             if(confirmLobby)
             {
@@ -61,7 +60,7 @@ namespace GundamGame
             Button(panel,"pause.lobby",420,()=>{confirmLobby=true;Build();});Button(panel,"settings.feedback",515,()=>BetaFeedbackOverlay.Open());
         }
         void Button(Transform panel,string key,float y,Action action)=>ProgressionUi.Button(key,Loc.Get(key),panel,font,0,y,700,70,()=>action());
-        public void Resume(){if(!active)return;if(view)view.SetActive(false);Time.timeScale=savedScale;active=false;confirmLobby=false;if(package)package.SetPaused(wasPackagePaused);if(rhythm&&rhythm.Running)rhythm.Resume();if(turnBattle&&turnBattle.Paused)turnBattle.TogglePause();AudioManager.PauseFilter(false);}
+        public void Resume(){if(!active)return;if(view)view.SetActive(false);Time.timeScale=savedScale;active=false;confirmLobby=false;if(package)package.SetPaused(wasPackagePaused);if(turnBattle&&turnBattle.Paused)turnBattle.TogglePause();AudioManager.PauseFilter(false);}
         void Load(string scene){Resume();SceneLoadingOverlay.Load(scene);}
     }
 }

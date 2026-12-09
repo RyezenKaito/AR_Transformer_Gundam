@@ -386,7 +386,7 @@ namespace TurnBasedBattle.AI
             }
             else
             {
-                GUI.Label(new Rect(x, y, iw, 24f), "Đang chờ lượt người chơi để suy luận ONNX...", smallStyle);
+                GUI.Label(new Rect(x, y, iw, 24f), "Đang chờ lượt người chơi...", smallStyle);
             }
         }
     }

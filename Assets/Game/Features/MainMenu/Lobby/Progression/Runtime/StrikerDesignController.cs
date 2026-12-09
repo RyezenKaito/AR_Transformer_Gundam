@@ -11,7 +11,7 @@ namespace GundamLobby
   readonly Button[] cards=new Button[3];readonly TMP_Text[] states=new TMP_Text[3];readonly Image[] portraits=new Image[3];readonly GameObject[] lockBadges=new GameObject[3];
   TMP_Text title,wallet,detail,notice;Button action;int selected,version=-1;string shown;
   public bool IsOpen=>designCanvas&&designCanvas.activeSelf;
-  void Awake(){Build();designCanvas.SetActive(false);}
+  void Awake(){GundamGame.UiCanvasScalerHelper.CenterOn1080(body);Build();designCanvas.SetActive(false);}
   void Build()
   {
    font = AuthSession.FindVietnameseFont(font);
