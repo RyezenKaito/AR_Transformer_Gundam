@@ -46,6 +46,20 @@ namespace GundamGame.Story
                 yield break;
             }
 
+            if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode) && GundamLobby.OnlineSquadPanel.LastLaunchedRoom != null)
+            {
+                string rMode = GundamLobby.OnlineSquadPanel.LastLaunchedRoom.mode ?? "";
+                if (string.Equals(rMode, "PVP ARENA", StringComparison.OrdinalIgnoreCase))
+                {
+                    GundamLobby.SortieSession.Mode = 1;
+                    GundamLobby.SortieSession.LocationName = "PVP ARENA";
+                }
+                else if (string.Equals(rMode, "CHALLENGE", StringComparison.OrdinalIgnoreCase))
+                {
+                    GundamLobby.SortieSession.Mode = 2;
+                }
+            }
+
             string modePrefix = GundamLobby.SortieSession.ModeTitle + (GundamLobby.SortieSession.Advanced ? " [ADV]" : "");
             string locName = !string.IsNullOrEmpty(GundamLobby.SortieSession.LocationName) && !GundamLobby.SortieSession.IsCampaign && !GundamLobby.SortieSession.IsChallenge
                 ? GundamLobby.SortieSession.LocationName
@@ -245,20 +259,31 @@ namespace GundamGame.Story
             fighter.ResetFighter();
             GundamLobby.GundamSkinBinding.EnsureUrpMaterials(fighter.gameObject);
 
-            // Attach authentic idle hover animation so remote Gundams float & breathe smoothly like local Gundams!
+            // Attach authentic idle hover + real 4-slot skill animations so remote Gundams animate like local Gundams!
             var idleMotion = fighter.gameObject.AddComponent<MechaIdleMotion>();
+            idleMotion.unitId = cleanId;
             idleMotion.fighter = fighter;
             idleMotion.visualTarget = fighter.visual ? fighter.visual : fighter.transform;
             if (pkg && pkg.unicorn && pkg.unicorn.clips != null)
             {
-                idleMotion.idleClip = System.Array.Find(pkg.unicorn.clips, c => c && (c.name == "Idle" || c.name == "Unicorn_Idle"));
+                var clips = pkg.unicorn.clips;
+                idleMotion.idleClip = System.Array.Find(clips, c => c && (c.name == "Idle" || c.name == "Unicorn_Idle"));
+                idleMotion.skillClips[0] = System.Array.Find(clips, c => c && (c.name == "TwinVulcan" || c.name == "Unicorn_TwinVulcan"));
+                idleMotion.skillClips[1] = System.Array.Find(clips, c => c && (c.name == "PsychoFrameAwakening" || c.name == "Unicorn_PsychoFrameAwakening"));
+                idleMotion.skillClips[2] = System.Array.Find(clips, c => c && (c.name == "BeamMagnum" || c.name == "Unicorn_BeamMagnum"));
+                idleMotion.skillClips[3] = System.Array.Find(clips, c => c && (c.name == "FullBurst" || c.name == "Unicorn_FullBurst"));
                 idleMotion.sampleTarget = idleMotion.visualTarget.gameObject;
                 idleMotion.hoverAmplitude = 0.11f;
                 idleMotion.swayDegrees = 1.5f;
             }
             else if (pkg && pkg.rouge && pkg.rouge.presentation && pkg.rouge.presentation.animationRig && pkg.rouge.presentation.animationRig.idle)
             {
-                idleMotion.idleClip = pkg.rouge.presentation.animationRig.idle;
+                var rig = pkg.rouge.presentation.animationRig;
+                idleMotion.idleClip = rig.idle;
+                idleMotion.skillClips[0] = rig.antenna ? rig.antenna : rig.rifle;
+                idleMotion.skillClips[1] = rig.blade ? rig.blade : rig.rifle;
+                idleMotion.skillClips[2] = rig.barrage ? rig.barrage : rig.rifle;
+                idleMotion.skillClips[3] = rig.launcher ? rig.launcher : rig.barrage;
                 idleMotion.sampleTarget = fighter.gameObject;
                 idleMotion.usePlayableAnimator = true;
                 idleMotion.hoverAmplitude = 0.08f;
@@ -266,9 +291,19 @@ namespace GundamGame.Story
             }
             else
             {
-                // Extreme already plays LobbyPreviewAnimation on its model; add gentle hover float on top!
+                // Extreme already plays LobbyPreviewAnimation on its model; wire all 4 skill clips + gentle hover float!
                 var previewAnim = fighter.GetComponentInChildren<GundamLobby.LobbyPreviewAnimation>(true);
-                if (previewAnim) previewAnim.enabled = true;
+                if (previewAnim)
+                {
+                    previewAnim.enabled = true;
+                    idleMotion.previewAnimation = previewAnim;
+                    idleMotion.idleClip = previewAnim.clip;
+                }
+                if (prof && prof.skills != null)
+                {
+                    for (int s = 0; s < 4 && s < prof.skills.Length; s++)
+                        idleMotion.skillClips[s] = prof.skills[s].animation;
+                }
                 idleMotion.hoverAmplitude = 0.11f;
                 idleMotion.swayDegrees = 1.8f;
             }
@@ -365,6 +400,7 @@ namespace GundamGame.Story
                 return;
             }
             changingScene = true;
+            GundamLobby.OnlineBattleSync.NotifyLocalLeaveBattle();
             resultTitle.text = "Loading";
             primaryButton.interactable = lobbyButton.interactable = false;
             if (retryButton) retryButton.interactable = false;

@@ -80,7 +80,8 @@ namespace GundamLobby
         int currentMaxPlayers = 4;
         Action launchCallback;
         bool busy;
-        float noticeUntil, nextRoomPollAt;
+        bool guestLaunchTriggered;
+        float noticeUntil, nextRoomPollAt, nextPublicPollAt;
 
         static readonly Color Cyan = new Color(.125f, .785f, .965f, 1f);
         static readonly Color BrightCyan = new Color(.44f, .90f, 1f, 1f);
@@ -127,9 +128,13 @@ namespace GundamLobby
             string nextMode = string.IsNullOrEmpty(modeName) ? "CHALLENGE" : modeName.ToUpperInvariant();
             if (currentRoom != null && !string.Equals(currentRoom.mode, nextMode, StringComparison.OrdinalIgnoreCase))
             {
+                string staleCode = activeRoomCode;
                 currentRoom = null;
                 activeRoomCode = "";
+                if (!string.IsNullOrEmpty(staleCode))
+                    StartCoroutine(LeaveRoomSilentlyRoutine(staleCode));
             }
+            guestLaunchTriggered = false;
             currentMode = nextMode;
             currentStageId = string.IsNullOrEmpty(stageId) ? "CH-01" : stageId;
             currentMaxPlayers = currentMode == "PVP ARENA" ? 2 : Mathf.Clamp(maxPlayers, 2, 4);
@@ -138,6 +143,8 @@ namespace GundamLobby
             BuildUi();
             root.SetActive(true);
             RefreshUi();
+            nextRoomPollAt = Time.unscaledTime + 1.0f;
+            nextPublicPollAt = Time.unscaledTime + 3.5f;
             if (!string.IsNullOrEmpty(activeRoomCode))
                 StartCoroutine(FetchRoomRoutine(activeRoomCode));
             else
@@ -341,8 +348,13 @@ namespace GundamLobby
             if (!root || !root.activeSelf) return;
             if (!busy && !string.IsNullOrEmpty(activeRoomCode) && Time.unscaledTime >= nextRoomPollAt)
             {
-                nextRoomPollAt = Time.unscaledTime + 2.5f;
+                nextRoomPollAt = Time.unscaledTime + 1.2f;
                 StartCoroutine(FetchRoomRoutine(activeRoomCode));
+            }
+            else if (!busy && string.IsNullOrEmpty(activeRoomCode) && Time.unscaledTime >= nextPublicPollAt)
+            {
+                nextPublicPollAt = Time.unscaledTime + 3.5f;
+                StartCoroutine(FetchOpenRoomsRoutine());
             }
             if (noticeLabel && noticeUntil > 0 && Time.unscaledTime > noticeUntil)
             {
@@ -522,23 +534,71 @@ namespace GundamLobby
 
             if (env.room != null && !string.IsNullOrEmpty(env.room.code))
             {
-                if (string.IsNullOrEmpty(activeRoomCode) || env.room.code == activeRoomCode)
+                if (!string.IsNullOrEmpty(activeRoomCode) && string.Equals(env.room.code, activeRoomCode, StringComparison.OrdinalIgnoreCase))
                 {
                     currentRoom = env.room;
                     activeRoomCode = env.room.code;
                     RefreshUi();
 
-                    if (evt == "room_launched" && currentRoom.hostPlayerId != CloudSyncClient.PlayerId)
-                    {
-                        LastLaunchedRoom = currentRoom;
-                        SortieSession.OnlineRoomCode = currentRoom.code;
-                        SortieSession.OnlineSquadCount = currentRoom.members != null ? Mathf.Max(1, currentRoom.members.Length) : 1;
-                        ShowNotice("HOST LAUNCHED ONLINE MATCH!", Green);
-                        Close();
-                        launchCallback?.Invoke();
-                    }
+                    if (evt == "room_launched" || string.Equals(currentRoom.status, "deployed", StringComparison.OrdinalIgnoreCase))
+                        TryLaunchAsGuest(currentRoom);
                 }
             }
+        }
+
+        void TryLaunchAsGuest(RoomDto room)
+        {
+            if (room == null || guestLaunchTriggered) return;
+            if (string.IsNullOrEmpty(activeRoomCode) || !string.Equals(room.code, activeRoomCode, StringComparison.OrdinalIgnoreCase)) return;
+            if (room.hostPlayerId == CloudSyncClient.PlayerId) return;
+
+            guestLaunchTriggered = true;
+            LastLaunchedRoom = room;
+            SortieSession.OnlineRoomCode = room.code;
+            SortieSession.OnlineSquadCount = room.members != null ? Mathf.Max(1, room.members.Length) : 1;
+
+            bool roomIsPvp = string.Equals(room.mode, "PVP ARENA", StringComparison.OrdinalIgnoreCase);
+            bool callbackMatches = string.Equals(currentMode, room.mode, StringComparison.OrdinalIgnoreCase) && launchCallback != null;
+            currentRoom = null;
+            activeRoomCode = "";
+
+            if (roomIsPvp)
+            {
+                SortieSession.Mode = 1;
+                SortieSession.LocationIndex = 1;
+                SortieSession.LocationName = "PVP ARENA";
+            }
+            else
+            {
+                SortieSession.Mode = 2;
+            }
+
+            ShowNotice("HOST LAUNCHED ONLINE MATCH!", Green);
+            Close();
+
+            if (callbackMatches)
+            {
+                launchCallback.Invoke();
+            }
+            else if (roomIsPvp)
+            {
+                var flow = FindFirstObjectByType<LobbyStoryFlow>(FindObjectsInactive.Include);
+                if (flow) flow.DeployQuickSortie(1);
+            }
+            else
+            {
+                var chal = FindFirstObjectByType<GundamGame.Challenge.ChallengeSelectionUI>(FindObjectsInactive.Include);
+                if (chal) chal.DeployFromOnlineRoom();
+            }
+        }
+
+        IEnumerator LeaveRoomSilentlyRoutine(string code)
+        {
+            if (string.IsNullOrEmpty(code)) yield break;
+            string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(code) + "/leave";
+            string body = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\"}}";
+            using (var req = PostJson(url, body))
+                yield return req.SendWebRequest();
         }
 
         string BuildMemberJson(bool includeRoomMeta)
@@ -556,7 +616,7 @@ namespace GundamLobby
             string cname = EscapeJson(PlayerProgress.CommanderName);
             string uid = EscapeJson(unitId);
             if (!includeRoomMeta)
-                return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr}}}";
+                return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr},\"expectedMode\":\"{EscapeJson(currentMode)}\"}}";
             return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr},\"mode\":\"{EscapeJson(currentMode)}\",\"stageId\":\"{EscapeJson(currentStageId)}\",\"maxPlayers\":{currentMaxPlayers}}}";
         }
 
@@ -604,9 +664,24 @@ namespace GundamLobby
                     var env = JsonUtility.FromJson<RoomEnvelope>(req.downloadHandler.text);
                     if (env != null && env.room != null)
                     {
-                        currentRoom = env.room;
-                        activeRoomCode = env.room.code;
-                        ShowNotice($"JOINED ONLINE ROOM {activeRoomCode}!", Green);
+                        if (!string.IsNullOrEmpty(env.room.mode) &&
+                            !string.Equals(env.room.mode, currentMode, StringComparison.OrdinalIgnoreCase))
+                        {
+                            string wrongMode = env.room.mode.ToUpperInvariant();
+                            string leaveUrl = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(env.room.code) + "/leave";
+                            string leaveBody = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\"}}";
+                            using (var leaveReq = PostJson(leaveUrl, leaveBody))
+                                yield return leaveReq.SendWebRequest();
+                            currentRoom = null;
+                            activeRoomCode = "";
+                            ShowNotice($"ROOM {env.room.code} IS {wrongMode} — OPEN {wrongMode} TO JOIN!", Amber);
+                        }
+                        else
+                        {
+                            currentRoom = env.room;
+                            activeRoomCode = env.room.code;
+                            ShowNotice($"JOINED ONLINE ROOM {activeRoomCode}!", Green);
+                        }
                     }
                 }
                 else
@@ -633,6 +708,12 @@ namespace GundamLobby
                     {
                         currentRoom = env.room;
                         activeRoomCode = env.room.code;
+                        if (string.Equals(currentRoom.status, "deployed", StringComparison.OrdinalIgnoreCase) &&
+                            currentRoom.hostPlayerId != CloudSyncClient.PlayerId)
+                        {
+                            TryLaunchAsGuest(currentRoom);
+                            yield break;
+                        }
                     }
                 }
                 else if (req.responseCode == 404)
@@ -646,7 +727,7 @@ namespace GundamLobby
 
         IEnumerator FetchOpenRoomsRoutine()
         {
-            string url = CloudSyncClient.BaseUrl + "/api/rooms";
+            string url = CloudSyncClient.BaseUrl + "/api/rooms?mode=" + UnityWebRequest.EscapeURL(currentMode);
             using (var req = UnityWebRequest.Get(url))
             {
                 req.timeout = 6;
@@ -660,6 +741,9 @@ namespace GundamLobby
                     {
                         var r = rooms[i];
                         if (r.status == "deployed") continue;
+                        if (!string.IsNullOrEmpty(r.mode) && !string.IsNullOrEmpty(currentMode) &&
+                            !string.Equals(r.mode, currentMode, StringComparison.OrdinalIgnoreCase))
+                            continue;
                         publicRoomCodes[shown] = r.code;
                         bool full = r.playerCount >= r.maxPlayers;
                         publicRoomBtns[shown].interactable = !full;
@@ -670,7 +754,7 @@ namespace GundamLobby
                     {
                         publicRoomCodes[i] = "";
                         publicRoomBtns[i].interactable = false;
-                        publicRoomLabels[i].text = i == 0 ? "No open public rooms yet — click CREATE ONLINE ROOM above" : "—";
+                        publicRoomLabels[i].text = i == 0 ? $"No open {currentMode} rooms yet — click CREATE ONLINE ROOM above" : "—";
                     }
                 }
                 else

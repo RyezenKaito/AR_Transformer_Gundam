@@ -125,11 +125,12 @@ namespace GundamGame.Challenge
         void DeploySelectedInternal(bool notifyRoomHost)
         {
             var stage = SelectedStage;
-            if (loading || !CanStartPlanet(SelectedPlanet)) return;
+            bool fromOnlineRoom = !notifyRoomHost && !string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode);
+            if (loading || !stage || (!fromOnlineRoom && !CanStartPlanet(SelectedPlanet))) return;
             if (!GameSessionManager.EquippedGundam)
-            { view.ShowMessage("Select a playable Gundam in the Lobby first."); return; }
+            { if (view) view.ShowMessage("Select a playable Gundam in the Lobby first."); return; }
             if (!Application.CanStreamedLevelBeLoaded(stage.scenePath))
-            { view.ShowMessage("Scene is not enabled in Build Settings."); return; }
+            { if (view) view.ShowMessage("Scene is not enabled in Build Settings."); return; }
             GundamLobby.SortieSession.Mode = 2;
             GundamLobby.SortieSession.LocationIndex = SelectedPlanet;
             GundamLobby.SortieSession.LocationName = stage.challengeBoss ? stage.challengeBoss.planetName : stage.locationName;
@@ -140,7 +141,8 @@ namespace GundamGame.Challenge
             }
             loading = true;
             if (transition != null) { StopCoroutine(transition); transition = null; }
-            view.ShowLoading(stage.challengeBoss.planetName);
+            if (view && view.gameObject.activeInHierarchy && stage.challengeBoss)
+                view.ShowLoading(stage.challengeBoss.planetName);
             StartCoroutine(LoadStage(stage.scenePath));
         }
         IEnumerator LoadStage(string path)
@@ -152,12 +154,10 @@ namespace GundamGame.Challenge
             if (operation == null)
             {
                 loading = false;
-                view.Refresh(this, theme);
-                view.ShowMessage("Unable to start. Please try again.");
-                view.SetInput(true);
+                if (view) { view.Refresh(this, theme); view.ShowMessage("Unable to start. Please try again."); view.SetInput(true); }
                 yield break;
             }
-            while (!operation.isDone) { view.SetLoadingProgress(operation.progress); yield return null; }
+            while (!operation.isDone) { if (view) view.SetLoadingProgress(operation.progress); yield return null; }
         }
         void Update()
         {

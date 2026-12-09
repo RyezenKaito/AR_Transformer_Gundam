@@ -151,9 +151,11 @@ namespace GundamGame.Story
         void ConfirmSkill()
         {
             if(GundamLobby.OnlineBattleSync.IsPvpTurnLocked)return;
-            if(selectedSkill<0 || !battle.Cast(selectedSkill))return;
+            int castSlot=selectedSkill;
+            if(castSlot<0 || !battle.Cast(castSlot))return;
+            string castName=battle.SkillName(castSlot);
             selectedSkill=-1;
-            GundamLobby.OnlineBattleSync.NotifyLocalActionStarted();
+            GundamLobby.OnlineBattleSync.NotifyLocalActionStarted(castSlot,castName);
         }
 
         void OnDestroy()

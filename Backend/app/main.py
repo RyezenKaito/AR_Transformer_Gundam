@@ -138,6 +138,7 @@ class RoomMemberPayload(BaseModel):
     unitId: str = Field(default="Unicorn", max_length=32)
     level: int = Field(default=20, ge=1, le=99)
     power: int = Field(default=1000, ge=0, le=999999)
+    expectedMode: str = Field(default="", max_length=32)
 
 
 class CreateRoomRequest(RoomMemberPayload):
@@ -185,6 +186,17 @@ class BattleHitRequest(BaseModel):
     armorDamage: float = Field(default=0, ge=0, le=999999)
     armorBroken: bool = False
     skillName: str = Field(default="ATTACK", max_length=48)
+    skillSlot: int = Field(default=-1, ge=-1, le=3)
+
+
+class BattleActionRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    commanderName: str = Field(default="Commander", max_length=40)
+    unitId: str = Field(default="Unicorn", max_length=32)
+    skillSlot: int = Field(default=0, ge=0, le=3)
+    skillName: str = Field(default="ATTACK", max_length=48)
+    targetIndex: int = Field(default=0, ge=0, le=5)
+    targetPlayerId: str = Field(default="", max_length=40)
 
 
 class BattleSelfSyncRequest(BaseModel):
@@ -203,6 +215,11 @@ class BattleEndTurnRequest(BaseModel):
     maxHp: int = Field(default=-1, ge=-1, le=999999)
     armor: float = Field(default=-1.0, ge=-1.0, le=999999)
     maxArmor: float = Field(default=-1.0, ge=-1.0, le=999999)
+
+
+class BattleAbortRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    commanderName: str = Field(default="Commander", max_length=40)
 
 
 class OnlineRoomStore:
@@ -233,7 +250,8 @@ class OnlineRoomStore:
         }
 
     def list_rooms(self) -> list[dict[str, Any]]:
-        return [self._serialize(r) for r in list(self.rooms.values())[-20:]]
+        active = [r for r in self.rooms.values() if r.get("status") != "aborted"]
+        return [self._serialize(r) for r in active[-20:]]
 
     def get_room(self, code: str) -> dict[str, Any] | None:
         r = self.rooms.get(code.upper())
@@ -274,6 +292,13 @@ class OnlineRoomStore:
             raise HTTPException(status_code=404, detail=f"Room {code.upper()} not found")
         if room["status"] == "deployed":
             raise HTTPException(status_code=409, detail="Room has already deployed")
+        expected_mode = (req.expectedMode or "").strip().upper()
+        room_mode = (room.get("mode") or "").strip().upper()
+        if expected_mode and room_mode and expected_mode != room_mode:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Room {room['code']} is {room_mode} — open {room_mode} to join!",
+            )
         for m in room["members"]:
             if m["playerId"] == req.playerId:
                 m["commanderName"] = req.commanderName or m["commanderName"]
@@ -376,6 +401,9 @@ class OnlineRoomStore:
             "seq": b["seq"],
             "activeTurnPlayerId": b.get("activeTurnPlayerId", ""),
             "turnNumber": int(b.get("turnNumber", 1)),
+            "lastAction": b.get("lastAction"),
+            "aborted": bool(b.get("aborted", False)),
+            "abortedBy": str(b.get("abortedBy", "")),
             "enemies": b["enemies"],
             "players": list(b["players"].values()),
             "feed": b["feed"][:6],
@@ -454,6 +482,7 @@ class OnlineRoomStore:
             "armorDamage": req.armorDamage,
             "armorBroken": req.armorBroken,
             "skillName": req.skillName or "BEAM ATTACK",
+            "skillSlot": req.skillSlot,
         }
 
         if is_pvp and req.targetPlayerId and req.targetPlayerId in b["players"]:
@@ -481,6 +510,30 @@ class OnlineRoomStore:
         b["seq"] += 1
         return self._serialize_battle(room), hit_meta, [x["playerId"] for x in room["members"]]
 
+    def battle_action(self, code: str, req: BattleActionRequest) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        actor = b["players"].get(req.playerId)
+        actor_name = actor["commanderName"] if actor else (req.commanderName or req.playerId)
+        actor_unit = actor.get("unitId", req.unitId) if actor else (req.unitId or "Unicorn")
+        b["seq"] += 1
+        action_meta = {
+            "actionSeq": b["seq"],
+            "actorId": req.playerId,
+            "actorName": actor_name,
+            "actorUnitId": actor_unit,
+            "skillSlot": req.skillSlot,
+            "skillName": req.skillName or "ATTACK",
+            "targetIndex": req.targetIndex,
+            "targetPlayerId": req.targetPlayerId,
+        }
+        b["lastAction"] = action_meta
+        b["feed"].insert(0, f"{actor_name} CAST {action_meta['skillName'].upper()}")
+        del b["feed"][10:]
+        return self._serialize_battle(room), action_meta, [x["playerId"] for x in room["members"]]
+
     def battle_self(self, code: str, req: BattleSelfSyncRequest) -> tuple[dict[str, Any], list[str]]:
         room = self.rooms.get(code.upper())
         if not room:
@@ -493,6 +546,13 @@ class OnlineRoomStore:
             p["armor"] = float(req.armor)
             p["maxArmor"] = float(req.maxArmor)
             p["alive"] = req.hp > 0
+            # Re-evaluate PvP winner cleanly (e.g. if defender survived via Dodge/Parry!)
+            if room["mode"] == "PVP ARENA" and len(b["players"]) >= 2:
+                alive_players = [pl for pl in b["players"].values() if pl.get("alive", False)]
+                if len(alive_players) >= 2:
+                    b["winner"] = ""
+                elif len(alive_players) == 1:
+                    b["winner"] = f"PVP:{alive_players[0]['playerId']}"
         b["seq"] += 1
         return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
 
@@ -529,6 +589,22 @@ class OnlineRoomStore:
                     b["turnNumber"] = int(b.get("turnNumber", 1)) + 1
         b["seq"] += 1
         return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
+
+    def battle_abort(self, code: str, req: BattleAbortRequest) -> tuple[dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="Room not found")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        actor = b["players"].get(req.playerId)
+        actor_name = actor["commanderName"] if actor else (req.commanderName or req.playerId)
+        room["status"] = "aborted"
+        b["aborted"] = True
+        b["abortedBy"] = actor_name
+        b["feed"].insert(0, f"{actor_name} LEFT THE MATCH — RETURNING TO LOBBY")
+        del b["feed"][10:]
+        b["seq"] += 1
+        members = [x["playerId"] for x in room["members"]]
+        return self._serialize_battle(room), members
 
     def battle_state(self, code: str) -> dict[str, Any]:
         room = self.rooms.get(code.upper())
@@ -937,8 +1013,12 @@ async def send_cloud_gift(player_id: str, body: GiftRequest):
 
 
 @app.get("/api/rooms")
-def list_online_rooms():
-    return {"rooms": room_store.list_rooms(), "maxPlayers": MAX_ROOM_PLAYERS}
+def list_online_rooms(mode: str = ""):
+    rooms = room_store.list_rooms()
+    clean_mode = (mode or "").strip().upper()
+    if clean_mode:
+        rooms = [r for r in rooms if (r.get("mode") or "").strip().upper() == clean_mode]
+    return {"rooms": rooms, "maxPlayers": MAX_ROOM_PLAYERS}
 
 
 @app.get("/api/rooms/{code}")
@@ -1020,6 +1100,15 @@ async def init_room_battle(code: str, body: BattleInitRequest):
     return {"battle": battle}
 
 
+@app.post("/api/rooms/{code}/battle/action")
+async def report_room_battle_action(code: str, body: BattleActionRequest):
+    battle, action_meta, members = room_store.battle_action(code, body)
+    event = {"event": "battle_sync", "battle": battle, "action": action_meta}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard({"event": "room_updated"})
+    return {"battle": battle, "action": action_meta}
+
+
 @app.post("/api/rooms/{code}/battle/hit")
 async def report_room_battle_hit(code: str, body: BattleHitRequest):
     battle, hit_meta, members = room_store.battle_hit(code, body)
@@ -1043,6 +1132,15 @@ async def end_room_battle_turn(code: str, body: BattleEndTurnRequest):
     event = {"event": "battle_sync", "battle": battle}
     await hub.push_to_room(members, event)
     await hub.broadcast_dashboard({"event": "room_updated"})
+    return {"battle": battle}
+
+
+@app.post("/api/rooms/{code}/battle/abort")
+async def abort_room_battle(code: str, body: BattleAbortRequest):
+    battle, members = room_store.battle_abort(code, body)
+    event = {"event": "battle_sync", "battle": battle}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard({"event": "room_updated", "closedCode": code.upper()})
     return {"battle": battle}
 
 
