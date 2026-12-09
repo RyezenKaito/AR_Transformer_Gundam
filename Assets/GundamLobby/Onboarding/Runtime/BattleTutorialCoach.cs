@@ -208,10 +208,21 @@ namespace GundamLobby
                 }
                 if (reactionAlertGo) reactionAlertGo.SetActive(false);
                 EnterStep(5);
+                if (canvasGo) canvasGo.SetActive(false);
                 return;
             }
 
-            if (skipped || step >= 5) return;
+            if (skipped || step >= 5)
+            {
+                if (canvasGo && canvasGo.activeSelf) canvasGo.SetActive(false);
+                return;
+            }
+
+            // Hide tutorial banner cleanly during Ultimate cinematics or result screens so nothing overlaps
+            bool hideForCinematic = package.Cinematic || package.Victory || package.Defeat;
+            if (canvasGo && canvasGo.activeSelf == hideForCinematic)
+                canvasGo.SetActive(!hideForCinematic);
+            if (hideForCinematic) return;
 
             bool incoming = IsIncomingAttack();
             bool playerTurn = IsPlayerTurn();

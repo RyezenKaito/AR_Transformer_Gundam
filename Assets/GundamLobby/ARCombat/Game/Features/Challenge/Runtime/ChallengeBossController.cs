@@ -43,8 +43,10 @@ namespace GundamGame.Challenge
         public float ParryRate=>Rate(BattleReactionResult.FullBlock)+Rate(BattleReactionResult.HalfBlock);
         public string LastDecision=>Skill.name+" / BURST "+Burst+" / "+ai.Source;
         public event Action ClashRequested;
+        public static event Action<int, string> BossSkillStarted;
         public Func<DemoFighter, int, int> DecisionOverride;
         readonly Queue<BattleReactionResult> reactions=new();
+        Coroutine remoteReplayRoutine;
         EnemyProfile.Move move;
         AnimationEvent[] events;
         int cursor,hits;
@@ -95,6 +97,31 @@ namespace GundamGame.Challenge
             move=profile.moves[SkillIndex];
             move.hits=Skill.hitTimes.Length;move.damage=Mathf.RoundToInt(Skill.TotalMultiplier*EffectiveAttack);
             events=Skill.animation.events.OrderBy(e=>e.time).ThenBy(e=>e.intParameter).ToArray();
+            if(spend)BossSkillStarted?.Invoke(SkillIndex,Skill.name);
+        }
+
+        public void PlayRemoteVisualSkill(int skillIndex, DemoFighter remoteTarget)
+        {
+            if(!remoteTarget || !fighter || !fighter.IsAlive || ClashActive) return;
+            if(remoteReplayRoutine != null) { StopCoroutine(remoteReplayRoutine); remoteReplayRoutine = null; }
+            remoteReplayRoutine = StartCoroutine(RemoteVisualSkillRoutine(skillIndex, remoteTarget));
+        }
+
+        System.Collections.IEnumerator RemoteVisualSkillRoutine(int skillIndex, DemoFighter remoteTarget)
+        {
+            Target = remoteTarget;
+            BeginSkill(skillIndex, spend: false);
+            buffAdded = true;
+            float elapsed = 0f;
+            float dur = Mathf.Max(0.25f, Duration);
+            while(elapsed < dur && fighter && fighter.IsAlive && !ClashActive)
+            {
+                Evaluate(elapsed, _ => { });
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+            FinishAction(false);
+            remoteReplayRoutine = null;
         }
         public void Evaluate(float time,Action<EnemyProfile.Cue> dispatch)
         {

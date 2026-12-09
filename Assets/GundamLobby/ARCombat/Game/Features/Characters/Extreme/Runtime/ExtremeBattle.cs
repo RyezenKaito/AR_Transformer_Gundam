@@ -413,7 +413,7 @@ namespace GundamGame.CombatDemo
 
         void ReadInput()
         {
-            if(IsStoryBattle || Cinematic || Paused)return;
+            if(IsStoryBattle || Cinematic || Paused || GundamLobby.OnlineBattleSync.IsPvpTurnLocked)return;
             var key=Keyboard.current;
             if(key!=null)
             {

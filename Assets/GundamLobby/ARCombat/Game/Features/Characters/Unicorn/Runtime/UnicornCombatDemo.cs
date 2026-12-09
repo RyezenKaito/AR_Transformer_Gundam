@@ -366,8 +366,17 @@ namespace GundamGame.Unicorn
                 case Phase.Select:
                 case Phase.Victory:
                     Sample("Idle",idleClock,true);
+                    if(player&&player.visual)
+                    {
+                        float bob=Mathf.Sin(idleClock*2f)*.11f;
+                        float pitch=Mathf.Sin(idleClock*1.45f)*1.5f;
+                        float roll=Mathf.Cos(idleClock*1.22f)*1.3f;
+                        player.visual.localPosition=visualHome+new Vector3(0f,bob,0f);
+                        player.visual.localRotation=visualRotation*Quaternion.Euler(pitch,0f,roll);
+                    }
                     break;
                 case Phase.Defeat:
+                    if(player&&player.visual)player.visual.localPosition=visualHome;
                     player.visual.localRotation=visualRotation;
                     Sample("Defeat",clock);
                     break;
@@ -556,6 +565,7 @@ namespace GundamGame.Unicorn
         }
 
         public Func<DemoFighter, bool> BeforeEnemyTurnIntercept;
+        public bool EnemiesFrozenForTest { get; set; }
 
         public void ResumeAfterExternalDomain() => Advance();
 
@@ -566,6 +576,7 @@ namespace GundamGame.Unicorn
             if(!enemies.Any(e=>e.IsAlive)){State=Phase.Victory;Notice="MISSION COMPLETE";return;}
             if(!enemies[TargetIndex].IsAlive)TargetIndex=Array.FindIndex(enemies,e=>e.IsAlive);
             acting=turns.TakeNext();
+            if(EnemiesFrozenForTest && acting!=player)acting=player;
             if(acting!=player && BeforeEnemyTurnIntercept!=null && BeforeEnemyTurnIntercept(acting))
             {
                 State=Phase.Select;
@@ -744,16 +755,20 @@ namespace GundamGame.Unicorn
             heading??=new GUIStyle(GUI.skin.label){fontSize=21,fontStyle=FontStyle.Bold,
                 normal={textColor=Cyan},alignment=TextAnchor.MiddleLeft};
             button??=new GUIStyle(GUI.skin.button){fontSize=15,fontStyle=FontStyle.Bold};
-            var old=GUI.matrix;
             float scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
-            GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)*.5f,(Screen.height-720*scale)*.5f,0),
-                Quaternion.identity,Vector3.one*scale);
-            GUI.color=new Color(.02f,.03f,.05f,.97f);
-            GUI.DrawTexture(new Rect(0,0,1280,66),Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(0,654,1280,66),Texture2D.whiteTexture);
+            float barH=Mathf.Round(56f*scale);
+            float barY=Screen.height-barH;
+            // Sleek bottom-only cinematic strip spanning full viewport width (no top black bar covering HUD/tutorial)
+            GUI.color=new Color(.015f,.032f,.055f,.84f);
+            GUI.DrawTexture(new Rect(0,barY,Screen.width,barH),Texture2D.whiteTexture);
+            GUI.color=new Color(.125f,.785f,.965f,.75f);
+            GUI.DrawTexture(new Rect(0,barY,Screen.width,Mathf.Max(1.5f,2f*scale)),Texture2D.whiteTexture);
             GUI.color=Color.white;
-            GUI.Label(new Rect(36,665,800,42),"RX-0    /    TOÀN LỰC PSYCHO-FRAME",heading);
-            if(GUI.Button(new Rect(1120,668,125,34),"BỎ QUA  ESC",button))SkipCinematic();
+            var old=GUI.matrix;
+            GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)*.5f,Screen.height-720*scale,0),
+                Quaternion.identity,Vector3.one*scale);
+            GUI.Label(new Rect(36,668,800,42),"RX-0    /    TOÀN LỰC PSYCHO-FRAME",heading);
+            if(GUI.Button(new Rect(1120,672,125,34),"BỎ QUA  ESC",button))SkipCinematic();
             GUI.matrix=old;
         }
     }

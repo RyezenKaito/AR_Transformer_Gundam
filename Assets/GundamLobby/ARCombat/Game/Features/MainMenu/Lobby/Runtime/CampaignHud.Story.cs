@@ -187,7 +187,9 @@ namespace GundamLobby
         void OpenOnlineInvite()
         {
             var dash=UnityEngine.Object.FindFirstObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
-            OnlineSquadPanel.For(dash).Open(SortieSession.ModeTitle,currentStageId,deployCallback);
+            string protoMode=SortieSession.IsChallenge?"CHALLENGE":(SortieSession.IsPvP?"PVP ARENA":"CAMPAIGN");
+            int maxP=protoMode=="PVP ARENA"?2:4;
+            OnlineSquadPanel.For(dash).Open(protoMode,currentStageId,deployCallback,maxP);
         }
         public void RefreshInviteLabel()
         {

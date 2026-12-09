@@ -134,10 +134,11 @@ namespace GundamLobby
             var subtitle=Label("NHẬT KÝ CHIẾN DỊCH // MÀN 01",content,.05f,.804f,.47f,.853f,27,Cyan);
             subtitle.characterSpacing=1.6f;
             ImageBox("Heading accent",content,.035f,.818f,.038f,.954f,new Color(.32f,.94f,.99f,.75f));
-            var backButton=MakeButton("ESC // QUAY LẠI",content,.838f,.876f,.962f,.939f,back,28,true);
+            var backButton=MakeButton("ESC // QUAY LẠI",content,.796f,.876f,.918f,.939f,back,26,true);
             var backSurface=(LobbyShape)backButton.targetGraphic;
             backSurface.color=new Color(.63f,.89f,.91f,.98f);
             backSurface.gradient=backSurface.gradientVertical=true;
+            MakeCloseXButton(content,.928f,.876f,.966f,.939f,back);
             backSurface.gradientEnd=new Color(.30f,.65f,.72f,.98f);
             var backLabel=backButton.GetComponentInChildren<TMP_Text>();
             backLabel.color=Deep;
@@ -235,7 +236,7 @@ namespace GundamLobby
             for(int i=0;i<2;i++)
             {
                 string key=names[i];
-                float x=.792f+i*.100f;
+                float x=.742f+i*.100f;
                 var chip=Panel(Area("Resource "+key,bar,x,.14f,x+.092f,.86f),pillFill,pillBorder,6f);
                 var shape=chip.GetComponent<LobbyShape>();
                 shape.thickness=1f;shape.raycastTarget=true;
@@ -259,7 +260,29 @@ namespace GundamLobby
                 var plus=plusGo.gameObject.AddComponent<LobbyHeaderIcon>();
                 plus.symbol=LobbyHeaderIcon.Symbol.Plus;plus.color=plusColor;plus.raycastTarget=false;
             }
+            MakeCloseXButton(bar,.948f,.14f,.986f,.86f,back);
             RefreshWallet();
+        }
+
+        Button MakeCloseXButton(Transform parent,float x0,float y0,float x1,float y1,Action action)
+        {
+            var normalCol=new Color(.24f,.06f,.09f,.96f);
+            var borderCol=new Color(.95f,.42f,.44f,.95f);
+            var rect=Panel(Area("Close X",parent,x0,y0,x1,y1),normalCol,borderCol,8f);
+            var graphic=rect.GetComponent<LobbyShape>();
+            graphic.thickness=1.6f;
+            graphic.raycastTarget=true;
+            var btn=rect.gameObject.AddComponent<Button>();
+            btn.targetGraphic=graphic;
+            btn.transition=Selectable.Transition.None;
+            btn.onClick.AddListener(()=>action());
+            var nav=btn.navigation;nav.mode=Navigation.Mode.None;btn.navigation=nav;
+            var hover=rect.gameObject.AddComponent<LobbyHover>();
+            hover.surface=graphic;hover.normal=normalCol;hover.hover=new Color(.42f,.11f,.15f,1f);hover.pressed=new Color(.56f,.14f,.18f,1f);
+            var lbl=Label("X",rect,0f,0f,1f,1f,24,White,TextAlignmentOptions.Center);
+            lbl.fontStyle=FontStyles.Bold;
+            lbl.enableAutoSizing=false;
+            return btn;
         }
         public void RefreshWallet()
         {

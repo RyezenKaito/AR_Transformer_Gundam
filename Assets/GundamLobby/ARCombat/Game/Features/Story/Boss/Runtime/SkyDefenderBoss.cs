@@ -76,6 +76,20 @@ namespace GundamGame.Story.Boss
             if(package.rouge)package.rouge.ReactionResolved+=OnReaction;
         }
         void OnReaction(BattleReactionResult result){if(result!=BattleReactionResult.Hit)defended++;}
+        void Update()
+        {
+            if (actionRunning || ClashActive || bakingPose || !model || !fighter || !fighter.IsAlive) return;
+            float t = Time.time;
+            float bob = Mathf.Sin(t * 1.9f) * 0.16f;
+            model.SetLocalPositionAndRotation(modelHome + new Vector3(0f, bob, 0f),
+                modelRotation * Quaternion.Euler(Mathf.Sin(t * 1.3f) * 2.2f, Mathf.Sin(t * 0.85f) * 3f, Mathf.Cos(t * 1.2f) * 1.8f));
+            if (wings != null && wingRest != null)
+            {
+                float flutter = Mathf.Sin(t * 2.4f) * 4.5f;
+                for (int i = 0; i < wings.Length && i < wingRest.Length; i++)
+                    if (wings[i]) wings[i].localRotation = wingRest[i] * Quaternion.Euler(0f, (i % 2 == 0 ? 1f : -1f) * flutter, 0f);
+            }
+        }
         void OnDestroy()
         {
             if(!package)return;

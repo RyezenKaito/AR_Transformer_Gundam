@@ -93,7 +93,7 @@
     </section>
 
     <section class="card">
-      <h2>Online Squad &amp; PvP Rooms (Max 4 Players)</h2>
+      <h2>Online Rooms · PvP Arena (Max 2) &amp; Challenge Co-op (Max 4)</h2>
       <table>
         <thead>
           <tr><th>Code</th><th>Mode</th><th>Stage</th><th>Slots</th><th>Members</th><th>Demo Action</th></tr>
@@ -138,44 +138,52 @@
 </main>
 
 <script>
+async function fetchJsonSafe(url) {
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+  return res.json();
+}
+
 async function refreshAll() {
+  const hb = document.getElementById('healthBadge');
   try {
     const [h, p, t, c, r] = await Promise.all([
-      fetch('/health').then(res => res.json()),
-      fetch('/api/players').then(res => res.json()),
-      fetch('/api/transactions?limit=25').then(res => res.json()),
-      fetch('/api/config').then(res => res.json()),
-      fetch('/api/rooms').then(res => res.json()),
+      fetchJsonSafe('/health'),
+      fetchJsonSafe('/api/players'),
+      fetchJsonSafe('/api/transactions?limit=25'),
+      fetchJsonSafe('/api/config'),
+      fetchJsonSafe('/api/rooms'),
     ]);
-    const hb = document.getElementById('healthBadge');
-    hb.textContent = `API OK · DB ${h.database.toUpperCase()} · ONLINE ${h.onlinePlayers}`;
+    hb.textContent = `API OK · DB ${(h.database || 'OK').toUpperCase()} · ONLINE ${h.onlinePlayers ?? 0}`;
     hb.classList.add('ok');
 
     const tbody = document.getElementById('playersBody');
-    if (!p.players.length) {
+    const players = Array.isArray(p.players) ? p.players : [];
+    if (!players.length) {
       tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">No synced players yet. Launch Unity or send a Cloud Drop to create one.</td></tr>';
     } else {
-      tbody.innerHTML = p.players.map(u => `
+      tbody.innerHTML = players.map(u => `
         <tr>
           <td><code>${u.playerId}</code></td>
           <td><b>${u.commanderName}</b></td>
-          <td>${Number(u.credits).toLocaleString()}</td>
-          <td>${Number(u.crystals).toLocaleString()}</td>
-          <td>${u.fCores}</td>
-          <td>v${u.version}</td>
+          <td>${Number(u.credits || 0).toLocaleString()}</td>
+          <td>${Number(u.crystals || 0).toLocaleString()}</td>
+          <td>${u.fCores ?? 0}</td>
+          <td>v${u.version ?? 1}</td>
           <td><span class="pill ${u.online ? 'on' : 'off'}">${u.online ? 'LIVE' : 'IDLE'}</span></td>
         </tr>`).join('');
       const input = document.getElementById('giftPlayer');
-      if (input.value === 'commander_01' && p.players[0]) input.value = p.players[0].playerId;
+      if (input.value === 'commander_01' && players[0]) input.value = players[0].playerId;
     }
 
     const roomsBody = document.getElementById('roomsBody');
     if (roomsBody) {
-      if (!r.rooms || !r.rooms.length) {
-        roomsBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No active online rooms yet. Open Battle &rarr; Deploy &rarr; Invite Friends in Unity.</td></tr>';
+      const rooms = Array.isArray(r.rooms) ? r.rooms : [];
+      if (!rooms.length) {
+        roomsBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No active online rooms yet. Open Battle &rarr; PvP Arena (1v1) or Challenge &rarr; Invite Co-op in Unity.</td></tr>';
       } else {
-        roomsBody.innerHTML = r.rooms.map(rm => {
-          const names = rm.members.map(m => `${m.commanderName} (${m.unitId})`).join(', ');
+        roomsBody.innerHTML = rooms.map(rm => {
+          const names = (rm.members || []).map(m => `${m.commanderName} (${m.unitId})`).join(', ');
           const full = rm.playerCount >= rm.maxPlayers;
           return `<tr>
             <td><code><b>${rm.code}</b></code></td>
@@ -190,8 +198,9 @@ async function refreshAll() {
     }
 
     const feed = document.getElementById('txFeed');
-    feed.innerHTML = t.transactions.length
-      ? t.transactions.map(x => `<div class="feed-item"><b>[${x.type.toUpperCase()}]</b> <code>${x.playerId}</code> — ${x.summary}<small>${new Date(x.createdAt).toLocaleString()}</small></div>`).join('')
+    const txs = Array.isArray(t.transactions) ? t.transactions : [];
+    feed.innerHTML = txs.length
+      ? txs.map(x => `<div class="feed-item"><b>[${(x.type || 'SYNC').toUpperCase()}]</b> <code>${x.playerId}</code> — ${x.summary}<small>${new Date(x.createdAt).toLocaleString()}</small></div>`).join('')
       : '<div style="color:var(--muted)">No transactions recorded yet.</div>';
 
     if (c.config) {
@@ -202,13 +211,15 @@ async function refreshAll() {
       if (active !== document.getElementById('cfgMotd')) document.getElementById('cfgMotd').value = c.config.motd || '';
     }
   } catch (err) {
-    document.getElementById('healthBadge').textContent = 'API ERROR';
+    hb.classList.remove('ok');
+    hb.textContent = 'RECONNECTING API...';
   }
 }
 
 async function simFriend(code) {
   const n = Math.floor(10 + Math.random() * 89);
-  const unit = n % 2 === 0 ? 'Unicorn' : 'StrikeRouge';
+  const units = ['Unicorn', 'StrikeRouge', 'Extreme'];
+  const unit = units[n % units.length];
   await fetch(`/api/rooms/${encodeURIComponent(code)}/join`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -262,12 +273,13 @@ function connectWs() {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${proto}://${location.host}/ws/dashboard`);
   const badge = document.getElementById('wsBadge');
-  ws.onopen = () => { badge.textContent = 'WS: REAL-TIME LIVE'; badge.classList.add('ok'); };
+  ws.onopen = () => { badge.textContent = 'WS: REAL-TIME LIVE'; badge.classList.add('ok'); refreshAll(); };
   ws.onmessage = () => refreshAll();
   ws.onclose = () => { badge.textContent = 'WS: RECONNECTING...'; badge.classList.remove('ok'); setTimeout(connectWs, 2500); };
 }
 
 refreshAll();
+setInterval(refreshAll, 3000);
 connectWs();
 </script>
 </body>

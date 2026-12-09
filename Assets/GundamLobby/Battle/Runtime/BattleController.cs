@@ -56,6 +56,7 @@ namespace GundamLobby
         TMP_Text onlinePvpLabel;
         TMP_Text onlinePvpSubLabel;
         BattleHologramEnhancer hologramEnhancer;
+        Button battleCloseXButton;
 
         void Awake(){battleCanvas.SetActive(false);stage.SetActive(false);}
         void OnEnable(){VietnameseLocalizer.LanguageChanged+=OnLanguageChanged;}
@@ -75,7 +76,7 @@ namespace GundamLobby
             EnsureHologramEnhancer();
             ExpandPinLabelBounds();
             SyncModeCardIndices();
-            Fit();EnsureOnlinePvpButton();RefreshOnlinePvpLabel();SyncPinLabels();SelectMode(SelectedMode);SetDifficulty(Advanced);toast.alpha=0;toastUntil=0;
+            Fit();EnsureOnlinePvpButton();EnsureBattleCloseXButton();RefreshOnlinePvpLabel();SyncPinLabels();SelectMode(SelectedMode);SetDifficulty(Advanced);toast.alpha=0;toastUntil=0;
             BattleOpened?.Invoke(this);
         }
         void ApplySharpCameraRendering()
@@ -246,6 +247,57 @@ namespace GundamLobby
             OnlineSquadPanel.SquadChanged-=RefreshOnlinePvpLabel;
             OnlineSquadPanel.SquadChanged+=RefreshOnlinePvpLabel;
         }
+        void EnsureBattleCloseXButton()
+        {
+            if(battleCloseXButton||!battleCanvas)return;
+            var screen=battleCanvas.transform.Find("Battle Screen");
+            if(!screen)return;
+            var font=AuthSession.FindVietnameseFont(modeLabel?modeLabel.font:null);
+            if(!font)return;
+
+            // Shift Battle Command Header resource chips left so the top-right X never overlaps CRYSTALS
+            var header=screen.Find("Battle Command Header");
+            if(header)
+            {
+                var nav=header.GetComponent<LobbyNavigationBar>();
+                if(nav&&nav.resourceButtons!=null)
+                {
+                    for(int i=0;i<nav.resourceButtons.Length;i++)
+                    {
+                        if(!nav.resourceButtons[i])continue;
+                        var rt=(RectTransform)nav.resourceButtons[i].transform;
+                        rt.anchoredPosition+=new Vector2(-62f,0f);
+                    }
+                }
+            }
+
+            battleCloseXButton=ProgressionUi.Button("Battle Close X","X",screen,font,1852f,20f,48f,48f,Close,false);
+            battleCloseXButton.transform.SetAsLastSibling();
+            var xShape=battleCloseXButton.GetComponent<LobbyShape>();
+            if(xShape)
+            {
+                xShape.color=new Color(.24f,.06f,.09f,.96f);
+                xShape.border=new Color(.95f,.42f,.44f,.95f);
+                xShape.cut=8f;
+                xShape.thickness=1.6f;
+                xShape.SetVerticesDirty();
+            }
+            var xHover=battleCloseXButton.GetComponent<LobbyHover>();
+            if(xHover)
+            {
+                xHover.normal=new Color(.24f,.06f,.09f,.96f);
+                xHover.hover=new Color(.42f,.11f,.15f,1f);
+                xHover.pressed=new Color(.56f,.14f,.18f,1f);
+            }
+            var xLbl=battleCloseXButton.GetComponentInChildren<TMP_Text>();
+            if(xLbl)
+            {
+                xLbl.enableAutoSizing=false;
+                xLbl.fontSize=22f;
+                xLbl.fontStyle=FontStyles.Bold;
+                xLbl.color=Color.white;
+            }
+        }
         void StyleOnlinePvpCard(bool selected)
         {
             if(!onlinePvpShape||!onlinePvpHover)return;
@@ -297,7 +349,7 @@ namespace GundamLobby
                 return;
             }
             PlayerSelectionData.Equip(unit.id);
-            OnlineSquadPanel.For(dashboard).Open("PVP ARENA","PVP_ARENA",LaunchOnlinePvp);
+            OnlineSquadPanel.For(dashboard).Open("PVP ARENA","PVP_ARENA",LaunchOnlinePvp, 2);
         }
         void LaunchOnlinePvp()
         {

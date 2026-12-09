@@ -199,13 +199,14 @@ namespace GundamGame.Story
         void ShowResult(string title, string detail, string primary = null, string destination = null,
             bool showLobby = true, bool showRetry = false, bool showResume = false)
         {
+            bool isOnlineMulti = GundamLobby.SortieSession.IsPvP || !string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode);
             primaryDestination = destination;
             resultTitle.text = title;
             resultDetail.text = detail;
-            primaryButton.gameObject.SetActive(primary != null);
+            primaryButton.gameObject.SetActive(primary != null && !isOnlineMulti);
             primaryLabel.text = primary ?? string.Empty;
             lobbyButton.gameObject.SetActive(showLobby);
-            if (retryButton) retryButton.gameObject.SetActive(showRetry);
+            if (retryButton) retryButton.gameObject.SetActive(showRetry && !isOnlineMulti);
             if (resumeButton) resumeButton.gameObject.SetActive(showResume);
             resultPanel.SetActive(true);
             var visible = new[]{resumeButton,retryButton,primaryButton,lobbyButton}
@@ -230,6 +231,8 @@ namespace GundamGame.Story
                 return;
             }
             changingScene = true;
+            if (scenePath == StoryStage.LobbyScenePath)
+                GundamLobby.OnlineBattleSync.NotifyLocalLeaveBattle();
             resultTitle.text = "ĐANG TẢI";
             primaryButton.interactable = lobbyButton.interactable = false;
             if (retryButton) retryButton.interactable = false;

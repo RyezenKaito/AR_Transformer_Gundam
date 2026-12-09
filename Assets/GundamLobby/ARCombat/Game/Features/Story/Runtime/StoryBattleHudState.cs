@@ -21,34 +21,40 @@ namespace GundamGame.Story
 
         public bool Visible => !Paused && !package.Cinematic && !package.Victory && !package.Defeat;
         public bool Paused => Extreme ? Extreme.Paused : Unicorn ? Unicorn.IsPaused : !Rouge.gameplayEnabled;
-        public bool PlayerTurn => Visible && (Extreme ? Extreme.Ready : Unicorn ? Unicorn.HasStarted && Unicorn.CanChooseAction :
+        public bool PlayerTurn => Visible && !GundamLobby.OnlineBattleSync.IsPvpTurnLocked && (Extreme ? Extreme.Ready : Unicorn ? Unicorn.HasStarted && Unicorn.CanChooseAction :
             Rouge.Phase==RougeBattleDemo.BattlePhase.PlayerTurn);
-        public bool Incoming => Visible && (Extreme ? Extreme.Incoming : Unicorn ? Unicorn.IsIncomingAttack :
-            Rouge.Phase==RougeBattleDemo.BattlePhase.EnemyWindup && Rouge.IncomingCanDefend);
-        public bool CanDefend => Incoming && (Extreme ? Extreme.CanDefend : Unicorn ? Unicorn.CanDefend : !Rouge.DefenseConsumed);
+        public bool Incoming => Visible && (GundamLobby.OnlineBattleSync.PvpReactionActive || (Extreme ? Extreme.Incoming : Unicorn ? Unicorn.IsIncomingAttack :
+            Rouge.Phase==RougeBattleDemo.BattlePhase.EnemyWindup && Rouge.IncomingCanDefend));
+        public bool CanDefend => Incoming && (GundamLobby.OnlineBattleSync.PvpReactionActive ? GundamLobby.OnlineBattleSync.PvpCanDefend : (Extreme ? Extreme.CanDefend : Unicorn ? Unicorn.CanDefend : !Rouge.DefenseConsumed));
         public DemoFighter Player => package.player;
         public string CallSign => Extreme ? "EXTREME GUNDAM" : Unicorn ? "UNICORN" : "STRIKE ROUGE";
-        public DemoFighter Actor => Extreme ? Extreme.Acting : Unicorn ? Unicorn.Acting : Rouge.CurrentActor;
+        public DemoFighter Actor => GundamLobby.OnlineBattleSync.PvpReactionActive && GundamLobby.OnlineBattleSync.PvpIncomingAttacker ? GundamLobby.OnlineBattleSync.PvpIncomingAttacker : (Extreme ? Extreme.Acting : Unicorn ? Unicorn.Acting : Rouge.CurrentActor);
         public DemoFighter Target => Extreme ? Extreme.Target : Unicorn ? Unicorn.Target : Rouge.Target;
         public DemoFighter[] Opponents => package.Opponents;
         public Camera Camera => package.battleCamera;
         public RougeHudArt Art => Extreme ? Extreme.hudArt : Unicorn ? Unicorn.hudArt : Rouge.hudPrefab ? Rouge.hudPrefab.art : null;
         public int Burst => Extreme ? Extreme.Burst : Unicorn ? Unicorn.Burst : Rouge.Burst;
-        public float Duration => Extreme ? Extreme.WindupDuration : Unicorn ? Unicorn.WindupDuration : Rouge.IncomingDuration;
-        public float Remaining => Extreme ? Extreme.IncomingRemaining : Unicorn ? Unicorn.DefenseRemaining : (float)Rouge.IncomingSecondsRemaining;
-        public float DodgeWindow => Extreme ? .40f : Unicorn ? UnicornCombatDemo.DodgeWindow : Rouge.dodgeWindow;
-        public float ParryWindow => Extreme ? .22f : Unicorn ? UnicornCombatDemo.ParryWindow : Rouge.parryWindow;
-        public string AttackName => Extreme ? Extreme.IncomingMove : Unicorn ? Unicorn.IncomingMove : Rouge.IncomingMove;
+        public float Duration => GundamLobby.OnlineBattleSync.PvpReactionActive ? GundamLobby.OnlineBattleSync.PvpReactionDuration : (Extreme ? Extreme.WindupDuration : Unicorn ? Unicorn.WindupDuration : Rouge.IncomingDuration);
+        public float Remaining => GundamLobby.OnlineBattleSync.PvpReactionActive ? GundamLobby.OnlineBattleSync.PvpReactionRemaining : (Extreme ? Extreme.IncomingRemaining : Unicorn ? Unicorn.DefenseRemaining : (float)Rouge.IncomingSecondsRemaining);
+        public float DodgeWindow => GundamLobby.OnlineBattleSync.PvpReactionActive ? GundamLobby.OnlineBattleSync.PvpDodgeWindow : (Extreme ? .40f : Unicorn ? UnicornCombatDemo.DodgeWindow : Rouge.dodgeWindow);
+        public float ParryWindow => GundamLobby.OnlineBattleSync.PvpReactionActive ? GundamLobby.OnlineBattleSync.PvpParryWindow : (Extreme ? .22f : Unicorn ? UnicornCombatDemo.ParryWindow : Rouge.parryWindow);
+        public string AttackName => GundamLobby.OnlineBattleSync.PvpReactionActive ? GundamLobby.OnlineBattleSync.PvpIncomingMove : (Extreme ? Extreme.IncomingMove : Unicorn ? Unicorn.IncomingMove : Rouge.IncomingMove);
         int Attack => Unicorn ? Unicorn.EffectiveAttack : Player.attack;
         int Defense => Unicorn ? Unicorn.EffectiveDefense : Player.defense;
         public bool GuaranteedEvade => Actor && Player.speed>Actor.speed;
         public bool FullBlock => Actor && RougeBattleDemo.ParryMultiplier(Defense,Actor.CombatAttack)==0;
 
         public void Subscribe(Action<BattleReactionResult> callback)
-        { if(Extreme)Extreme.ReactionResolved+=callback; else if(Unicorn)Unicorn.ReactionResolved+=callback; else Rouge.ReactionResolved+=callback; }
+        {
+            GundamLobby.OnlineBattleSync.PvpReactionResolved+=callback;
+            if(Extreme)Extreme.ReactionResolved+=callback; else if(Unicorn)Unicorn.ReactionResolved+=callback; else Rouge.ReactionResolved+=callback;
+        }
 
         public void Unsubscribe(Action<BattleReactionResult> callback)
-        { if(Extreme)Extreme.ReactionResolved-=callback; else if(Unicorn)Unicorn.ReactionResolved-=callback; else if(Rouge)Rouge.ReactionResolved-=callback; }
+        {
+            GundamLobby.OnlineBattleSync.PvpReactionResolved-=callback;
+            if(Extreme)Extreme.ReactionResolved-=callback; else if(Unicorn)Unicorn.ReactionResolved-=callback; else if(Rouge)Rouge.ReactionResolved-=callback;
+        }
 
         public void PreviewTurns(List<DemoFighter> turns)
         { if(Extreme)Extreme.PreviewTurns(turns,5); else if(Unicorn)Unicorn.PreviewTurns(turns,5); else Rouge.PreviewTurns(turns,5); }
@@ -65,12 +71,15 @@ namespace GundamGame.Story
         public bool Cast(int slot)
         {
             if(!PlayerTurn || Burst<Cost(slot))return false;
-            return Extreme ? Extreme.Cast(slot) : Unicorn ? Unicorn.SelectSkill(slot)&&Unicorn.ExecuteSkill() : Rouge.TryUseSkill(slot);
+            bool ok = Extreme ? Extreme.Cast(slot) : Unicorn ? Unicorn.SelectSkill(slot)&&Unicorn.ExecuteSkill() : Rouge.TryUseSkill(slot);
+            if(ok) GundamLobby.OnlineBattleSync.NotifyLocalActionStarted(slot, SkillName(slot));
+            return ok;
         }
 
         public void Defend(bool parry)
         {
             if(!CanDefend)return;
+            if(GundamLobby.OnlineBattleSync.PvpReactionActive){GundamLobby.OnlineBattleSync.TriggerPvpDefend(parry);return;}
             if(Extreme)Extreme.Defend(parry);
             else if(Unicorn)Unicorn.Defend(parry);
             else Rouge.TryDefense(parry);

@@ -192,6 +192,7 @@ namespace GundamGame.Story
 
         void ConfirmSkill()
         {
+            if(GundamLobby.OnlineBattleSync.IsPvpTurnLocked)return;
             if(selectedSkill<0 || !battle.Cast(selectedSkill))return;
             selectedSkill=-1;
         }

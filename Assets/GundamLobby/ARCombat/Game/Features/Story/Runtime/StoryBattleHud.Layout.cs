@@ -41,6 +41,8 @@ namespace GundamGame.Story
                 arrow.gameObject.SetActive(i==0);
                 timeline[i]=new TimelineCard(plate,number,portrait,name,arrow);
             }
+            if(GundamLobby.SortieSession.IsPvP || !string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode))
+                panel.gameObject.SetActive(false);
         }
 
         void BuildStageIdentity()

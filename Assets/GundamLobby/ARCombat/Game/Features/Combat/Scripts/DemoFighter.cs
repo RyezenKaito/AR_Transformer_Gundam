@@ -101,6 +101,7 @@ namespace GundamGame.CombatDemo
         }
 
         public bool IsApplyingRemoteSync { get; private set; }
+        public bool IsRemoteAttacking { get; set; }
 
         public void SetRemotePool(int newMaxHealth, float newMaxArmor)
         {

@@ -139,7 +139,10 @@ namespace GundamGame.CombatDemo
             refreshAt=Time.unscaledTime+.05f;
             view.SetSafeAreaPreview(null);
             var p=battle.Player;
-            bool own=battle.Ready && !battle.Paused;
+            bool hideTimeline=GundamLobby.SortieSession.IsPvP || !string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode);
+            bool pvpLocked=GundamLobby.OnlineBattleSync.IsPvpTurnLocked;
+            bool own=battle.Ready && !battle.Paused && !pvpLocked;
+            view.phaseText.gameObject.SetActive(!hideTimeline);
             view.phaseText.text=battle.Paused?"PAUSED":!p.IsAlive?"DEFEAT":!battle.Acting?"VICTORY":
                 battle.IsCasting?"EXA SYSTEM / EXECUTING":own?"YOUR TURN":"ENEMY ACTION";
             view.phaseText.color=own?Cyan:Amber;
@@ -176,20 +179,28 @@ namespace GundamGame.CombatDemo
                 view.targetButtons[i].GetComponent<MechaPlateGraphic>().TintEdge(enemy==target?Rose:Border);
             }
             RefreshSkills(own);
-            battle.PreviewTurns(order,view.turnNames.Length);
-            for(int i=0;i<view.turnNames.Length;i++)
+            if(hideTimeline)
             {
-                view.turnFrames[i].gameObject.SetActive(i<order.Count);
-                if(i>=order.Count)continue;
-                var actor=order[i];
-                view.turnNames[i].text=$"{(i==0?"NOW":(i+1).ToString("00"))} / {actor.displayName.ToUpperInvariant()}";
-                view.turnFrames[i].TintEdge(i==0?Cyan:Border);
-                int enemy=System.Array.IndexOf(battle.Enemies,actor);
-                Sprite sprite=null;
-                if(actor.TryGetComponent<EnemyBrain>(out var brain)&&brain.profile.portrait)sprite=brain.profile.portrait;
-                else if(view.art)sprite=actor==p?view.art.playerPortrait:
-                    enemy>=0&&enemy<view.art.enemyPortraits.Length?view.art.enemyPortraits[enemy]:null;
-                Outfit(view.turnPortraits[i],sprite);
+                if(view.turnFrames.Length>0 && view.turnFrames[0] && view.turnFrames[0].transform.parent)
+                    view.turnFrames[0].transform.parent.gameObject.SetActive(false);
+            }
+            else
+            {
+                battle.PreviewTurns(order,view.turnNames.Length);
+                for(int i=0;i<view.turnNames.Length;i++)
+                {
+                    view.turnFrames[i].gameObject.SetActive(i<order.Count);
+                    if(i>=order.Count)continue;
+                    var actor=order[i];
+                    view.turnNames[i].text=$"{(i==0?"NOW":(i+1).ToString("00"))} / {actor.displayName.ToUpperInvariant()}";
+                    view.turnFrames[i].TintEdge(i==0?Cyan:Border);
+                    int enemy=System.Array.IndexOf(battle.Enemies,actor);
+                    Sprite sprite=null;
+                    if(actor.TryGetComponent<EnemyBrain>(out var brain)&&brain.profile.portrait)sprite=brain.profile.portrait;
+                    else if(view.art)sprite=actor==p?view.art.playerPortrait:
+                        enemy>=0&&enemy<view.art.enemyPortraits.Length?view.art.enemyPortraits[enemy]:null;
+                    Outfit(view.turnPortraits[i],sprite);
+                }
             }
             if(view.statsPanel.gameObject.activeSelf)
                 view.statsText.text=$"HP       {p.Health} / {p.maxHealth}\nARMOR    {p.Armor:0} / {p.maxArmor}\nATTACK   {p.attack}\nDEF      {p.defense}\nSPEED    {p.speed}\nBREAK    {p.breakDamage}\nBURST    {battle.Burst} / 5";

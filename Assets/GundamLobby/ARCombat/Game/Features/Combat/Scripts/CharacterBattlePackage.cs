@@ -15,7 +15,15 @@ namespace GundamGame.CombatDemo
         public bool Cinematic => extreme ? extreme.Cinematic : unicorn ? unicorn.Cinematic : rouge.presentation && rouge.presentation.CinematicActive;
         public bool Victory => extreme ? Array.TrueForAll(extreme.Enemies, e => !e || !e.IsAlive) : unicorn ? unicorn.State==UnicornCombatDemo.Phase.Victory : rouge.Phase==RougeBattleDemo.BattlePhase.Victory;
         public bool Defeat => extreme ? !player.IsAlive : unicorn ? unicorn.State==UnicornCombatDemo.Phase.Defeat : rouge.Phase==RougeBattleDemo.BattlePhase.Defeat;
+        public bool PlayerReady => extreme ? extreme.Ready : unicorn ? (unicorn.HasStarted && unicorn.CanChooseAction) : rouge && rouge.Phase == RougeBattleDemo.BattlePhase.PlayerTurn;
         public DemoFighter[] Opponents => extreme ? extreme.Enemies : unicorn ? unicorn.enemies : rouge.enemies;
+
+        public void SetEnemiesFrozenForTest(bool value)
+        {
+            if (extreme) extreme.SetEnemiesFrozen(value);
+            else if (unicorn) unicorn.EnemiesFrozenForTest = value;
+            else if (rouge) rouge.SetEnemiesFrozenForTest(value);
+        }
 
         public void SetPaused(bool paused)
         {
@@ -67,6 +75,7 @@ namespace GundamGame.CombatDemo
         {
             if (extreme)
             {
+                extreme.IsStoryBattle = true;
                 extreme.ConfigureStoryCamera(focus, pitchYaw, distance, freeOrbit, farClip, fov);
                 battleCamera = extreme.View;
                 return;

@@ -134,6 +134,13 @@ namespace GundamGame.Unicorn
             Draw(new[]{origin,origin+dir*.35f},Core*1.8f,.20f,.11f);
             Play(2);
         }
+        public void PrismStrike(Vector3 origin,Vector3 target,Color tint,float width)
+        {
+            var dir=(target-origin).normalized;
+            Draw(new[]{origin,target},tint*1.55f,width,.24f);
+            Draw(new[]{origin,target},Core*1.8f,width*.32f,.19f);
+            Draw(new[]{origin,origin+dir*.35f},Core*1.8f,width*.85f,.11f);
+        }
         public void Impact(Vector3 point,float size,Color tint,bool large)
         {
             int count=large?14:7;

@@ -148,6 +148,31 @@ namespace GundamLobby
             StartCoroutine(LoadStage(globalIdx));
         }
 
+        public void DeployOnlineStage(string stageId, bool isChallenge)
+        {
+            EnsureInitialized();
+            if(transitioning)return;
+            if(!GameSessionManager.EquippedGundam || runtimeStages==null || runtimeStages.Length==0)return;
+            int normalLimit = StoryCampaignCatalog.MapsCount * StoryCampaignCatalog.LevelsPerMap;
+            int globalIdx = isChallenge ? Mathf.Min(normalLimit, runtimeStages.Length - 1) : 0;
+            if(!string.IsNullOrEmpty(stageId))
+            {
+                string norm = stageId.Trim().ToUpperInvariant().Replace("CH-0", "CH-");
+                for(int i=0;i<StoryCampaignCatalog.Stages.Length && i<runtimeStages.Length;i++)
+                {
+                    if(string.Equals(StoryCampaignCatalog.Stages[i].stageId, norm, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        globalIdx = i;
+                        break;
+                    }
+                }
+            }
+            var stage = runtimeStages[globalIdx];
+            if(!stage || SceneUtility.GetBuildIndexByScenePath(stage.scenePath) < 0)return;
+            hud.ShowLoading(stage.locationName);
+            StartCoroutine(LoadStage(globalIdx));
+        }
+
         void Update()
         {
             if(hud==null||(CurrentPage==Page.Closed && !transitioning))return;

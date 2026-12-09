@@ -422,6 +422,8 @@ namespace GundamGame.CombatDemo
             victim.ReceiveCombatHit(amount,armorDamage,guard);
         }
         public Func<DemoFighter, bool> BeforeEnemyTurnIntercept;
+        bool enemiesFrozenForTest;
+        public void SetEnemiesFrozenForTest(bool value) => enemiesFrozenForTest = value;
 
         public void ResumeAfterExternalDomain()
         {
@@ -439,6 +441,7 @@ namespace GundamGame.CombatDemo
                 if(CurrentActor==null)yield break;
                 if(CurrentActor==player)
                 {Phase=BattlePhase.PlayerTurn;LastMessage="YOUR TURN / tap any enemy, choose a skill, then EXECUTE";yield break;}
+                if(enemiesFrozenForTest)continue;
                 if(BeforeEnemyTurnIntercept!=null && BeforeEnemyTurnIntercept(CurrentActor))
                     yield break;
                 yield return EnemyAttack(CurrentActor);

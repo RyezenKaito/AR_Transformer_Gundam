@@ -567,6 +567,27 @@ namespace GundamGame.Story
                 yield break;
             }
 
+            if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode) && GundamLobby.OnlineSquadPanel.LastLaunchedRoom != null)
+            {
+                string rMode = GundamLobby.OnlineSquadPanel.LastLaunchedRoom.mode ?? "";
+                if (string.Equals(rMode, "PVP ARENA", StringComparison.OrdinalIgnoreCase))
+                {
+                    GundamLobby.SortieSession.Mode = 1;
+                    GundamLobby.SortieSession.LocationName = "PVP ARENA";
+                }
+                else if (string.Equals(rMode, "CHALLENGE", StringComparison.OrdinalIgnoreCase))
+                {
+                    GundamLobby.SortieSession.Mode = 2;
+                }
+                if (GundamLobby.OnlineSquadPanel.LastLaunchedRoom.members != null)
+                {
+                    string myPid = GundamLobby.CloudSyncClient.PlayerId;
+                    var me = GundamLobby.OnlineSquadPanel.LastLaunchedRoom.members.FirstOrDefault(m => m != null && m.playerId == myPid);
+                    if (me != null && PlayerSelectionData.Supports(me.unitId))
+                        PlayerSelectionData.Equip(me.unitId);
+                }
+            }
+
             bool isTutorial = GundamLobby.SortieSession.IsTutorialTrial;
             bool isTraining = GundamLobby.SortieSession.Practice && !isTutorial;
             bool isPvp = GundamLobby.SortieSession.IsPvP && !isTutorial;
@@ -636,96 +657,140 @@ namespace GundamGame.Story
                     _ => new[] { new Vector3(6.6f, 0f, 2.05f), new Vector3(5.8f, 0f, 0f), new Vector3(6.6f, 0f, -2.05f) }
                 };
 
-                var opponents = new DemoFighter[enemyCount];
-                for (int i = 0; i < opponents.Length; i++)
+                DemoFighter[] opponents;
+                var allyActors = new Dictionary<string, DemoFighter>();
+                bool hasRealPvpRival = false;
+
+                if (isPvp)
                 {
-                    Vector3 enemyPos = origin + enemyOffsets[i];
-                    Vector3 toPlayer = origin - enemyPos;
-                    toPlayer.y = 0f;
-                    Quaternion enemyRot = toPlayer.sqrMagnitude > 0.001f
-                        ? Quaternion.LookRotation(toPlayer.normalized, Vector3.up)
-                        : Quaternion.Euler(0f, -90f, 0f);
+                    var launchedRoom = GundamLobby.OnlineSquadPanel.LastLaunchedRoom;
+                    string myId = GundamLobby.CloudSyncClient.PlayerId;
+                    GundamLobby.OnlineSquadPanel.RoomMemberDto rival = null;
+                    if (launchedRoom != null && launchedRoom.members != null)
+                        rival = launchedRoom.members.FirstOrDefault(m => m != null && m.playerId != myId);
 
-                    var def = runtimeStage.opponents[i];
-                    var enemyObj = Instantiate(def.prefab, enemyPos, enemyRot, root.transform);
-                    opponents[i] = enemyObj.GetComponent<DemoFighter>();
-                    if (!opponents[i])
-                        throw new InvalidOperationException("Enemy prefab has no DemoFighter.");
+                    hasRealPvpRival = rival != null;
+                    string rivalUnitId = rival != null && PlayerSelectionData.Supports(rival.unitId)
+                        ? rival.unitId
+                        : (PlayerSelectionData.EquippedId == PlayerSelectionData.DefaultId ? PlayerSelectionData.RougeId : PlayerSelectionData.DefaultId);
+                    string rivalName = rival != null ? $"[PVP] {rival.commanderName}" : "[PVP] RIVAL GUNDAM";
 
-                    bool isBossUnit = !isTraining && !isPvp && plan.isBoss && i == 0;
-                    bool hasSkyBoss = enemyObj.TryGetComponent<GundamGame.Story.Boss.SkyDefenderBoss>(out var skyBoss);
-                    bool hasChallengeBoss = enemyObj.TryGetComponent<GundamGame.Challenge.ChallengeBossController>(out var challengeBoss);
-
-                    if (hasSkyBoss && skyBoss.settings)
+                    Vector3 rivalPos = origin + new Vector3(6.0f, 0f, 0f);
+                    Quaternion rivalRot = Quaternion.LookRotation((origin - rivalPos).normalized, Vector3.up);
+                    var rivalFighter = SpawnOnlineGundamActor(rivalUnitId, rivalName, rivalPos, rivalRot, root.transform, enemyAsset);
+                    opponents = new[] { rivalFighter };
+                }
+                else
+                {
+                    opponents = new DemoFighter[enemyCount];
+                    for (int i = 0; i < opponents.Length; i++)
                     {
-                        var runtimeSettings = Instantiate(skyBoss.settings);
-                        runtimeSettings.hideFlags = HideFlags.HideAndDontSave;
-                        float modeHp = GundamLobby.SortieSession.EnemyHpScale;
-                        float modeAtk = GundamLobby.SortieSession.EnemyAtkScale;
-                        float modeArmor = GundamLobby.SortieSession.EnemyArmorScale;
-                        runtimeSettings.maxHP = Mathf.Max(1, Mathf.RoundToInt(runtimeSettings.maxHP * modeHp));
-                        runtimeSettings.maxShield = Mathf.Max(0, Mathf.RoundToInt(runtimeSettings.maxShield * modeArmor));
-                        runtimeSettings.incomingDamageScale *= modeAtk;
-                        skyBoss.settings = runtimeSettings;
-                        runtimeBossConfigs.Add(runtimeSettings);
+                        Vector3 enemyPos = origin + enemyOffsets[i];
+                        Vector3 toPlayer = origin - enemyPos;
+                        toPlayer.y = 0f;
+                        Quaternion enemyRot = toPlayer.sqrMagnitude > 0.001f
+                            ? Quaternion.LookRotation(toPlayer.normalized, Vector3.up)
+                            : Quaternion.Euler(0f, -90f, 0f);
 
-                        opponents[i].maxHealth = runtimeSettings.maxHP;
-                        opponents[i].maxArmor = runtimeSettings.maxShield;
-                        opponents[i].attack = runtimeSettings.attack;
-                        opponents[i].defense = runtimeSettings.defense;
-                        opponents[i].speed = runtimeSettings.speed;
-                        opponents[i].displayName = isBossArena && bossConfig && !string.IsNullOrEmpty(bossConfig.bossDisplayName)
-                            ? bossConfig.bossDisplayName
-                            : "SKY DEFENDER";
-                    }
-                    else if (hasChallengeBoss && challengeBoss.definition)
-                    {
-                        var runtimeDef = Instantiate(challengeBoss.definition);
-                        runtimeDef.hideFlags = HideFlags.HideAndDontSave;
-                        runtimeDef.maxHP = Mathf.Max(1, Mathf.RoundToInt(runtimeDef.maxHP * GundamLobby.SortieSession.EnemyHpScale));
-                        runtimeDef.maxArmor = Mathf.Max(0, Mathf.RoundToInt(runtimeDef.maxArmor * GundamLobby.SortieSession.EnemyArmorScale));
-                        runtimeDef.attack = Mathf.Max(1, Mathf.RoundToInt(runtimeDef.attack * GundamLobby.SortieSession.EnemyAtkScale));
-                        challengeBoss.definition = runtimeDef;
-                        runtimeBossConfigs.Add(runtimeDef);
+                        var def = runtimeStage.opponents[i];
+                        var enemyObj = Instantiate(def.prefab, enemyPos, enemyRot, root.transform);
+                        opponents[i] = enemyObj.GetComponent<DemoFighter>();
+                        if (!opponents[i])
+                            throw new InvalidOperationException("Enemy prefab has no DemoFighter.");
 
-                        opponents[i].maxHealth = runtimeDef.maxHP;
-                        opponents[i].maxArmor = runtimeDef.maxArmor;
-                        opponents[i].attack = runtimeDef.attack;
-                        opponents[i].defense = runtimeDef.defense;
-                        opponents[i].speed = runtimeDef.speed;
-                        opponents[i].breakDamage = runtimeDef.breakDamage;
-                        opponents[i].displayName = isBossArena && bossConfig && !string.IsNullOrEmpty(bossConfig.bossDisplayName)
-                            ? bossConfig.bossDisplayName
-                            : runtimeDef.displayName;
-                    }
-                    else
-                    {
-                        float hpScale = GundamLobby.SortieSession.EnemyHpScale * ((isTraining || isPvp) ? 1.0f : plan.hpMult) * (isBossUnit && !isBossArena ? 1.25f : 1f);
-                        float atkScale = GundamLobby.SortieSession.EnemyAtkScale * (isTraining ? 0.65f : (isPvp ? 1.0f : plan.atkMult)) * (isBossUnit && !isBossArena ? 1.15f : 1f);
-                        float armorScale = GundamLobby.SortieSession.EnemyArmorScale * (isBossUnit ? 1.25f : 1f);
-                        if (!Mathf.Approximately(atkScale, 1f) &&
-                            enemyObj.TryGetComponent<EnemyBrain>(out var brain))
+                        bool isBossUnit = !isTraining && !isPvp && plan.isBoss && i == 0;
+                        bool hasSkyBoss = enemyObj.TryGetComponent<GundamGame.Story.Boss.SkyDefenderBoss>(out var skyBoss);
+                        bool hasChallengeBoss = enemyObj.TryGetComponent<GundamGame.Challenge.ChallengeBossController>(out var challengeBoss);
+
+                        if (hasSkyBoss && skyBoss.settings)
                         {
-                            var adjusted = Instantiate(brain.profile);
-                            adjusted.moves = (EnemyProfile.Move[])brain.profile.moves.Clone();
-                            for (int m = 0; m < adjusted.moves.Length; m++)
-                                adjusted.moves[m].damage = Mathf.Max(1, Mathf.RoundToInt(adjusted.moves[m].damage * atkScale));
-                            runtimeEnemyProfiles.Add(adjusted);
-                            brain.profile = adjusted;
+                            var runtimeSettings = Instantiate(skyBoss.settings);
+                            runtimeSettings.hideFlags = HideFlags.HideAndDontSave;
+                            float modeHp = GundamLobby.SortieSession.EnemyHpScale;
+                            float modeAtk = GundamLobby.SortieSession.EnemyAtkScale;
+                            float modeArmor = GundamLobby.SortieSession.EnemyArmorScale;
+                            runtimeSettings.maxHP = Mathf.Max(1, Mathf.RoundToInt(runtimeSettings.maxHP * modeHp));
+                            runtimeSettings.maxShield = Mathf.Max(0, Mathf.RoundToInt(runtimeSettings.maxShield * modeArmor));
+                            runtimeSettings.incomingDamageScale *= modeAtk;
+                            skyBoss.settings = runtimeSettings;
+                            runtimeBossConfigs.Add(runtimeSettings);
+
+                            opponents[i].maxHealth = runtimeSettings.maxHP;
+                            opponents[i].maxArmor = runtimeSettings.maxShield;
+                            opponents[i].attack = runtimeSettings.attack;
+                            opponents[i].defense = runtimeSettings.defense;
+                            opponents[i].speed = runtimeSettings.speed;
+                            opponents[i].displayName = isBossArena && bossConfig && !string.IsNullOrEmpty(bossConfig.bossDisplayName)
+                                ? bossConfig.bossDisplayName
+                                : "SKY DEFENDER";
                         }
-
-                        opponents[i].maxHealth = Mathf.Max(1, Mathf.RoundToInt(opponents[i].maxHealth * hpScale));
-                        opponents[i].attack = Mathf.Max(1, Mathf.RoundToInt(opponents[i].attack * atkScale));
-                        opponents[i].maxArmor = isBossArena ? Mathf.Max(420, Mathf.RoundToInt(opponents[i].maxArmor * armorScale)) : Mathf.Max(0, Mathf.RoundToInt(opponents[i].maxArmor * armorScale));
-                        if (isBossArena)
+                        else if (hasChallengeBoss && challengeBoss.definition)
                         {
-                            opponents[i].speed = Mathf.Max(opponents[i].speed, 165);
-                            opponents[i].displayName = "RX-78-X OVERLORD";
+                            var runtimeDef = Instantiate(challengeBoss.definition);
+                            runtimeDef.hideFlags = HideFlags.HideAndDontSave;
+                            runtimeDef.maxHP = Mathf.Max(1, Mathf.RoundToInt(runtimeDef.maxHP * GundamLobby.SortieSession.EnemyHpScale));
+                            runtimeDef.maxArmor = Mathf.Max(0, Mathf.RoundToInt(runtimeDef.maxArmor * GundamLobby.SortieSession.EnemyArmorScale));
+                            runtimeDef.attack = Mathf.Max(1, Mathf.RoundToInt(runtimeDef.attack * GundamLobby.SortieSession.EnemyAtkScale));
+                            challengeBoss.definition = runtimeDef;
+                            runtimeBossConfigs.Add(runtimeDef);
+
+                            opponents[i].maxHealth = runtimeDef.maxHP;
+                            opponents[i].maxArmor = runtimeDef.maxArmor;
+                            opponents[i].attack = runtimeDef.attack;
+                            opponents[i].defense = runtimeDef.defense;
+                            opponents[i].speed = runtimeDef.speed;
+                            opponents[i].breakDamage = runtimeDef.breakDamage;
+                            opponents[i].displayName = isBossArena && bossConfig && !string.IsNullOrEmpty(bossConfig.bossDisplayName)
+                                ? bossConfig.bossDisplayName
+                                : runtimeDef.displayName;
                         }
                         else
                         {
-                            string prefix = isBossUnit ? "[BOSS] " : (GundamLobby.SortieSession.IsChallenge ? "[ELITE] " : "");
-                            opponents[i].displayName = $"{prefix}{opponents[i].displayName} {i + 1:00}";
+                            float hpScale = GundamLobby.SortieSession.EnemyHpScale * ((isTraining || isPvp) ? 1.0f : plan.hpMult) * (isBossUnit && !isBossArena ? 1.25f : 1f);
+                            float atkScale = GundamLobby.SortieSession.EnemyAtkScale * (isTraining ? 0.65f : (isPvp ? 1.0f : plan.atkMult)) * (isBossUnit && !isBossArena ? 1.15f : 1f);
+                            float armorScale = GundamLobby.SortieSession.EnemyArmorScale * (isBossUnit ? 1.25f : 1f);
+                            if (!Mathf.Approximately(atkScale, 1f) &&
+                                enemyObj.TryGetComponent<EnemyBrain>(out var brain))
+                            {
+                                var adjusted = Instantiate(brain.profile);
+                                adjusted.moves = (EnemyProfile.Move[])brain.profile.moves.Clone();
+                                for (int m = 0; m < adjusted.moves.Length; m++)
+                                    adjusted.moves[m].damage = Mathf.Max(1, Mathf.RoundToInt(adjusted.moves[m].damage * atkScale));
+                                runtimeEnemyProfiles.Add(adjusted);
+                                brain.profile = adjusted;
+                            }
+
+                            opponents[i].maxHealth = Mathf.Max(1, Mathf.RoundToInt(opponents[i].maxHealth * hpScale));
+                            opponents[i].attack = Mathf.Max(1, Mathf.RoundToInt(opponents[i].attack * atkScale));
+                            opponents[i].maxArmor = isBossArena ? Mathf.Max(420, Mathf.RoundToInt(opponents[i].maxArmor * armorScale)) : Mathf.Max(0, Mathf.RoundToInt(opponents[i].maxArmor * armorScale));
+                            if (isBossArena)
+                            {
+                                opponents[i].speed = Mathf.Max(opponents[i].speed, 165);
+                                opponents[i].displayName = "RX-78-X OVERLORD";
+                            }
+                            else
+                            {
+                                string prefix = isBossUnit ? "[BOSS] " : (GundamLobby.SortieSession.IsChallenge ? "[ELITE] " : "");
+                                opponents[i].displayName = $"{prefix}{opponents[i].displayName} {i + 1:00}";
+                            }
+                        }
+                    }
+
+                    // Online Co-op: spawn teammates' real 3D Ally Gundams flanking the player
+                    if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode) &&
+                        GundamLobby.OnlineSquadPanel.LastLaunchedRoom != null &&
+                        GundamLobby.OnlineSquadPanel.LastLaunchedRoom.members != null)
+                    {
+                        string myId = GundamLobby.CloudSyncClient.PlayerId;
+                        Vector3[] flankOffsets = { new Vector3(-0.8f, 0f, 2.2f), new Vector3(-0.8f, 0f, -2.2f), new Vector3(-2.1f, 0f, 0f) };
+                        int idx = 0;
+                        foreach (var m in GundamLobby.OnlineSquadPanel.LastLaunchedRoom.members)
+                        {
+                            if (m == null || m.playerId == myId) continue;
+                            Vector3 allyPos = origin + flankOffsets[Mathf.Min(idx, flankOffsets.Length - 1)];
+                            var ally = SpawnOnlineGundamActor(m.unitId, m.commanderName, allyPos, Quaternion.Euler(0f, 90f, 0f), root.transform, enemyAsset);
+                            allyActors[m.playerId] = ally;
+                            idx++;
                         }
                     }
                 }
@@ -775,10 +840,13 @@ namespace GundamGame.Story
                 GundamLobby.GundamBgmManager.ClearBattleModifiers();
                 GundamLobby.GundamBgmManager.SetState(isBossTheme ? GundamLobby.BgmState.Boss : GundamLobby.BgmState.Battle, 0.85f);
 
+                if (isPvp && hasRealPvpRival)
+                    package.SetEnemiesFrozenForTest(true);
+
                 if (!string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode))
                 {
                     var sync = root.AddComponent<GundamLobby.OnlineBattleSync>();
-                    sync.Bind(GundamLobby.SortieSession.OnlineRoomCode, package, assets ? assets.bodyFont : null);
+                    sync.Bind(GundamLobby.SortieSession.OnlineRoomCode, package, assets ? assets.bodyFont : null, allyActors);
                 }
 
                 if (isBossArena && opponents.Length > 0)
@@ -860,7 +928,9 @@ namespace GundamGame.Story
         void LateUpdate()
         {
             if (paused || resultShown || !activePackage || (bossDomain && bossDomain.IsDomainRunning)) return;
-            if (activePackage.Victory)
+            bool won = activePackage.Victory || (GundamLobby.SortieSession.IsPvP && activePackage.Opponents != null && activePackage.Opponents.Length > 0 && activePackage.Opponents.All(e => !e || !e.IsAlive));
+            bool lost = activePackage.Defeat || (GundamLobby.SortieSession.IsPvP && activePackage.player && !activePackage.player.IsAlive);
+            if (won)
             {
                 bool isTutorialTrial = GundamLobby.SortieSession.IsTutorialTrial;
                 if (!isTutorialTrial && (GundamLobby.SortieSession.IsCampaign || GundamLobby.SortieSession.IsChallenge) && runtimeStage) runtimeStage.MarkCleared();
@@ -888,7 +958,7 @@ namespace GundamGame.Story
                     nextIdx,
                     showRetry: !isTutorialTrial);
             }
-            else if (activePackage.Defeat)
+            else if (lost)
             {
                 resultShown = true;
                 GundamLobby.GundamBgmManager.PlayStinger(GundamLobby.BgmState.Defeat);
@@ -1010,13 +1080,14 @@ namespace GundamGame.Story
         void ShowResult(string title, string detail, string primary = null, int nextStageIdx = -1,
             bool showLobby = true, bool showRetry = false, bool showResume = false)
         {
+            bool isOnlineMulti = GundamLobby.SortieSession.IsPvP || !string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode);
             primaryNextIndex = nextStageIdx;
             resultTitle.text = title;
             resultDetail.text = detail;
-            primaryButton.gameObject.SetActive(primary != null && nextStageIdx >= 0);
+            primaryButton.gameObject.SetActive(primary != null && nextStageIdx >= 0 && !isOnlineMulti);
             primaryLabel.text = primary ?? string.Empty;
             lobbyButton.gameObject.SetActive(showLobby);
-            retryButton.gameObject.SetActive(showRetry);
+            retryButton.gameObject.SetActive(showRetry && !isOnlineMulti);
             resumeButton.gameObject.SetActive(showResume);
             overlayRoot.SetActive(true);
 
@@ -1048,6 +1119,7 @@ namespace GundamGame.Story
         {
             if (changingScene) return;
             changingScene = true;
+            GundamLobby.OnlineBattleSync.NotifyLocalLeaveBattle();
             SetButtonsInteractable(false);
             resultTitle.text = "ĐANG TẢI";
             resultDetail.text = "SẢNH CHÍNH";
@@ -1064,6 +1136,129 @@ namespace GundamGame.Story
             if (lobbyButton) lobbyButton.interactable = interactable;
             if (retryButton) retryButton.interactable = interactable;
             if (resumeButton) resumeButton.interactable = interactable;
+        }
+
+        DemoFighter SpawnOnlineGundamActor(string unitId, string displayLabel, Vector3 pos, Quaternion rot, Transform parent, EnemyProfile fallbackProfile)
+        {
+            string cleanId = PlayerSelectionData.Supports(unitId) ? unitId : PlayerSelectionData.DefaultId;
+            var prof = PlayerSelectionData.Load(cleanId);
+            var pkg = prof && prof.combatPrefab ? prof.combatPrefab.GetComponent<CharacterBattlePackage>() : null;
+            DemoFighter fighter;
+
+            if (pkg && pkg.extreme && pkg.extreme.modelPrefab)
+            {
+                var holder = new GameObject("Online Gundam / " + cleanId);
+                holder.transform.SetParent(parent, false);
+                holder.transform.SetPositionAndRotation(pos, rot);
+                var model = Instantiate(pkg.extreme.modelPrefab, holder.transform);
+                var renders = model.GetComponentsInChildren<Renderer>(true);
+                if (renders.Length > 0)
+                {
+                    var b = renders[0].bounds;
+                    foreach (var r in renders) b.Encapsulate(r.bounds);
+                    float sc = 2f / Mathf.Max(.01f, b.size.y);
+                    model.transform.localScale *= sc;
+                    model.transform.position += (holder.transform.position - new Vector3(b.center.x, b.min.y, b.center.z)) * sc;
+                }
+                model.transform.RotateAround(holder.transform.position, Vector3.up, 180f);
+                fighter = holder.AddComponent<DemoFighter>();
+                fighter.visual = model.transform;
+                fighter.height = 2f;
+            }
+            else if (pkg && pkg.player)
+            {
+                var clone = Instantiate(pkg.player.gameObject, pos, rot, parent);
+                clone.name = "Online Gundam / " + cleanId;
+                fighter = clone.GetComponent<DemoFighter>();
+            }
+            else
+            {
+                var fallback = Instantiate(fallbackProfile.prefab, pos, rot, parent);
+                if (fallback.TryGetComponent<EnemyBrain>(out var eb)) Destroy(eb);
+                fighter = fallback.GetComponent<DemoFighter>();
+            }
+
+            if (prof) prof.ApplyStats(fighter);
+            fighter.displayName = displayLabel;
+            fighter.ResetFighter();
+
+            var idleMotion = fighter.gameObject.AddComponent<MechaIdleMotion>();
+            idleMotion.unitId = cleanId;
+            idleMotion.fighter = fighter;
+            idleMotion.visualTarget = fighter.visual ? fighter.visual : fighter.transform;
+            var ufx = fighter.gameObject.AddComponent<GundamGame.Unicorn.UnicornCombatEffects>();
+            ufx.Initialize(idleMotion.visualTarget.gameObject);
+            idleMotion.unicornFx = ufx;
+
+            if (pkg && pkg.unicorn && pkg.unicorn.clips != null)
+            {
+                var clips = pkg.unicorn.clips;
+                idleMotion.idleClip = Array.Find(clips, c => c && (c.name == "Idle" || c.name == "Unicorn_Idle"));
+                idleMotion.skillClips[0] = (prof && prof.skills != null && prof.skills.Length > 0 && prof.skills[0].animation)
+                    ? prof.skills[0].animation : Array.Find(clips, c => c && (c.name == "TwinVulcan" || c.name == "Unicorn_TwinVulcan"));
+                idleMotion.skillClips[1] = (prof && prof.skills != null && prof.skills.Length > 1 && prof.skills[1].animation)
+                    ? prof.skills[1].animation : Array.Find(clips, c => c && (c.name == "PsychoFrameAwakening" || c.name == "Unicorn_PsychoFrameAwakening"));
+                idleMotion.skillClips[2] = (prof && prof.skills != null && prof.skills.Length > 2 && prof.skills[2].animation)
+                    ? prof.skills[2].animation : Array.Find(clips, c => c && (c.name == "BeamMagnum" || c.name == "Unicorn_BeamMagnum"));
+                idleMotion.skillClips[3] = (prof && prof.skills != null && prof.skills.Length > 3 && prof.skills[3].animation)
+                    ? prof.skills[3].animation : Array.Find(clips, c => c && (c.name == "FullBurst" || c.name == "Unicorn_FullBurst"));
+                GameObject sampleGo = idleMotion.visualTarget.gameObject;
+                if (pkg.unicorn.model)
+                {
+                    string targetName = pkg.unicorn.model.name;
+                    foreach (var tr in fighter.GetComponentsInChildren<Transform>(true))
+                        if (tr != fighter.transform && tr.name == targetName) { sampleGo = tr.gameObject; break; }
+                }
+                else if (idleMotion.visualTarget.childCount > 0)
+                    sampleGo = idleMotion.visualTarget.GetChild(0).gameObject;
+                idleMotion.sampleTarget = sampleGo;
+                idleMotion.hoverAmplitude = 0.11f;
+                idleMotion.swayDegrees = 1.5f;
+            }
+            else if (pkg && pkg.rouge && pkg.rouge.presentation && pkg.rouge.presentation.animationRig && pkg.rouge.presentation.animationRig.idle)
+            {
+                var rig = pkg.rouge.presentation.animationRig;
+                idleMotion.idleClip = rig.idle;
+                idleMotion.skillClips[0] = rig.antenna ? rig.antenna : rig.rifle;
+                idleMotion.skillClips[1] = rig.blade ? rig.blade : rig.rifle;
+                idleMotion.skillClips[2] = rig.barrage ? rig.barrage : rig.rifle;
+                idleMotion.skillClips[3] = rig.launcher ? rig.launcher : rig.barrage;
+                idleMotion.sampleTarget = fighter.gameObject;
+                idleMotion.usePlayableAnimator = true;
+                idleMotion.hoverAmplitude = 0.08f;
+                idleMotion.swayDegrees = 1.4f;
+            }
+            else
+            {
+                var efx = fighter.gameObject.AddComponent<ExtremeSkillEffects>();
+                efx.Initialize();
+                idleMotion.extremeFx = efx;
+                var smr = idleMotion.visualTarget.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if (smr && smr.bones != null && smr.bones.Length > 38)
+                {
+                    idleMotion.leftHand = smr.bones[16];
+                    idleMotion.rightHand = smr.bones[38];
+                }
+                var previewAnim = fighter.GetComponentInChildren<GundamLobby.LobbyPreviewAnimation>(true);
+                if (previewAnim)
+                {
+                    previewAnim.enabled = true;
+                    idleMotion.previewAnimation = previewAnim;
+                    idleMotion.idleClip = previewAnim.clip;
+                }
+                if (prof && prof.skills != null)
+                {
+                    for (int s = 0; s < 4 && s < prof.skills.Length; s++)
+                    {
+                        idleMotion.skillClips[s] = prof.skills[s].animation;
+                        idleMotion.skillDurations[s] = prof.skills[s].duration;
+                    }
+                }
+                idleMotion.hoverAmplitude = 0.11f;
+                idleMotion.swayDegrees = 1.8f;
+            }
+
+            return fighter;
         }
 
         void OnDestroy()
