@@ -302,7 +302,7 @@ namespace GundamGame.CombatDemo
 
             float t = clock + phaseOffset;
 
-            if (idleClip)
+            if (idleClip && !previewAnimation)
             {
                 float clipTime = idleClip.length > 0.001f ? Mathf.Repeat(clock, idleClip.length) : 0f;
                 if (graphReady && graph.IsValid())

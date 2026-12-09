@@ -57,7 +57,7 @@ namespace GundamLobby
         GameObject root;
         TMP_FontAsset font;
         TMP_Text headingLabel, headerSub, cloudBadge, noticeLabel, squadCountLabel;
-        TMP_Text inviteCodeValue, roomMetaLabel;
+        TMP_Text inviteCodeValue, roomMetaLabel, hostDescLabel, createBtnLabel, roomTipLabel;
         GameObject noRoomGroup, inRoomGroup;
         TMP_InputField joinCodeInput;
         Button createBtn, joinBtn, refreshBtn, copyCodeBtn, readyBtn, leaveBtn, deployBtn;
@@ -248,12 +248,13 @@ namespace GundamLobby
             noRoomGroup = ProgressionUi.Rect("No Room Group", rightPanel, 0, 0, 594, 620).gameObject;
             var hostTitle = MakeText("Host Title", "HOST A NEW ONLINE ROOM", noRoomGroup.transform, 0, 0, 594, 28, 20, BrightCyan);
             hostTitle.enableAutoSizing = false;
-            var hostDesc = MakeText("Host Desc", "Create a 4-player room on Cloud Server and share the 4-character Invite Code with up to 3 friends.", noRoomGroup.transform, 0, 32, 594, 50, 17, Muted);
-            hostDesc.textWrappingMode = TextWrappingModes.Normal;
-            hostDesc.enableAutoSizing = false;
+            hostDescLabel = MakeText("Host Desc", "Create a Co-op room on Cloud Server (MAX 4) and share the 4-character Invite Code with up to 3 friends.", noRoomGroup.transform, 0, 32, 594, 50, 17, Muted);
+            hostDescLabel.textWrappingMode = TextWrappingModes.Normal;
+            hostDescLabel.enableAutoSizing = false;
 
             createBtn = MakeButton("Create Room", "+  CREATE ONLINE ROOM (MAX 4)", noRoomGroup.transform, 0, 92, 594, 56,
                 () => StartCoroutine(CreateRoomRoutine()), new Color(.035f, .36f, .49f, .98f), Cyan);
+            createBtnLabel = createBtn.GetComponentInChildren<TMP_Text>();
 
             var joinHeading = MakeText("Join Heading", "JOIN FRIEND'S ROOM BY CODE", noRoomGroup.transform, 0, 176, 594, 28, 20, BrightCyan);
             joinHeading.enableAutoSizing = false;
@@ -304,14 +305,14 @@ namespace GundamLobby
             leaveBtn = MakeButton("Leave Room", "LEAVE ROOM", inRoomGroup.transform, 308, 178, 286, 52,
                 () => StartCoroutine(LeaveRoomRoutine()), new Color(.22f, .06f, .08f, .95f), new Color(.72f, .26f, .30f, .9f));
 
-            var roomTip = MakeText("Room Tip",
-                "• Friends open Battle → Deploy → Invite Friends and enter this code.\n" +
-                "• Maximum 4 players per room synced live via Docker Cloud WebSocket.\n" +
+            roomTipLabel = MakeText("Room Tip",
+                "• Friends open Challenge → Invite Co-op and enter this code.\n" +
+                "• Maximum 4 players per room synced live via Cloud WebSocket.\n" +
                 "• When Host clicks START MATCH, all squad members launch together!",
                 inRoomGroup.transform, 4, 256, 586, 150, 18, Muted);
-            roomTip.textWrappingMode = TextWrappingModes.Normal;
-            roomTip.lineSpacing = 8f;
-            roomTip.enableAutoSizing = false;
+            roomTipLabel.textWrappingMode = TextWrappingModes.Normal;
+            roomTipLabel.lineSpacing = 8f;
+            roomTipLabel.enableAutoSizing = false;
 
             // Primary Deploy button inside modal
             deployBtn = MakeButton("Deploy Online", "START   >", frame.transform, 932, 742, 594, 62, OnDeployClicked,
@@ -401,6 +402,18 @@ namespace GundamLobby
                 ? $"1v1 REAL-TIME GUNDAM DUEL  ·  MAX {max} PLAYERS"
                 : $"CO-OP BOSS RAID  ·  {currentStageId}  ·  MAX {max} PLAYERS";
             squadCountLabel.text = $"{count} / {max} PLAYERS";
+            if (hostDescLabel)
+                hostDescLabel.text = isPvp
+                    ? "Create a 1v1 PvP room on Cloud Server (MAX 2) and share the 4-character Invite Code with 1 opponent."
+                    : "Create a Co-op Boss room on Cloud Server (MAX 4) and share the 4-character Invite Code with up to 3 friends.";
+            if (createBtnLabel)
+                createBtnLabel.text = isPvp
+                    ? "+  CREATE 1v1 PVP ROOM (MAX 2)"
+                    : "+  CREATE CO-OP ROOM (MAX 4)";
+            if (roomTipLabel)
+                roomTipLabel.text = isPvp
+                    ? "• Opponent opens Battle → PvP Arena and enters this Invite Code.\n• Maximum 2 players (1v1) synced live via Cloud WebSocket.\n• When Host clicks START 1v1 DUEL, both pilots enter combat together!"
+                    : "• Friends open Challenge → Invite Co-op and enter this Invite Code.\n• Maximum 4 players per room synced live via Cloud WebSocket.\n• When Host clicks START CO-OP RAID, all squad members launch together!";
 
             SortieSession.OnlineRoomCode = inRoom ? currentRoom.code : "";
             SortieSession.OnlineSquadCount = count;

@@ -272,11 +272,38 @@ namespace GundamGame.Story
             {
                 var clips = pkg.unicorn.clips;
                 idleMotion.idleClip = System.Array.Find(clips, c => c && (c.name == "Idle" || c.name == "Unicorn_Idle"));
-                idleMotion.skillClips[0] = System.Array.Find(clips, c => c && (c.name == "TwinVulcan" || c.name == "Unicorn_TwinVulcan"));
-                idleMotion.skillClips[1] = System.Array.Find(clips, c => c && (c.name == "PsychoFrameAwakening" || c.name == "Unicorn_PsychoFrameAwakening"));
-                idleMotion.skillClips[2] = System.Array.Find(clips, c => c && (c.name == "BeamMagnum" || c.name == "Unicorn_BeamMagnum"));
-                idleMotion.skillClips[3] = System.Array.Find(clips, c => c && (c.name == "FullBurst" || c.name == "Unicorn_FullBurst"));
-                idleMotion.sampleTarget = idleMotion.visualTarget.gameObject;
+                idleMotion.skillClips[0] = (prof && prof.skills != null && prof.skills.Length > 0 && prof.skills[0].animation)
+                    ? prof.skills[0].animation
+                    : System.Array.Find(clips, c => c && (c.name == "TwinVulcan" || c.name == "Unicorn_TwinVulcan"));
+                idleMotion.skillClips[1] = (prof && prof.skills != null && prof.skills.Length > 1 && prof.skills[1].animation)
+                    ? prof.skills[1].animation
+                    : System.Array.Find(clips, c => c && (c.name == "PsychoFrameAwakening" || c.name == "Unicorn_PsychoFrameAwakening"));
+                idleMotion.skillClips[2] = (prof && prof.skills != null && prof.skills.Length > 2 && prof.skills[2].animation)
+                    ? prof.skills[2].animation
+                    : System.Array.Find(clips, c => c && (c.name == "BeamMagnum" || c.name == "Unicorn_BeamMagnum"));
+                idleMotion.skillClips[3] = (prof && prof.skills != null && prof.skills.Length > 3 && prof.skills[3].animation)
+                    ? prof.skills[3].animation
+                    : System.Array.Find(clips, c => c && (c.name == "FullBurst" || c.name == "Unicorn_FullBurst"));
+
+                // IMPORTANT: Unicorn clips animate relative to UnicornCombatDemo.model (child of Visual), NOT Visual itself!
+                GameObject sampleGo = idleMotion.visualTarget.gameObject;
+                if (pkg.unicorn.model)
+                {
+                    string targetName = pkg.unicorn.model.name;
+                    foreach (var tr in fighter.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (tr != fighter.transform && tr.name == targetName)
+                        {
+                            sampleGo = tr.gameObject;
+                            break;
+                        }
+                    }
+                }
+                else if (idleMotion.visualTarget.childCount > 0)
+                {
+                    sampleGo = idleMotion.visualTarget.GetChild(0).gameObject;
+                }
+                idleMotion.sampleTarget = sampleGo;
                 idleMotion.hoverAmplitude = 0.11f;
                 idleMotion.swayDegrees = 1.5f;
             }
