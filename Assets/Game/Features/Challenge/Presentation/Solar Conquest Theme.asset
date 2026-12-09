@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4e60a22809010c4d9970cf0c85763f8, type: 3}
+  m_Name: Solar Conquest Theme
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Challenge.ChallengeSelectionTheme
+  planets:
+  - accent: {r: 0.35, g: 0.84, b: 1, a: 1}
+    planetArt: {fileID: 21300000, guid: b54b2837ca4e07e48b1eaa2d0c83a906, type: 3}
+    bossArt: {fileID: 21300000, guid: 4b28ca00c75b7114fa5e7c9402b87f5b, type: 3}
+    tacticalRole: HIGH-SPEED PRESSURE / BURST DISRUPTION
+  - accent: {r: 1, g: 0.7, b: 0.31, a: 1}
+    planetArt: {fileID: 21300000, guid: 779315eed741bef40bb7487b55a496b1, type: 3}
+    bossArt: {fileID: 21300000, guid: de6db25df2d3f5f4abf0bae5e9adbe6f, type: 3}
+    tacticalRole: GOLDEN LOTUS / ARMORED SUSTAIN
+  - accent: {r: 1, g: 0.35, b: 0.21, a: 1}
+    planetArt: {fileID: 21300000, guid: 6cd9ddb45365c5f40aa6742c21902ea2, type: 3}
+    bossArt: {fileID: 21300000, guid: 12c22ef3f562e79409a2ee04469c6bf3, type: 3}
+    tacticalRole: BURNING MARTIAL / ARMOR BREAKER
+  - accent: {r: 0.79, g: 0.73, b: 0.5, a: 1}
+    planetArt: {fileID: 21300000, guid: 73d7917baa63abc4caa7b748b81be2e7, type: 3}
+    bossArt: {fileID: 21300000, guid: a3f1fc113972dc945887e1d70da7c853, type: 3}
+    tacticalRole: FATUM-00 / TWIN-SABER ASSAULT
+  - accent: {r: 0.57, g: 0.9, b: 0.91, a: 1}
+    planetArt: {fileID: 21300000, guid: e1716f5022df89c499dfbc7bfb910022, type: 3}
+    bossArt: {fileID: 21300000, guid: e700ae88c612391459f0c63c008d69f4, type: 3}
+    tacticalRole: HEAVY ORDNANCE / SHIELD FUNNELS
+  skillGlyphs:
+  - {fileID: 21300000, guid: d3b8f933c8c550a48ae29f35927bb3a5, type: 3}
+  - {fileID: 21300000, guid: b55f731a523721848bec097ebb307a58, type: 3}
+  - {fileID: 21300000, guid: b2e6f6349a7cc9440aeada40d269a71f, type: 3}
+  - {fileID: 21300000, guid: 7f0e972b0ccd8b645bc947f8dfc1234a, type: 3}

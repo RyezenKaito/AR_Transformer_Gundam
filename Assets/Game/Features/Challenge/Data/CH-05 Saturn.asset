@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c447ff657bc26f048b981a4ec008d718, type: 3}
+  m_Name: CH-05 Saturn
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Story.StoryStage
+  stageId: CH-05
+  creditReward: 4000
+  fCoreReward: 0
+  locationName: Saturn / Aegis Ice Ring Station
+  scenePath: Assets/Game/Scenes/Challenge/Challenger_05_Saturn.unity
+  battlefieldPrefab: {fileID: 7163671729715748679, guid: 4ef5682b225f1a0489c473e6b2c2888d, type: 3}
+  thumbnail: {fileID: 21300000, guid: 78285f23287334446a0a82c2aeb800c7, type: 3}
+  briefing: Heavy ordnance / three shield funnels / temporary Defense +15. Break
+    the fortress.
+  opponents:
+  - {fileID: 11400000, guid: fb00cc4b97a4eb84bb42b66e8214f0c0, type: 2}
+  nextStage: {fileID: 0}
+  challengeBoss: {fileID: 11400000, guid: ade6dca667bce1b4cbebfd82d10a8895, type: 2}

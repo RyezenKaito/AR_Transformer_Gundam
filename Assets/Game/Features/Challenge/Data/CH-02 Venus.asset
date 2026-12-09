@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c447ff657bc26f048b981a4ec008d718, type: 3}
+  m_Name: CH-02 Venus
+  m_EditorClassIdentifier: Assembly-CSharp::GundamGame.Story.StoryStage
+  stageId: CH-02
+  creditReward: 2000
+  fCoreReward: 0
+  locationName: Venus / Aureole Research Station
+  scenePath: Assets/Game/Scenes/Challenge/Challenger_02_Venus.unity
+  battlefieldPrefab: {fileID: 3479469882194341216, guid: 2386d38b951ed1d4e9efaa93926260ef, type: 3}
+  thumbnail: {fileID: 21300000, guid: 47af449db4f8c0e4d819eebd4a513785, type: 3}
+  briefing: 'Armor regeneration / Heavy: Speed -12 for one player turn. Break the
+    lotus guard and survive the celestial storm.'
+  opponents:
+  - {fileID: 11400000, guid: 5ab745a7e88a825409d6ae11000a3f08, type: 2}
+  nextStage: {fileID: 11400000, guid: 0004840c072a3054580f5686caf58ed8, type: 2}
+  challengeBoss: {fileID: 11400000, guid: 41ce8f410e3d51d4fa771d5fb3ff57b5, type: 2}

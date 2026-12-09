@@ -4,12 +4,14 @@ FastAPI + PostgreSQL 16 (JSONB) + WebSocket real-time backend packaged with Dock
 
 ## 1. Run with Docker (Production / Demo)
 ```powershell
-cd "d:\unity\My project\Backend"
+cd Backend
 docker compose up -d --build
 ```
 - **Live Cloud Console:** http://localhost:8000
 - **Interactive Swagger API Docs:** http://localhost:8000/docs
 - **Healthcheck:** http://localhost:8000/health
+
+In Unity Settings, use `http://127.0.0.1:8000` for this local backend. The client migrates the legacy `http://localhost:8000` preference to the cloud default. For two devices, configure both clients with the backend's reachable LAN/cloud address and distinct player IDs; `127.0.0.1` only reaches the current device.
 
 ## 2. Run in Dev Hot-Reload Mode (Live Code Updates)
 ```powershell

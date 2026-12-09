@@ -6,57 +6,58 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/GundamLobby/Scenes/HomeLobby.unity
+    path: Assets/Game/Scenes/HomeLobby.unity
     guid: e26e806b30da45a4aaa97df0055cdf54
   - enabled: 1
-    path: Assets/CampaignSystem/Scenes/CampaignWorldMap.unity
-    guid: 14ad6a363d2dfee46acfda4cf2730a43
+    path: Assets/Game/Scenes/Story/Stage_1_1.unity
+    guid: 1f713ed9698a0ef41bc90254ce16f475
   - enabled: 1
-    path: Assets/TurnBasedBattle/Scenes/TurnBattleDemo.unity
-    guid: d9e18d4058d0bdb4e958b0db33123577
+    path: Assets/Game/Scenes/Story/Stage_1_2.unity
+    guid: d792ca3529598234ea5732de4d26980f
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/Game/Scenes/Story/Stage_1_3.unity
+    guid: 680a43505de701546a75cc95ee772e69
   - enabled: 1
-    path: Assets/MechaCombatDemo/Scenes/MechaCombatTest.unity
-    guid: f44f0e1d20831f941be250d84e372262
+    path: Assets/Game/Scenes/Challenge/Challenger_01_Mercury.unity
+    guid: 1f44ce95aef8f9143a2541e5e10c37d7
   - enabled: 1
-    path: Assets/EnvironmentSystem/Scenes/EnvironmentHub.unity
-    guid: 3b7d0ae49248a6444a0f65443fb1c4dd
+    path: Assets/Game/Scenes/Challenge/Challenger_02_Venus.unity
+    guid: 3e0ac15b5c04e8340af113c7270944d8
   - enabled: 1
-    path: Assets/BiogearLab/Scenes/BiogearLab_Reconstruction.unity
-    guid: 4ddec1cb546244a46bcbd602786ff379
+    path: Assets/Game/Scenes/Challenge/Challenger_03_Mars.unity
+    guid: f5ebd9b32344bd14baf449d1a4ae947f
   - enabled: 1
-    path: Assets/Environments/Warehouse/Scenes/Warehouse_Battle.unity
-    guid: bef43884e8224784daa9f1a681812262
+    path: Assets/Game/Scenes/Challenge/Challenger_04_Jupiter.unity
+    guid: dcb8e74e1f02846499ba862c2828215b
   - enabled: 1
-    path: Assets/Environments/StreetCity/Scenes/StreetCity_Battle.unity
+    path: Assets/Game/Scenes/Challenge/Challenger_05_Saturn.unity
+    guid: e26f7689a5a1b0b44b45039a6b6af312
+  - enabled: 1
+    path: Assets/Game/Features/World/Environments/StreetCity/Scenes/StreetCity_Battle.unity
     guid: 469abb6d4f34bb344acce673632d588e
   - enabled: 1
-    path: Assets/Environments/Volcano/Scenes/Volcano_Battle.unity
-    guid: fd7e65aaa8e5e9244935945ba0ca3e1f
+    path: Assets/Game/Features/World/Environments/Warehouse/Scenes/Warehouse_Battle.unity
+    guid: bef43884e8224784daa9f1a681812262
   - enabled: 1
-    path: Assets/Environments/Desert/Scenes/Desert_Battle.unity
+    path: Assets/Game/Features/World/Environments/Desert/Scenes/Desert_Battle.unity
     guid: 69b0ad39bc302d34f854184a11cf6a3f
   - enabled: 1
-    path: Assets/Environments/SunkenHarbor/Scenes/SunkenHarbor_Battle.unity
+    path: Assets/Game/Features/World/Environments/SunkenHarbor/Scenes/SunkenHarbor_Battle.unity
     guid: a92a28fce022b7e4d85ab0f1efa7d9b5
   - enabled: 1
-    path: Assets/Environments/OrbitalFrontier/Scenes/OrbitalFrontier_Battle.unity
+    path: Assets/Game/Features/World/Environments/Volcano/Scenes/Volcano_Battle.unity
+    guid: fd7e65aaa8e5e9244935945ba0ca3e1f
+  - enabled: 1
+    path: Assets/Game/Features/World/Environments/OrbitalFrontier/Scenes/OrbitalFrontier_Battle.unity
     guid: 8bebfbb7ff47c394cab4a89ed4448c16
   - enabled: 1
-    path: Assets/GundamLobby/ARCombat/Game/Scenes/Story/Stage_1_1.unity
-    guid: b4e2504c81b743f2b75dbe3ea55974f2
-  - enabled: 1
-    path: Assets/GundamLobby/ARCombat/Game/Scenes/Story/Stage_1_2.unity
-    guid: 6c649352801140d699677eee82fad5bd
-  - enabled: 1
-    path: Assets/BossDomain/Scenes/FactoryAuditionDomain.unity
+    path: Assets/Game/Features/World/BossDomain/Scenes/FactoryAuditionDomain.unity
     guid: 3790a1c3458e7b94eb86b28df604d51a
   m_configObjects:
-    UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 0379abeb022f26b4fa6befa988f91666, type: 2}
-    UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: fc0f641f453aebe4a8fe6d786d8daa80, type: 2}
+    UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 6ee72d15cf39dd748a13eac57397b9af, type: 2}
+    UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 0465d33c6aee55f44b0237db8b0e0259, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
-    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 92fcd7038a618f5499d6009632de93ed, type: 2}
-    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: ad0e203fb9d58ba4f917215bde0bd410, type: 2}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: c199e683398494f32b4cde18e73ab731, type: 2}
+    com.unity.xr.magicleap.magic_leap_settings: {fileID: 11400000, guid: 0b53a025a635a4393ba0b49822242280, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 3fd4fc0127790db4bae83f7b77da8d45, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: b07c4ba7650be4c25b3d0c497e7e2bb8, type: 2}

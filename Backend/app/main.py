@@ -1,4 +1,5 @@
 import json
+import asyncio
 import os
 import random
 import string
@@ -7,12 +8,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field
 
-from app.auth import router as auth_router
+from app.auth import router as auth_router, _extract_bearer, session_listeners
+from app.defaults import default_save_data
+from app.administration import router as administration_router, provision_admin
+import hmac
 from app.db import close_pool, get_conn, init_pool, init_schema
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -23,14 +28,17 @@ class ConnectionHub:
 
     def __init__(self) -> None:
         self.player_sockets: dict[str, set[WebSocket]] = {}
+        self.socket_sessions: dict[WebSocket, str] = {}
         self.dashboard_sockets: set[WebSocket] = set()
 
-    async def connect_player(self, player_id: str, ws: WebSocket) -> None:
+    async def connect_player(self, player_id: str, ws: WebSocket, session_id: str = "") -> None:
         await ws.accept()
         self.player_sockets.setdefault(player_id, set()).add(ws)
+        self.socket_sessions[ws] = session_id
         await self.broadcast_dashboard({"event": "presence", "onlinePlayers": list(self.player_sockets.keys())})
 
     async def disconnect_player(self, player_id: str, ws: WebSocket) -> None:
+        self.socket_sessions.pop(ws, None)
         sockets = self.player_sockets.get(player_id)
         if sockets:
             sockets.discard(ws)
@@ -54,6 +62,18 @@ class ConnectionHub:
             except Exception:
                 dead.append(ws)
         for ws in dead:
+            await self.disconnect_player(player_id, ws)
+
+    async def kick_replaced_sessions(self, player_id: str, current_session_id: str) -> None:
+        """Single-device rule: a newer login signs every older device out immediately."""
+        for ws in list(self.player_sockets.get(player_id, set())):
+            if self.socket_sessions.get(ws, "") == current_session_id:
+                continue
+            try:
+                await ws.send_json({"event": "session_replaced", "errorCode": "AUTH_SESSION_REPLACED"})
+                await ws.close(code=4001)
+            except Exception:
+                pass
             await self.disconnect_player(player_id, ws)
 
     async def push_to_room(self, member_ids: list[str], message: dict[str, Any]) -> None:
@@ -82,7 +102,16 @@ hub = ConnectionHub()
 async def lifespan(_: FastAPI):
     init_pool()
     init_schema()
+    provision_admin()
+    loop = asyncio.get_running_loop()
+
+    def on_session_replaced(player_id: str, session_id: str) -> None:
+        # Login runs in FastAPI's threadpool; hop back onto the event loop.
+        asyncio.run_coroutine_threadsafe(hub.kick_replaced_sessions(player_id, session_id), loop)
+
+    session_listeners.append(on_session_replaced)
     yield
+    session_listeners.remove(on_session_replaced)
     close_pool()
 
 
@@ -95,15 +124,41 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[x.strip() for x in os.getenv("GUNDAM_CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000").split(",") if x.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 app.include_router(auth_router)
+app.include_router(administration_router)
+
+
+@app.exception_handler(HTTPException)
+async def api_error(_, error: HTTPException):
+    detail = str(error.detail)
+    code = detail if detail.replace("_", "").isalnum() and detail.upper() == detail else "REQUEST_FAILED"
+    return JSONResponse(status_code=error.status_code, content={"detail": detail, "errorCode": code})
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, _):
+    code = "AUTH_INVALID_REQUEST" if request.url.path.startswith("/api/auth/") else "REQUEST_INVALID"
+    return JSONResponse(status_code=422, content={"detail": code, "errorCode": code})
+
+
+def require_owner(player_id: str, authorization: str | None) -> None:
+    if _extract_bearer(authorization)["pid"] != player_id:
+        raise HTTPException(403, detail="PROFILE_OWNER_REQUIRED")
+
+
+def require_admin(key: str | None) -> None:
+    expected = os.getenv("GUNDAM_ADMIN_KEY", "")
+    if not expected or not key or not hmac.compare_digest(key, expected):
+        raise HTTPException(403, detail="ADMIN_KEY_REQUIRED")
 
 
 class SavePlayerRequest(BaseModel):
+    expectedVersion: int = Field(..., ge=0)
     saveData: dict[str, Any] = Field(..., description="Serialized PlayerProgress.SaveData JSON from Unity")
     summary: str = Field(default="Synced profile from Unity client", max_length=200)
 
@@ -123,6 +178,25 @@ class GiftRequest(BaseModel):
     note: str = Field(default="Cloud Supply Drop", max_length=120)
 
 
+class FeedbackRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    description: str = Field(..., min_length=5, max_length=4000)
+    diagnostics: str = Field(default="", max_length=20000)
+
+
+@app.post("/api/feedback")
+def submit_feedback(body: FeedbackRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO feedback_reports (player_id, description, diagnostics) VALUES (%s, %s, %s) RETURNING id;",
+                (body.playerId, body.description, body.diagnostics),
+            )
+            row = cur.fetchone()
+    return {"accepted": True, "reportId": row["id"]}
+
+
 class LiveConfigRequest(BaseModel):
     eventTitle: str = Field(default="SIGNAL FROM ORBIT", max_length=80)
     eventBanner: str = Field(default="SECTOR 07 CLOUD SYNC ACTIVE", max_length=120)
@@ -132,15 +206,60 @@ class LiveConfigRequest(BaseModel):
 
 
 MAX_ROOM_PLAYERS = 4
+# 1v1 PvP is strictly two players: enforced on create, join and battle entry.
+PVP_MAX_PLAYERS = 2
+
+
+def is_pvp_mode(mode: str | None) -> bool:
+    return "PVP" in (mode or "").strip().upper()
+
+
+def room_capacity(room: dict[str, Any]) -> int:
+    cap = int(room.get("maxPlayers", MAX_ROOM_PLAYERS))
+    return min(cap, PVP_MAX_PLAYERS) if is_pvp_mode(room.get("mode")) else cap
+
+
+def normalize_stage_id(stage_id: str | None) -> str:
+    """'CH-01', 'ch-1 ' and 'CH-1' all name the same Challenge tier."""
+    clean = (stage_id or "").strip().upper()
+    if clean.startswith("CH-") and clean[3:].isdigit():
+        return f"CH-{int(clean[3:])}"
+    return clean
+
+
+def room_is_stage_bound(room: dict[str, Any]) -> bool:
+    return not is_pvp_mode(room.get("mode"))
+
+
+def require_challenge_unlocked(player_id: str, stage_id: str | None) -> None:
+    """Challenge tiers are climbed in order (CH-1 -> CH-6); admins may skip."""
+    stage = normalize_stage_id(stage_id)
+    if not stage.startswith("CH-") or not stage[3:].isdigit() or int(stage[3:]) <= 1:
+        return
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT player_id, role FROM accounts WHERE player_id = %s;", (player_id,))
+            acc = cur.fetchone()
+            if acc and acc.get("role") == "admin":
+                return
+            cur.execute("SELECT save_data FROM players WHERE player_id = %s;", (player_id,))
+            row = cur.fetchone()
+    cleared = {normalize_stage_id(s) for s in ((row or {}).get("save_data") or {}).get("clearedStages", []) if isinstance(s, str)}
+    if f"CH-{int(stage[3:]) - 1}" not in cleared:
+        raise HTTPException(status_code=403, detail="CHALLENGE_LOCKED")
 
 
 class RoomMemberPayload(BaseModel):
     playerId: str = Field(..., min_length=1, max_length=40)
     commanderName: str = Field(default="Commander", max_length=40)
-    unitId: str = Field(default="Unicorn", max_length=32)
+    unitId: str = Field(default="Extreme", max_length=32)
     level: int = Field(default=20, ge=1, le=99)
     power: int = Field(default=1000, ge=0, le=999999)
     expectedMode: str = Field(default="", max_length=32)
+    # Map the joining client currently has selected. A co-op room is bound to the
+    # host's map, so a guest on another map is refused instead of fighting a
+    # different boss in the "same" room.
+    expectedStageId: str = Field(default="", max_length=32)
 
 
 class CreateRoomRequest(RoomMemberPayload):
@@ -172,16 +291,17 @@ class BattleEnemyInit(BaseModel):
 class BattleInitRequest(BaseModel):
     playerId: str = Field(..., min_length=1, max_length=40)
     commanderName: str = Field(default="Commander", max_length=40)
-    unitId: str = Field(default="Unicorn", max_length=32)
+    unitId: str = Field(default="Extreme", max_length=32)
     maxHp: int = Field(..., ge=1, le=999999)
     maxArmor: float = Field(default=0, ge=0, le=999999)
     enemies: list[BattleEnemyInit] = Field(default_factory=list)
+    stageId: str = Field(default="", max_length=32)
 
 
 class BattleHitRequest(BaseModel):
     playerId: str = Field(..., min_length=1, max_length=40)
     commanderName: str = Field(default="Commander", max_length=40)
-    unitId: str = Field(default="Unicorn", max_length=32)
+    unitId: str = Field(default="Extreme", max_length=32)
     targetIndex: int = Field(default=0, ge=0, le=5)
     targetPlayerId: str = Field(default="", max_length=40)
     damage: int = Field(default=0, ge=0, le=999999)
@@ -246,7 +366,7 @@ class OnlineRoomStore:
             "stageId": room["stageId"],
             "hostPlayerId": room["hostPlayerId"],
             "status": room["status"],
-            "maxPlayers": int(room.get("maxPlayers", MAX_ROOM_PLAYERS)),
+            "maxPlayers": room_capacity(room),
             "playerCount": len(room["members"]),
             "createdAt": room["createdAt"],
             "members": room["members"],
@@ -265,11 +385,13 @@ class OnlineRoomStore:
         self.remove_player_everywhere(req.playerId)
         code = self._gen_code()
         mode_up = req.mode.upper()
-        cap = 2 if mode_up == "PVP ARENA" else max(2, min(MAX_ROOM_PLAYERS, int(req.maxPlayers)))
+        if is_pvp_mode(mode_up):
+            mode_up = "PVP ARENA"
+        cap = PVP_MAX_PLAYERS if is_pvp_mode(mode_up) else max(2, min(MAX_ROOM_PLAYERS, int(req.maxPlayers)))
         room = {
             "code": code,
             "mode": mode_up,
-            "stageId": req.stageId,
+            "stageId": normalize_stage_id(req.stageId) if mode_up != "PVP ARENA" else req.stageId,
             "maxPlayers": cap,
             "hostPlayerId": req.playerId,
             "status": "open",
@@ -278,7 +400,7 @@ class OnlineRoomStore:
                 {
                     "playerId": req.playerId,
                     "commanderName": req.commanderName or req.playerId,
-                    "unitId": req.unitId or "Unicorn",
+                    "unitId": req.unitId or "Extreme",
                     "level": req.level,
                     "power": req.power,
                     "ready": True,
@@ -292,7 +414,7 @@ class OnlineRoomStore:
     def join(self, code: str, req: RoomMemberPayload) -> tuple[dict[str, Any], list[str]]:
         room = self.rooms.get(code.upper())
         if not room:
-            raise HTTPException(status_code=404, detail=f"Room {code.upper()} not found")
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
         if room["status"] == "deployed":
             raise HTTPException(status_code=409, detail="Room has already deployed")
         expected_mode = (req.expectedMode or "").strip().upper()
@@ -302,6 +424,9 @@ class OnlineRoomStore:
                 status_code=400,
                 detail=f"Room {room['code']} is {room_mode} — open {room_mode} to join!",
             )
+        expected_stage = normalize_stage_id(req.expectedStageId)
+        if room_is_stage_bound(room) and expected_stage and expected_stage != normalize_stage_id(room.get("stageId")):
+            raise HTTPException(status_code=409, detail="ROOM_STAGE_MISMATCH")
         for m in room["members"]:
             if m["playerId"] == req.playerId:
                 m["commanderName"] = req.commanderName or m["commanderName"]
@@ -309,15 +434,14 @@ class OnlineRoomStore:
                 m["level"] = req.level
                 m["power"] = req.power
                 return self._serialize(room), [x["playerId"] for x in room["members"]]
-        room_cap = int(room.get("maxPlayers", MAX_ROOM_PLAYERS))
-        if len(room["members"]) >= room_cap:
-            raise HTTPException(status_code=409, detail=f"Room is full ({room_cap}/{room_cap} players)")
+        if len(room["members"]) >= room_capacity(room):
+            raise HTTPException(status_code=409, detail="ROOM_FULL")
         self.remove_player_everywhere(req.playerId)
         room["members"].append(
             {
                 "playerId": req.playerId,
                 "commanderName": req.commanderName or req.playerId,
-                "unitId": req.unitId or "Unicorn",
+                "unitId": req.unitId or "Extreme",
                 "level": req.level,
                 "power": req.power,
                 "ready": True,
@@ -329,7 +453,7 @@ class OnlineRoomStore:
     def set_ready(self, code: str, player_id: str, ready: bool) -> tuple[dict[str, Any], list[str]]:
         room = self.rooms.get(code.upper())
         if not room:
-            raise HTTPException(status_code=404, detail="Room not found")
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
         found = False
         for m in room["members"]:
             if m["playerId"] == player_id:
@@ -337,7 +461,7 @@ class OnlineRoomStore:
                 found = True
                 break
         if not found:
-            raise HTTPException(status_code=404, detail="Player not in room")
+            raise HTTPException(status_code=404, detail="ROOM_NOT_MEMBER")
         return self._serialize(room), [x["playerId"] for x in room["members"]]
 
     def leave(self, code: str, player_id: str) -> tuple[dict[str, Any] | None, list[str]]:
@@ -363,9 +487,9 @@ class OnlineRoomStore:
     def launch(self, code: str, player_id: str) -> tuple[dict[str, Any], list[str]]:
         room = self.rooms.get(code.upper())
         if not room:
-            raise HTTPException(status_code=404, detail="Room not found")
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
         if room["hostPlayerId"] != player_id:
-            raise HTTPException(status_code=403, detail="Only the room host can launch deployment")
+            raise HTTPException(status_code=403, detail="ROOM_HOST_REQUIRED")
         room["status"] = "deployed"
         first_turn_pid = room["members"][0]["playerId"] if room["members"] else ""
         first_turn_name = room["members"][0]["commanderName"] if room["members"] else "HOST"
@@ -415,7 +539,9 @@ class OnlineRoomStore:
     def battle_init(self, code: str, req: BattleInitRequest) -> tuple[dict[str, Any], list[str]]:
         room = self.rooms.get(code.upper())
         if not room:
-            raise HTTPException(status_code=404, detail="Room not found")
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
+        if room_is_stage_bound(room) and req.stageId and normalize_stage_id(req.stageId) != normalize_stage_id(room.get("stageId")):
+            raise HTTPException(status_code=409, detail="ROOM_STAGE_MISMATCH")
         b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
         players = b["players"]
         existing = players.get(req.playerId)
@@ -437,7 +563,7 @@ class OnlineRoomStore:
                 "initialized": True,
             }
         if not b["enemies"] and req.enemies:
-            is_pvp = room["mode"] == "PVP ARENA"
+            is_pvp = is_pvp_mode(room["mode"])
             coop_scale = 1.0 if is_pvp else (1.0 + 0.35 * max(0, len(room["members"]) - 1))
             b["enemies"] = [
                 {
@@ -456,15 +582,15 @@ class OnlineRoomStore:
     def battle_hit(self, code: str, req: BattleHitRequest) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
         room = self.rooms.get(code.upper())
         if not room:
-            raise HTTPException(status_code=404, detail="Room not found")
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
         b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "feed": [], "winner": "", "seq": 0})
-        is_pvp = room["mode"] == "PVP ARENA"
+        is_pvp = is_pvp_mode(room["mode"])
         actor = b["players"].setdefault(
             req.playerId,
             {
                 "playerId": req.playerId,
                 "commanderName": req.commanderName or req.playerId,
-                "unitId": req.unitId or "Unicorn",
+                "unitId": req.unitId or "Extreme",
                 "hp": 1000,
                 "maxHp": 1000,
                 "armor": 250.0,
@@ -555,7 +681,7 @@ class OnlineRoomStore:
             p["maxArmor"] = float(req.maxArmor)
             p["alive"] = req.hp > 0
             # Re-evaluate PvP winner cleanly (e.g. if defender survived via Dodge/Parry!)
-            if room["mode"] == "PVP ARENA" and len(b["players"]) >= 2:
+            if is_pvp_mode(room["mode"]) and len(b["players"]) >= 2:
                 alive_players = [pl for pl in b["players"].values() if pl.get("alive", False)]
                 if len(alive_players) >= 2:
                     b["winner"] = ""
@@ -617,39 +743,11 @@ class OnlineRoomStore:
     def battle_state(self, code: str) -> dict[str, Any]:
         room = self.rooms.get(code.upper())
         if not room:
-            raise HTTPException(status_code=404, detail="Room not found")
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
         return self._serialize_battle(room)
 
 
 room_store = OnlineRoomStore()
-
-
-def default_save_data(commander_name: str = "AntAkA") -> dict[str, Any]:
-    return {
-        "credits": 17020,
-        "crystals": 925,
-        "fCores": 0,
-        "inventorySlots": 10,
-        "unicornSkin": 0,
-        "rougeSkin": 0,
-        "schema": 3,
-        "purchases": 0,
-        "uses": 0,
-        "upgrades": 0,
-        "victories": 0,
-        "commanderName": commander_name,
-        "items": [
-            {"id": "xp_chip", "count": 3},
-            {"id": "credit_cache", "count": 1},
-            {"id": "assault_module", "count": 1},
-        ],
-        "units": [],
-        "claims": [],
-        "history": [],
-        "gundams": ["Unicorn"],
-        "skins": [],
-        "rewardClaims": [],
-    }
 
 
 def _now_tag() -> str:
@@ -688,7 +786,7 @@ def health():
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}")
+        raise HTTPException(status_code=503, detail="DB_UNAVAILABLE")
 
 
 @app.get("/api/config")
@@ -703,7 +801,8 @@ def get_live_config():
 
 
 @app.put("/api/config")
-async def update_live_config(body: LiveConfigRequest):
+async def update_live_config(body: LiveConfigRequest, x_admin_key: str | None = Header(default=None)):
+    require_admin(x_admin_key)
     cfg = body.model_dump()
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -733,7 +832,8 @@ async def update_live_config(body: LiveConfigRequest):
 
 
 @app.get("/api/players")
-def list_players():
+def list_players(x_admin_key: str | None = Header(default=None)):
+    require_admin(x_admin_key)
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -772,7 +872,8 @@ def list_players():
 
 
 @app.get("/api/transactions")
-def list_transactions(limit: int = 30):
+def list_transactions(limit: int = 30, x_admin_key: str | None = Header(default=None)):
+    require_admin(x_admin_key)
     limit = max(1, min(limit, 100))
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -802,7 +903,8 @@ def list_transactions(limit: int = 30):
 
 
 @app.get("/api/player/{player_id}")
-def get_player(player_id: str):
+def get_player(player_id: str, authorization: str | None = Header(default=None)):
+    require_owner(player_id, authorization)
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -828,13 +930,19 @@ def get_player(player_id: str):
 
 
 @app.put("/api/player/{player_id}")
-async def save_player(player_id: str, body: SavePlayerRequest):
+async def save_player(player_id: str, body: SavePlayerRequest, authorization: str | None = Header(default=None)):
+    require_owner(player_id, authorization)
     save_data = dict(body.saveData)
     commander = str(save_data.get("commanderName") or "AntAkA").strip()[:20] or "AntAkA"
     save_data["commanderName"] = commander
 
     with get_conn() as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s));", (player_id,))
+            cur.execute("SELECT version FROM players WHERE player_id = %s;", (player_id,))
+            current = cur.fetchone()
+            if (current["version"] if current else 0) != body.expectedVersion:
+                raise HTTPException(409, detail="SAVE_VERSION_CONFLICT")
             cur.execute(
                 """
                 INSERT INTO players (player_id, commander_name, save_data, version, updated_at)
@@ -844,11 +952,14 @@ async def save_player(player_id: str, body: SavePlayerRequest):
                     save_data = EXCLUDED.save_data,
                     version = players.version + 1,
                     updated_at = NOW()
+                WHERE players.version = %s
                 RETURNING version, updated_at;
                 """,
-                (player_id, commander, json.dumps(save_data)),
+                (player_id, commander, json.dumps(save_data), body.expectedVersion),
             )
             row = cur.fetchone()
+            if not row:
+                raise HTTPException(409, detail="SAVE_VERSION_CONFLICT")
             cur.execute(
                 """
                 INSERT INTO transactions (player_id, tx_type, summary, payload)
@@ -881,7 +992,8 @@ async def save_player(player_id: str, body: SavePlayerRequest):
 
 
 @app.post("/api/player/{player_id}/victory")
-async def record_victory(player_id: str, body: VictoryRequest):
+async def record_victory(player_id: str, body: VictoryRequest, authorization: str | None = Header(default=None)):
+    require_owner(player_id, authorization)
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT id FROM transactions WHERE claim_id = %s;", (body.claimId,))
@@ -956,7 +1068,8 @@ async def record_victory(player_id: str, body: VictoryRequest):
 
 
 @app.post("/api/player/{player_id}/gift")
-async def send_cloud_gift(player_id: str, body: GiftRequest):
+async def send_cloud_gift(player_id: str, body: GiftRequest, x_admin_key: str | None = Header(default=None)):
+    require_admin(x_admin_key)
     """Push real-time currency/material drop from Cloud to a connected Unity client."""
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -1033,12 +1146,15 @@ def list_online_rooms(mode: str = ""):
 def get_online_room(code: str):
     room = room_store.get_room(code)
     if not room:
-        raise HTTPException(status_code=404, detail="Room not found")
+        raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
     return {"room": room}
 
 
 @app.post("/api/rooms")
-async def create_online_room(body: CreateRoomRequest):
+async def create_online_room(body: CreateRoomRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    if not is_pvp_mode(body.mode):
+        require_challenge_unlocked(body.playerId, body.stageId)
     room = room_store.create(body)
     event = {"event": "room_updated", "room": room}
     await hub.push_to_room([m["playerId"] for m in room["members"]], event)
@@ -1047,7 +1163,11 @@ async def create_online_room(body: CreateRoomRequest):
 
 
 @app.post("/api/rooms/{code}/join")
-async def join_online_room(code: str, body: RoomMemberPayload):
+async def join_online_room(code: str, body: RoomMemberPayload, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    target = room_store.rooms.get(code.upper())
+    if target and room_is_stage_bound(target) and not any(m["playerId"] == body.playerId for m in target["members"]):
+        require_challenge_unlocked(body.playerId, target.get("stageId"))
     room, members = room_store.join(code, body)
     event = {"event": "room_updated", "room": room}
     await hub.push_to_room(members, event)
@@ -1056,7 +1176,8 @@ async def join_online_room(code: str, body: RoomMemberPayload):
 
 
 @app.post("/api/rooms/{code}/ready")
-async def ready_online_room(code: str, body: ReadyRoomRequest):
+async def ready_online_room(code: str, body: ReadyRoomRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
     room, members = room_store.set_ready(code, body.playerId, body.ready)
     event = {"event": "room_updated", "room": room}
     await hub.push_to_room(members, event)
@@ -1065,7 +1186,8 @@ async def ready_online_room(code: str, body: ReadyRoomRequest):
 
 
 @app.post("/api/rooms/{code}/leave")
-async def leave_online_room(code: str, body: LeaveRoomRequest):
+async def leave_online_room(code: str, body: LeaveRoomRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
     room, affected = room_store.leave(code, body.playerId)
     event = {"event": "room_updated", "room": room, "closedCode": code.upper() if room is None else None}
     await hub.push_to_room(affected, event)
@@ -1074,7 +1196,8 @@ async def leave_online_room(code: str, body: LeaveRoomRequest):
 
 
 @app.post("/api/rooms/{code}/launch")
-async def launch_online_room(code: str, body: LaunchRoomRequest):
+async def launch_online_room(code: str, body: LaunchRoomRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
     room, members = room_store.launch(code, body.playerId)
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -1101,7 +1224,10 @@ def get_battle_state(code: str):
 
 
 @app.post("/api/rooms/{code}/battle/init")
-async def init_room_battle(code: str, body: BattleInitRequest):
+async def init_room_battle(code: str, body: BattleInitRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    if not any(member["playerId"] == body.playerId for member in room_store.get_room(code)["members"]) if room_store.get_room(code) else True:
+        raise HTTPException(403, detail="ROOM_NOT_MEMBER")
     battle, members = room_store.battle_init(code, body)
     event = {"event": "battle_sync", "battle": battle}
     await hub.push_to_room(members, event)
@@ -1118,7 +1244,10 @@ async def report_room_battle_action(code: str, body: BattleActionRequest):
 
 
 @app.post("/api/rooms/{code}/battle/hit")
-async def report_room_battle_hit(code: str, body: BattleHitRequest):
+async def report_room_battle_hit(code: str, body: BattleHitRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    if not any(member["playerId"] == body.playerId for member in room_store.get_room(code)["members"]) if room_store.get_room(code) else True:
+        raise HTTPException(403, detail="ROOM_NOT_MEMBER")
     battle, hit_meta, members = room_store.battle_hit(code, body)
     event = {"event": "battle_sync", "battle": battle, "hit": hit_meta}
     await hub.push_to_room(members, event)
@@ -1127,7 +1256,10 @@ async def report_room_battle_hit(code: str, body: BattleHitRequest):
 
 
 @app.post("/api/rooms/{code}/battle/self")
-async def sync_room_battle_self(code: str, body: BattleSelfSyncRequest):
+async def sync_room_battle_self(code: str, body: BattleSelfSyncRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    if not any(member["playerId"] == body.playerId for member in room_store.get_room(code)["members"]) if room_store.get_room(code) else True:
+        raise HTTPException(403, detail="ROOM_NOT_MEMBER")
     battle, members = room_store.battle_self(code, body)
     event = {"event": "battle_sync", "battle": battle}
     await hub.push_to_room(members, event)
@@ -1154,6 +1286,12 @@ async def abort_room_battle(code: str, body: BattleAbortRequest):
 
 @app.websocket("/ws/dashboard")
 async def dashboard_websocket(ws: WebSocket):
+    try:
+        protocols = [part.strip() for part in ws.headers.get("sec-websocket-protocol", "").split(",")]
+        require_admin(ws.headers.get("x-admin-key") or (protocols[1] if len(protocols) == 2 and protocols[0] == "gundam-admin" else None))
+    except HTTPException:
+        await ws.close(code=1008)
+        return
     await hub.connect_dashboard(ws)
     try:
         while True:
@@ -1164,7 +1302,14 @@ async def dashboard_websocket(ws: WebSocket):
 
 @app.websocket("/ws/{player_id}")
 async def player_websocket(ws: WebSocket, player_id: str):
-    await hub.connect_player(player_id, ws)
+    try:
+        identity = _extract_bearer(ws.headers.get("authorization"))
+        if identity["pid"] != player_id:
+            raise HTTPException(403, detail="PROFILE_OWNER_REQUIRED")
+    except HTTPException as error:
+        await ws.close(code=4001 if error.detail == "AUTH_SESSION_REPLACED" else 1008)
+        return
+    await hub.connect_player(player_id, ws, str(identity.get("sid") or ""))
     try:
         await ws.send_json({"event": "connected", "playerId": player_id})
         while True:
@@ -1173,3 +1318,17 @@ async def player_websocket(ws: WebSocket, player_id: str):
                 await ws.send_json({"event": "pong", "timestamp": datetime.now(timezone.utc).isoformat()})
     except WebSocketDisconnect:
         await hub.disconnect_player(player_id, ws)
+        asyncio.create_task(expire_disconnected_player(player_id))
+
+
+async def expire_disconnected_player(player_id: str):
+    await asyncio.sleep(20)
+    if player_id in hub.player_sockets:
+        return
+    for code, raw in list(room_store.rooms.items()):
+        if not any(member["playerId"] == player_id for member in raw["members"]):
+            continue
+        room, affected = room_store.leave(code, player_id)
+        event = {"event": "room_updated", "room": room, "closedCode": code if room is None else None}
+        await hub.push_to_room(affected, event)
+        await hub.broadcast_dashboard(event)

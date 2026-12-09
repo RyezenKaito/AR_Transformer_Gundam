@@ -1,34 +1,59 @@
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Bb]uilds/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
-/[Mm]emoryCaptures/
-/[Rr]ecordings/
-Backups/
-
-# Visual Studio / VS Code
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Bb]uild/
+[Bb]uilds/
 .vs/
-.vscode/
 *.csproj
-*.unityproj
 *.sln
 *.slnx
-*.suo
 *.user
-*.userprefs
-*.pidb
-*.booproj
 
-# OS generated
-.DS_Store
-Thumbs.db
+# Local build intermediates and recoverable migration snapshots
+/.utmp/
+/Archive/
 
-# Office temp lock files & Python caches
-~$*
+# Windows compatibility junctions; recreate with Tools/Build/Setup-LegacyPaths.ps1
+/Docs/Art
+/Docs/BlueFlame
+/Docs/SkyDefender
+/Docs/SceneBackups
+
+# Local member checkouts used during integration
+/Clone/
+
+# Local authoring scratch files and temporary test exports
+/work/
+
+# Rebuildable Python bytecode caches
 __pycache__/
 *.py[cod]
-Tools/BuildSlides/_easy_verify_pdf/
-Tools/HandGesture_Kinivi/
+
+# Non-contributing source/review material - hidden 2026-12-09, delete after final
+/Media/
+/Prompts/
+/SourceArt/Audio/
+/SourceArt/Cinematics/
+/SourceArt/Reviews/
+/SourceArt/Renders/
+/SourceArt/Blender/
+/Docs/Reports/
+/Docs/Design/StateDiagrams_v0.1_WordReady.zip
+/Assets/Models/Download Source/
+/Assets/Models/Download Source.meta
+/Assets/Models/BlueFlame/Meshes/BlueFlame_AuthoredGeometry.asset
+/Assets/Models/BlueFlame/Meshes/BlueFlame_AuthoredGeometry.asset.meta
+/Assets/Models/BlueFlame/Meshes/BlueFlame_AuthoredGeometry 1.asset
+/Assets/Models/BlueFlame/Meshes/BlueFlame_AuthoredGeometry 1.asset.meta
+/Assets/Models/BlueFlame/Meshes/BlueFlame_AuthoredGeometry 2.asset
+/Assets/Models/BlueFlame/Meshes/BlueFlame_AuthoredGeometry 2.asset.meta
+/Assets/Models/BlueFlame/Meshes/BlueFlame_AuthoredGeometry 3.asset
+/Assets/Models/BlueFlame/Meshes/BlueFlame_AuthoredGeometry 3.asset.meta
+/Assets/Models/BlueFlame/Meshes/BlueFlame_CombinedGeometry.asset
+/Assets/Models/BlueFlame/Meshes/BlueFlame_CombinedGeometry.asset.meta
+/Assets/Models/BlueFlame/Meshes/BlueFlame_CombinedGeometry 1.asset
+/Assets/Models/BlueFlame/Meshes/BlueFlame_CombinedGeometry 1.asset.meta
+/Assets/Models/BlueFlame/Meshes/BlueFlame_CombinedGeometry 2.asset
+/Assets/Models/BlueFlame/Meshes/BlueFlame_CombinedGeometry 2.asset.meta
