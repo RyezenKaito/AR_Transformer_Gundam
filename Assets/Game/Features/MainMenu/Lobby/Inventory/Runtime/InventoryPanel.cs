@@ -69,7 +69,8 @@ namespace GundamLobby
   public void SetPreviewModel(GameObject prefab)
   {
    if(!prefab||!modelMount)return;modelPrefab=prefab;if(model){model.SetActive(false);Destroy(model);}
-   model=Instantiate(prefab,modelMount);model.name="Inventory Gundam Preview";model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;
+   model=Instantiate(prefab,modelMount);model.name="Inventory Gundam Preview";
+   StrikerSelectionController.NormalizePedestalModel(model, modelMount);
    var skin=model.AddComponent<GundamSkinBinding>();skin.dashboard=FindFirstObjectByType<HomeLobbyDashboard>();foreach(var t in model.GetComponentsInChildren<Transform>(true))t.gameObject.layer=30;
   }
   public void Open()

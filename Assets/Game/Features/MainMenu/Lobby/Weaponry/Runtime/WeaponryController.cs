@@ -55,8 +55,7 @@ namespace GundamLobby
             previewMount.SetActive(true);
             previewModel = Instantiate(lobby.gundamPrefab, previewMount.transform);
             previewModel.name = "Weaponry Preview / " + lobby.gundamName;
-            previewModel.transform.localPosition = Vector3.zero;
-            previewModel.transform.localRotation = Quaternion.identity;
+            StrikerSelectionController.NormalizePedestalModel(previewModel, previewMount.transform, lobby.gundamName);
             weaponryCanvas.SetActive(true);
             var unit = dashboard.ActiveUnit;
             unitLabel.text = unit != null ? unit.displayName : lobby.gundamName;

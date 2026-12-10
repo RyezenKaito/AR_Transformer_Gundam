@@ -40,6 +40,57 @@ namespace GundamLobby
         int walletVersion = -1;
         TMP_Text creditsHeaderText, crystalsHeaderText;
         Button strikerCloseXButton;
+        Coroutine deferredFrameCoroutine;
+
+        sealed class PreviewNormalizationMarker : MonoBehaviour
+        {
+            public Vector3 baseLocalScale;
+            public bool captured;
+        }
+
+        public static Bounds NormalizePedestalModel(GameObject model, Transform mount, string unitId = "")
+        {
+            if (!model) return default;
+            var marker = model.GetComponent<PreviewNormalizationMarker>();
+            if (!marker)
+            {
+                marker = model.AddComponent<PreviewNormalizationMarker>();
+                marker.baseLocalScale = model.transform.localScale;
+                marker.captured = true;
+            }
+            model.transform.localScale = marker.baseLocalScale;
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+
+            var renderers = model.GetComponentsInChildren<Renderer>(false);
+            if (renderers.Length == 0) return default;
+            foreach (var r in renderers)
+                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+
+            float rawHeight = Mathf.Max(0.1f, bounds.size.y);
+            bool isExtreme = (!string.IsNullOrEmpty(unitId) && unitId.IndexOf("Extreme", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                || model.name.IndexOf("Extreme", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            // Match Extreme Gundam (whose tall wings & child offset inflate visual bulk) proportionally to Unicorn on the pedestal.
+            float targetHeight = isExtreme ? 7.35f : Mathf.Clamp(rawHeight, 7.6f, 8.35f);
+            float scaleFactor = targetHeight / rawHeight;
+            model.transform.localScale = marker.baseLocalScale * scaleFactor;
+
+            bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+
+            Vector3 pivotWorld = mount ? mount.position : model.transform.position;
+            model.transform.position += new Vector3(
+                pivotWorld.x - bounds.center.x,
+                pivotWorld.y - bounds.min.y,
+                pivotWorld.z - bounds.center.z);
+
+            bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            return bounds;
+        }
 
         void Awake()
         {
@@ -233,8 +284,7 @@ namespace GundamLobby
             previewMount.transform.rotation = Quaternion.Euler(0, -12, 0);
             previewModel = Instantiate(unit.prefab, previewMount.transform);
             previewModel.name = "Striker Preview / " + unit.id;var skin=previewModel.AddComponent<GundamSkinBinding>();skin.unitId=unit.id;
-            previewModel.transform.localPosition = Vector3.zero;
-            previewModel.transform.localRotation = Quaternion.identity;
+            NormalizePedestalModel(previewModel, previewMount.transform, unit.id);
             nameLabel.text = unit.displayName;
             serialLabel.text = unit.code;
             roleLabel.text = VietnameseLocalizer.Translate(unit.role) + "  /  CẤP " + PlayerProgress.UnitLevel(unit.id);
@@ -340,19 +390,33 @@ namespace GundamLobby
                 confirmTxt.textWrappingMode = TextWrappingModes.NoWrap;
             }
             for (int i = 0; i < cards.Length; i++) cards[i].Bind(catalog.units[i], i == index, i == EquippedIndex);
-            FramePreview();
+            FramePreview(unit.id);
+            if (deferredFrameCoroutine != null) StopCoroutine(deferredFrameCoroutine);
+            deferredFrameCoroutine = StartCoroutine(DeferredFramePreviewRoutine(unit.id));
         }
 
-        void FramePreview()
+        System.Collections.IEnumerator DeferredFramePreviewRoutine(string unitId)
         {
+            yield return null;
+            if (!IsOpen || !previewModel) yield break;
+            NormalizePedestalModel(previewModel, previewMount ? previewMount.transform : null, unitId);
+            FramePreview(unitId);
+            deferredFrameCoroutine = null;
+        }
+
+        void FramePreview(string unitId = "")
+        {
+            if (!previewModel || !lobbyCamera) return;
             var renderers = previewModel.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0) return;
+            foreach (var r in renderers)
+                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
             var bounds = renderers[0].bounds;
             foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-            Vector3 target = new Vector3(bounds.center.x, bounds.min.y + bounds.size.y * .56f, bounds.center.z);
+            Vector3 target = new Vector3(bounds.center.x, bounds.min.y + bounds.size.y * .52f, bounds.center.z);
             float aspect = Mathf.Max(.8f, Screen.width / (float)Mathf.Max(1, Screen.height));
-            float distance = Mathf.Max(bounds.size.y * 1.75f, bounds.size.x * 2.6f / aspect);
-            lobbyCamera.transform.position = target + new Vector3(1.1f, -.5f, -distance);
+            float distance = Mathf.Max(bounds.size.y * 2.45f, bounds.size.x * 2.35f / aspect, 21.5f);
+            lobbyCamera.transform.position = target + new Vector3(.95f, -.35f, -distance);
             lobbyCamera.transform.LookAt(target);
             lobbyCamera.fieldOfView = 34;
         }
@@ -407,11 +471,16 @@ namespace GundamLobby
         void FrameLobbyUnit(StrikerDefinition unit)
         {
             var model = lobby.PreviewModel ? lobby.PreviewModel : unit.prefab;
-            var renderers = model.GetComponentsInChildren<Renderer>();
-            if (renderers.Length == 0) return;
-            Bounds bounds = renderers[0].bounds;
-            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-            float ratio = Mathf.Clamp(bounds.size.y / 8.65f, .72f, 1.05f);
+            if (!model) return;
+            Bounds bounds = NormalizePedestalModel(model, lobby.modelPivot, unit != null ? unit.id : "");
+            if (bounds.size.y <= 0.01f)
+            {
+                var renderers = model.GetComponentsInChildren<Renderer>();
+                if (renderers.Length == 0) return;
+                bounds = renderers[0].bounds;
+                foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            }
+            float ratio = Mathf.Clamp(bounds.size.y / 8.35f, .86f, 1.05f);
             Vector3 ground = lobby.modelPivot.position;
             lobbyCamera.transform.SetPositionAndRotation(ground + (homeBaseCameraPosition - ground) * ratio, homeBaseCameraRotation);
             lobbyCamera.fieldOfView = homeBaseFov;

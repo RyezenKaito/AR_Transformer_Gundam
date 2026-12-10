@@ -56,8 +56,7 @@ namespace GundamLobby
             {
                 if (placeholderModel) placeholderModel.SetActive(false);
                 spawnedModel = Instantiate(gundamPrefab, modelPivot);
-                spawnedModel.transform.localPosition = Vector3.zero;
-                spawnedModel.transform.localRotation = Quaternion.identity;
+                StrikerSelectionController.NormalizePedestalModel(spawnedModel, modelPivot, gundamName);
             }
             if (hangarPrefab && environmentMount)
             {
@@ -74,9 +73,8 @@ namespace GundamLobby
             if (placeholderModel) placeholderModel.SetActive(false);
             gundamPrefab = prefab;
             spawnedModel = Instantiate(prefab, modelPivot);
-            spawnedModel.transform.localPosition = Vector3.zero;
-            spawnedModel.transform.localRotation = Quaternion.identity;
             gundamName = title; role = unitRole; level = unitLevel;
+            StrikerSelectionController.NormalizePedestalModel(spawnedModel, modelPivot, gundamName);
             ApplyPresentation();
         }
         public void ApplyPresentation()
