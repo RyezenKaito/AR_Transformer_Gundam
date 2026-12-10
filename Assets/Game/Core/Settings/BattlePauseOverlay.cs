@@ -60,9 +60,9 @@ namespace GundamGame
             float cardX = (1920f - cardW) * 0.5f;
             float cardY = (1080f - cardH) * 0.5f;
 
-            Color accent = confirmLobby ? new Color(1f, .46f, .36f, .98f) : ProgressionUi.Cyan;
+            Color accent = ProgressionUi.Cyan;
             Color cardBg = new Color(.026f, .068f, .112f, .97f);
-            Color cardBorder = confirmLobby ? new Color(1f, .46f, .36f, .72f) : new Color(.18f, .78f, .96f, .72f);
+            Color cardBorder = new Color(.18f, .78f, .96f, .74f);
 
             var panel = ProgressionUi.Rect("Pause Panel", view.transform, cardX, cardY, cardW, cardH);
             UiCanvasScalerHelper.CenterOn1080(panel);
@@ -83,7 +83,7 @@ namespace GundamGame
                 if (confirmLobby) { confirmLobby = false; Build(); }
                 else Resume();
             }, false);
-            StyleButton(closeBtn, new Color(.14f, .06f, .09f, .90f), new Color(.28f, .10f, .14f, .98f), new Color(.95f, .42f, .44f, .82f), Color.white, 8f, 19f);
+            StyleButton(closeBtn, new Color(.05f, .14f, .22f, .92f), new Color(.09f, .26f, .38f, 1f), new Color(.28f, .78f, .96f, .80f), Color.white, 8f, 19f);
 
             // Eyebrow tag
             string eyebrowText = confirmLobby
@@ -123,7 +123,7 @@ namespace GundamGame
                 StyleButton(backBtn, new Color(.06f, .15f, .22f, .95f), new Color(.10f, .24f, .34f, 1f), new Color(.35f, .76f, .92f, .78f), Color.white, 10f, 21f);
 
                 var confirmBtn = ProgressionUi.Button("settings.confirm", Loc.Get("settings.confirm"), panel, font, 48f + halfW + 18f, 250f, halfW, 64f, ConfirmExitToLobby, false);
-                StyleButton(confirmBtn, new Color(.52f, .12f, .16f, .96f), new Color(.70f, .16f, .21f, 1f), new Color(1f, .48f, .44f, .96f), Color.white, 10f, 22f);
+                StyleButton(confirmBtn, new Color(.04f, .44f, .62f, .96f), new Color(.07f, .58f, .78f, 1f), new Color(.42f, .92f, 1f, .96f), Color.white, 10f, 22f);
 
                 MakeText("Confirm Hint", "NHẤN ESC ĐỂ QUAY LẠI", panel, 48f, cardH - 36f, cardW - 96f, 22f, 13f, new Color(.58f, .72f, .80f, .80f), TextAlignmentOptions.Center, FontStyles.Normal);
                 return;
@@ -151,7 +151,7 @@ namespace GundamGame
             }
 
             var lobbyBtn = ProgressionUi.Button("pause.lobby", Loc.Get("pause.lobby"), panel, font, btnX, y, btnW, btnH, () => { confirmLobby = true; Build(); }, false);
-            StyleButton(lobbyBtn, new Color(.24f, .07f, .10f, .94f), new Color(.38f, .11f, .15f, 1f), new Color(.95f, .42f, .44f, .82f), new Color(1f, .90f, .90f), 11f, 21f);
+            StyleButton(lobbyBtn, new Color(.05f, .13f, .20f, .94f), new Color(.09f, .22f, .32f, 1f), new Color(.22f, .66f, .84f, .68f), new Color(.92f, .97f, 1f), 11f, 21f);
             y += step;
 
             var feedbackBtn = ProgressionUi.Button("settings.feedback", Loc.Get("settings.feedback"), panel, font, btnX, y, btnW, btnH, () => BetaFeedbackOverlay.Open(), false);
