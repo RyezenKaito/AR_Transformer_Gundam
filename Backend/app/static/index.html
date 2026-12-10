@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AR Transformer Gundam — Cloud & Docker Console</title>
+<title>Transformer Gundam — Cloud & Docker Console</title>
 <style>
   :root {
     --bg: #050d15;
@@ -70,7 +70,7 @@
 <body>
 <header>
   <div class="brand">
-    <h1>AR TRANSFORMER GUNDAM // CLOUD CONSOLE</h1>
+    <h1>TRANSFORMER GUNDAM // CLOUD CONSOLE</h1>
     <small>DOCKER COMPOSE · FASTAPI · POSTGRESQL · REAL-TIME WEBSOCKET</small>
   </div>
   <div class="badges">
@@ -78,7 +78,7 @@
     <span id="wsBadge" class="badge">WS: CONNECTING</span>
     <a class="badge" href="/docs" target="_blank">SWAGGER API /DOCS</a>
   </div>
-</header>
+<div><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off"><button onclick="connectAdmin()">CONNECT ADMIN</button></div></header>
 
 <main>
   <div class="stack">
@@ -237,7 +237,7 @@ async function simFriend(code) {
 async function sendGift() {
   const pid = document.getElementById('giftPlayer').value.trim();
   if (!pid) return;
-  const res = await fetch(`/api/player/${encodeURIComponent(pid)}/gift`, {
+  const res = await apiFetch(`/api/player/${encodeURIComponent(pid)}/gift`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -254,7 +254,7 @@ async function sendGift() {
 }
 
 async function saveConfig() {
-  const res = await fetch('/api/config', {
+  const res = await apiFetch('/api/config', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -270,8 +270,9 @@ async function saveConfig() {
 }
 
 function connectWs() {
+  if (!adminKey) return;
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  const ws = new WebSocket(`${proto}://${location.host}/ws/dashboard`);
+  const ws = new WebSocket(`${proto}://${location.host}/ws/dashboard`, ["gundam-admin", adminKey]);
   const badge = document.getElementById('wsBadge');
   ws.onopen = () => { badge.textContent = 'WS: REAL-TIME LIVE'; badge.classList.add('ok'); refreshAll(); };
   ws.onmessage = () => refreshAll();

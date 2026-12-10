@@ -28,6 +28,10 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-docker}
+      GUNDAM_AUTH_SECRET: ${GUNDAM_AUTH_SECRET:?Set a strong GUNDAM_AUTH_SECRET in .env}
+      GUNDAM_ADMIN_KEY: ${GUNDAM_ADMIN_KEY:?Set a strong GUNDAM_ADMIN_KEY in .env}
+      GUNDAM_ENABLE_BOOTSTRAP_ADMIN: ${GUNDAM_ENABLE_BOOTSTRAP_ADMIN:-0}
+      GUNDAM_CORS_ORIGINS: ${GUNDAM_CORS_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
       PORT: 8000
       DATABASE_URL: postgresql://${POSTGRES_USER:-gundam}:${POSTGRES_PASSWORD:-gundam_secret}@db:5432/${POSTGRES_DB:-gundam_ar}
     ports:
