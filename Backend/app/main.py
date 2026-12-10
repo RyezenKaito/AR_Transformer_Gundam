@@ -518,6 +518,13 @@ class OnlineRoomStore:
 
     def _serialize_battle(self, room: dict[str, Any]) -> dict[str, Any]:
         b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        # Derive the shared terminal result from pools on every snapshot, also
+        # covering deaths reported at end-turn instead of via /battle/self.
+        if not is_pvp_mode(room["mode"]) and not b.get("winner"):
+            if b["enemies"] and all(int(enemy["hp"])<=0 for enemy in b["enemies"]):
+                b["winner"]="SQUAD_VICTORY"
+            elif b["players"] and all(player.get("initialized") for player in b["players"].values()) and all(int(player["hp"])<=0 for player in b["players"].values()):
+                b["winner"]="SQUAD_DEFEAT"
         return {
             "code": room["code"],
             "mode": b["mode"],
@@ -684,9 +691,6 @@ class OnlineRoomStore:
                     b["winner"] = ""
                 elif len(alive_players) == 1:
                     b["winner"] = f"PVP:{alive_players[0]['playerId']}"
-            elif b["players"] and all(pl.get("initialized") for pl in b["players"].values()):
-                if all(not pl.get("alive", False) for pl in b["players"].values()):
-                    b["winner"] = "SQUAD_DEFEAT"
         b["seq"] += 1
         return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
 
@@ -780,6 +784,8 @@ def health():
         return {
             "status": "ok",
             "service": "gundam-cloud-api",
+            "revision": "coop-sync-20261210-r2",
+            "commit": os.getenv("RENDER_GIT_COMMIT", ""),
             "database": "connected",
             "environment": os.getenv("APP_ENV", "docker"),
             "onlinePlayers": len(hub.player_sockets),
