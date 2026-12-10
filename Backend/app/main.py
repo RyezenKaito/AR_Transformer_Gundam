@@ -1,8 +1,10 @@
 import json
 import asyncio
+import math
 import os
 import random
 import string
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -250,6 +252,20 @@ def room_is_cross_server(room_or_mode: dict[str, Any] | str) -> bool:
     return mode.strip().upper() == "CHALLENGE"
 
 
+def _player_is_admin(player_id: str) -> bool:
+    """Server-authoritative check whether a player account holds the 'admin' role."""
+    if not player_id:
+        return False
+    try:
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT role FROM accounts WHERE player_id = %s;", (player_id,))
+                row = cur.fetchone()
+        return bool(row and str(row.get("role") or "").strip().lower() == "admin")
+    except Exception:
+        return False
+
+
 def require_challenge_unlocked(player_id: str, stage_id: str | None) -> None:
     """Shared Story/Challenge entry guard. Explicit Admin unlocks persist in saves."""
     from app.progression import can_enter, normalize
@@ -362,6 +378,19 @@ class BattleAbortRequest(BaseModel):
     commanderName: str = Field(default="Commander", max_length=40)
 
 
+class BattleDomainStartRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    force: bool = False
+    triggerRatio: float = Field(default=0.50, ge=0.1, le=0.9)
+
+
+class BattleDomainResultRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    won: bool
+    score: int = Field(default=0, ge=0, le=9999999)
+    mistakes: int = Field(default=0, ge=0, le=99)
+
+
 class OnlineRoomStore:
     """In-memory real-time Online Squad / PvP Room manager (capped at 4 players per room)."""
 
@@ -376,6 +405,11 @@ class OnlineRoomStore:
                 return code
         return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
 
+    @staticmethod
+    def _all_admin_demo(room: dict[str, Any]) -> bool:
+        members = room.get("members") or []
+        return (not is_pvp_mode(room.get("mode", ""))) and bool(members) and all(bool(m.get("isAdmin")) for m in members)
+
     def _serialize(self, room: dict[str, Any]) -> dict[str, Any]:
         return {
             "code": room["code"],
@@ -383,6 +417,7 @@ class OnlineRoomStore:
             "stageId": room["stageId"],
             "serverCode": normalize_server_code(room.get("serverCode")),
             "crossServer": room_is_cross_server(room),
+            "allAdminDemo": self._all_admin_demo(room),
             "hostPlayerId": room["hostPlayerId"],
             "status": room["status"],
             "maxPlayers": room_capacity(room),
@@ -399,7 +434,7 @@ class OnlineRoomStore:
         r = self.rooms.get(code.upper())
         return self._serialize(r) if r else None
 
-    def create(self, req: CreateRoomRequest) -> dict[str, Any]:
+    def create(self, req: CreateRoomRequest, is_admin: bool = False) -> dict[str, Any]:
         # Remove player from any previous room first
         self.remove_player_everywhere(req.playerId)
         code = self._gen_code()
@@ -427,13 +462,14 @@ class OnlineRoomStore:
                     "serverCode": srv_code,
                     "ready": True,
                     "isHost": True,
+                    "isAdmin": bool(is_admin),
                 }
             ],
         }
         self.rooms[code] = room
         return self._serialize(room)
 
-    def join(self, code: str, req: RoomMemberPayload) -> tuple[dict[str, Any], list[str]]:
+    def join(self, code: str, req: RoomMemberPayload, is_admin: bool = False) -> tuple[dict[str, Any], list[str]]:
         room = self.rooms.get(code.upper())
         if not room:
             raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
@@ -460,6 +496,7 @@ class OnlineRoomStore:
                 m["level"] = req.level
                 m["power"] = req.power
                 m["serverCode"] = join_server
+                m["isAdmin"] = bool(is_admin)
                 return self._serialize(room), [x["playerId"] for x in room["members"]]
         if len(room["members"]) >= room_capacity(room):
             raise HTTPException(status_code=409, detail="ROOM_FULL")
@@ -474,6 +511,7 @@ class OnlineRoomStore:
                 "serverCode": join_server,
                 "ready": True,
                 "isHost": False,
+                "isAdmin": bool(is_admin),
             }
         )
         return self._serialize(room), [x["playerId"] for x in room["members"]]
@@ -504,6 +542,15 @@ class OnlineRoomStore:
         if room["hostPlayerId"] == player_id:
             room["hostPlayerId"] = room["members"][0]["playerId"]
             room["members"][0]["isHost"] = True
+        b = room.get("battle")
+        if b:
+            actor = b.get("players", {}).get(player_id)
+            if actor is not None:
+                actor["hp"] = 0
+                actor["alive"] = False
+                actor["left"] = True
+            self._advance_turn_past(room, b, player_id)
+            self._sync_domain_participants(room, b)
         return self._serialize(room), affected
 
     def remove_player_everywhere(self, player_id: str) -> None:
@@ -549,20 +596,185 @@ class OnlineRoomStore:
         }
         return self._serialize(room), [x["playerId"] for x in room["members"]]
 
+    @staticmethod
+    def _default_domain() -> dict[str, Any]:
+        return {
+            "active": False,
+            "triggered": False,
+            "resolved": False,
+            "triggerRatio": 0.50,
+            "startedAt": 0.0,
+            "timeoutSeconds": 38,
+            "participants": [],
+            "results": {},
+            "winnersCount": 0,
+            "totalCount": 0,
+            "bossDamageApplied": 0,
+            "summary": "",
+        }
+
+    @staticmethod
+    def _is_domain_boss_stage(room: dict[str, Any]) -> bool:
+        sid = normalize_stage_id(room.get("stageId") or "")
+        return sid in ("CH-6", "6-5")
+
+    def _is_pilot_active_alive(self, room: dict[str, Any], b: dict[str, Any], pid: str) -> bool:
+        if not any(m["playerId"] == pid for m in (room.get("members") or [])):
+            return False
+        p = (b.get("players") or {}).get(pid)
+        if p is None:
+            return True
+        if p.get("left") or not p.get("alive", True) or int(p.get("hp", 0)) <= 0:
+            return False
+        return True
+
+    def _advance_turn_past(self, room: dict[str, Any], b: dict[str, Any], departed_pid: str) -> None:
+        if is_pvp_mode(room.get("mode", "")) or b.get("winner"):
+            return
+        cur = b.get("activeTurnPlayerId", "")
+        member_ids = [m["playerId"] for m in (room.get("members") or [])]
+        if cur == departed_pid or not any(pid == cur for pid in member_ids) or not self._is_pilot_active_alive(room, b, cur):
+            remaining_alive = [pid for pid in member_ids if self._is_pilot_active_alive(room, b, pid)]
+            if remaining_alive:
+                b["activeTurnPlayerId"] = remaining_alive[0]
+
+    def _sync_domain_participants(self, room: dict[str, Any], b: dict[str, Any]) -> bool:
+        dom = b.get("domain")
+        if not isinstance(dom, dict) or not dom.get("active") or dom.get("resolved"):
+            return False
+        dom["participants"] = [
+            pid for pid in (dom.get("participants") or [])
+            if self._is_pilot_active_alive(room, b, pid)
+        ]
+        dom["totalCount"] = len(dom["participants"])
+        return self._resolve_domain_if_ready(room, b)
+
+    def _start_domain_locked(self, room: dict[str, Any], b: dict[str, Any], trigger_ratio: float = 0.50, force: bool = False) -> bool:
+        if is_pvp_mode(room["mode"]) or b.get("winner") or b.get("aborted"):
+            return False
+        dom = b.setdefault("domain", self._default_domain())
+        if dom.get("triggered"):
+            return False
+        enemies = b.get("enemies") or []
+        if not enemies:
+            return False
+        boss = enemies[0]
+        if int(boss.get("hp", 0)) <= 0:
+            return False
+        max_hp = max(1, int(boss.get("maxHp", 1)))
+        if force:
+            cap_hp = max(1, int(math.floor(max_hp * max(0.05, trigger_ratio - 0.01))))
+            if int(boss["hp"]) > cap_hp:
+                boss["hp"] = cap_hp
+        elif (int(boss["hp"]) / float(max_hp)) > trigger_ratio:
+            return False
+
+        # Participants = strictly alive & still-in-room pilots (dead/left teammates NEVER enter or block Audition!)
+        member_ids = [m["playerId"] for m in room["members"]]
+        participants = [pid for pid in member_ids if self._is_pilot_active_alive(room, b, pid)]
+        if not participants:
+            return False
+
+        dom["active"] = True
+        dom["triggered"] = True
+        dom["resolved"] = False
+        dom["triggerRatio"] = float(trigger_ratio)
+        dom["startedAt"] = time.time()
+        dom["timeoutSeconds"] = 38
+        dom["participants"] = participants
+        dom["results"] = {}
+        dom["winnersCount"] = 0
+        dom["totalCount"] = len(participants)
+        dom["bossDamageApplied"] = 0
+        dom["summary"] = ""
+        b["feed"].insert(0, f"BOSS DOMAIN 50% EXPANSION! ({len(participants)} PILOTS ENTER AUDITION)")
+        del b["feed"][10:]
+        return True
+
+    def _resolve_domain_if_ready(self, room: dict[str, Any], b: dict[str, Any], force_timeout: bool = False) -> bool:
+        dom = b.get("domain")
+        if not dom or not dom.get("active") or dom.get("resolved"):
+            return False
+        participants = list(dom.get("participants") or [])
+        if not participants:
+            dom["active"] = False
+            dom["resolved"] = True
+            return True
+
+        results = dom.setdefault("results", {})
+        elapsed = time.time() - float(dom.get("startedAt", 0.0))
+        timed_out = force_timeout or (elapsed >= float(dom.get("timeoutSeconds", 38)))
+        if not timed_out and not all(pid in results for pid in participants):
+            return False
+
+        # Missing players on timeout default to False (failed) so squad never deadlocks
+        winners = sum(1 for pid in participants if bool(results.get(pid, False)))
+        total = max(1, len(participants))
+        boss_dmg = 0
+
+        enemies = b.get("enemies") or []
+        if enemies:
+            boss = enemies[0]
+            cur_boss_hp = int(boss.get("hp", 0))
+            max_arm = float(boss.get("maxArmor", 0.0))
+            if winners == total and cur_boss_hp > 0:
+                # Perfect Co-op break (e.g. 2/2): -50% current HP ONCE + Armor Break
+                boss_dmg = max(1, int(math.ceil(cur_boss_hp * 0.50)))
+                boss["hp"] = max(0, cur_boss_hp - boss_dmg)
+                boss["armor"] = 0.0
+                dom["summary"] = f"PHÁ LÃNH ĐỊA HOÀN HẢO ({winners}/{total})! BOSS -{boss_dmg} HP & VỠ GIÁP"
+            elif winners > 0 and cur_boss_hp > 0:
+                # Partial Co-op break (e.g. 1/2 -> -25% HP): scaled cleanly by winners/total * 50%
+                frac = 0.50 * (winners / float(total))
+                boss_dmg = max(1, int(math.ceil(cur_boss_hp * frac)))
+                boss["hp"] = max(0, cur_boss_hp - boss_dmg)
+                pct = int(round(frac * 100))
+                dom["summary"] = f"PHÁ LÃNH ĐỊA BÁN PHẦN ({winners}/{total})! BOSS -{pct}% HP · NGƯỜI THUA -50% HP"
+            else:
+                # Total Co-op fail (0/2): Boss takes 0 dmg and recovers +25% maxArmor
+                if max_arm > 0.0:
+                    boss["armor"] = min(max_arm, float(boss.get("armor", 0.0)) + max_arm * 0.25)
+                dom["summary"] = f"PHÁ LÃNH ĐỊA THẤT BẠI (0/{total})! BOSS +25% GIÁP · CẢ ĐỘI -50% HP"
+
+        # Apply personal -50% current HP penalty (floor = 1 HP) ONLY to losing players
+        for pid in participants:
+            if bool(results.get(pid, False)):
+                continue
+            p = b["players"].get(pid)
+            if p and int(p.get("hp", 0)) > 0:
+                cur_hp = int(p["hp"])
+                loss = max(1, int(math.ceil(cur_hp * 0.50)))
+                p["hp"] = max(1, cur_hp - loss)
+                p["alive"] = True
+
+        dom["active"] = False
+        dom["resolved"] = True
+        dom["winnersCount"] = winners
+        dom["totalCount"] = total
+        dom["bossDamageApplied"] = boss_dmg
+        b["feed"].insert(0, dom["summary"])
+        del b["feed"][10:]
+        b["seq"] = int(b.get("seq", 0)) + 1
+        return True
+
     def _serialize_battle(self, room: dict[str, Any]) -> dict[str, Any]:
         b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        self._resolve_domain_if_ready(room, b)
         # Derive the shared terminal result from pools on every snapshot, also
         # covering deaths reported at end-turn instead of via /battle/self.
         if not is_pvp_mode(room["mode"]) and not b.get("winner"):
+            active_players = [p for p in b["players"].values() if not p.get("left")]
             if b["enemies"] and all(int(enemy["hp"])<=0 for enemy in b["enemies"]):
                 b["winner"]="SQUAD_VICTORY"
-            elif b["players"] and all(player.get("initialized") for player in b["players"].values()) and all(int(player["hp"])<=0 for player in b["players"].values()):
+            elif active_players and all(player.get("initialized") for player in active_players) and all(int(player["hp"])<=0 for player in active_players):
                 b["winner"]="SQUAD_DEFEAT"
+        dom = b.get("domain") or self._default_domain()
         return {
             "code": room["code"],
             "mode": b["mode"],
             "winner": b["winner"],
             "seq": b["seq"],
+            "allAdminDemo": self._all_admin_demo(room),
             "activeTurnPlayerId": b.get("activeTurnPlayerId", ""),
             "turnNumber": int(b.get("turnNumber", 1)),
             "lastAction": dict(b["lastAction"]) if b.get("lastAction") else None,
@@ -571,6 +783,18 @@ class OnlineRoomStore:
             "enemies": [dict(enemy) for enemy in b["enemies"]],
             "players": [dict(player) for player in b["players"].values()],
             "feed": b["feed"][:6],
+            "domain": {
+                "active": bool(dom.get("active", False)),
+                "triggered": bool(dom.get("triggered", False)),
+                "resolved": bool(dom.get("resolved", False)),
+                "winnersCount": int(dom.get("winnersCount", 0)),
+                "totalCount": int(dom.get("totalCount", 0)),
+                "reportedCount": len(dom.get("results") or {}),
+                "bossDamageApplied": int(dom.get("bossDamageApplied", 0)),
+                "summary": str(dom.get("summary", "")),
+                "timeoutSeconds": int(dom.get("timeoutSeconds", 38)),
+                "participants": list(dom.get("participants") or []),
+            },
         }
 
     def battle_init(self, code: str, req: BattleInitRequest) -> tuple[dict[str, Any], list[str]]:
@@ -671,10 +895,41 @@ class OnlineRoomStore:
             if b["enemies"] and all(e["hp"] <= 0 for e in b["enemies"]):
                 b["winner"] = "SQUAD_VICTORY"
                 b["feed"].insert(0, "SQUAD VICTORY — ALL TARGETS NEUTRALIZED!")
+            elif self._is_domain_boss_stage(room):
+                # Synchronized Co-op Domain Audition triggers automatically once Boss crosses <= 50% HP
+                self._start_domain_locked(room, b, trigger_ratio=0.50, force=False)
 
         del b["feed"][10:]
         b["seq"] += 1
         return self._serialize_battle(room), hit_meta, [x["playerId"] for x in room["members"]]
+
+    def battle_domain_start(self, code: str, req: BattleDomainStartRequest) -> tuple[dict[str, Any], bool, list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        started = self._start_domain_locked(room, b, trigger_ratio=req.triggerRatio, force=req.force)
+        if started:
+            b["seq"] += 1
+        return self._serialize_battle(room), started, [x["playerId"] for x in room["members"]]
+
+    def battle_domain_result(self, code: str, req: BattleDomainResultRequest) -> tuple[dict[str, Any], bool, list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        dom = b.get("domain")
+        if not dom or not dom.get("triggered"):
+            # Fallback auto-start if a client somehow reported before start arrived
+            self._start_domain_locked(room, b, trigger_ratio=0.50, force=True)
+            dom = b.get("domain")
+        resolved_now = False
+        if dom and dom.get("active") and not dom.get("resolved"):
+            results = dom.setdefault("results", {})
+            results[req.playerId] = bool(req.won)
+            b["seq"] += 1
+            resolved_now = self._resolve_domain_if_ready(room, b)
+        return self._serialize_battle(room), resolved_now, [x["playerId"] for x in room["members"]]
 
     def battle_action(self, code: str, req: BattleActionRequest) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
         room = self.rooms.get(code.upper())
@@ -724,6 +979,11 @@ class OnlineRoomStore:
                     b["winner"] = ""
                 elif len(alive_players) == 1:
                     b["winner"] = f"PVP:{alive_players[0]['playerId']}"
+            elif not is_pvp_mode(room["mode"]) and req.hp <= 0:
+                self._advance_turn_past(room, b, req.playerId)
+                self._sync_domain_participants(room, b)
+        if req.playerId in b["players"] and req.hp == 0:
+            self._sync_domain_participants(room, b)
         b["seq"] += 1
         return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
 
@@ -746,7 +1006,10 @@ class OnlineRoomStore:
             cur_turn = b.get("activeTurnPlayerId", "")
             if not cur_turn or cur_turn == req.playerId:
                 ordered_ids = [m["playerId"] for m in room["members"] if m["playerId"] in b["players"]]
-                alive_order = [b["players"][pid] for pid in ordered_ids if b["players"][pid].get("alive", True)]
+                alive_order = [
+                    b["players"][pid] for pid in ordered_ids
+                    if not b["players"][pid].get("left") and b["players"][pid].get("alive", True) and int(b["players"][pid].get("hp", 0)) > 0
+                ]
                 if len(alive_order) >= 2:
                     ids = [p["playerId"] for p in alive_order]
                     nxt = alive_order[(ids.index(req.playerId) + 1) % len(alive_order)] if req.playerId in ids else alive_order[0]
@@ -758,6 +1021,8 @@ class OnlineRoomStore:
                     nxt = alive_order[0]
                     b["activeTurnPlayerId"] = nxt["playerId"]
                     b["turnNumber"] = int(b.get("turnNumber", 1)) + 1
+        if req.playerId in b["players"] and req.hp == 0:
+            self._sync_domain_participants(room, b)
         b["seq"] += 1
         return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
 
@@ -768,14 +1033,43 @@ class OnlineRoomStore:
         b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
         actor = b["players"].get(req.playerId)
         actor_name = actor["commanderName"] if actor else (req.commanderName or req.playerId)
-        room["status"] = "aborted"
-        b["aborted"] = True
-        b["abortedBy"] = actor_name
-        b["feed"].insert(0, f"{actor_name} LEFT THE MATCH — RETURNING TO LOBBY")
+        members_before = [x["playerId"] for x in room["members"]]
+
+        if is_pvp_mode(room["mode"]):
+            # PvP 1v1: opponent left -> abort duel and return both to lobby cleanly
+            room["status"] = "aborted"
+            b["aborted"] = True
+            b["abortedBy"] = actor_name
+            b["feed"].insert(0, f"{actor_name} LEFT THE MATCH — RETURNING TO LOBBY")
+            del b["feed"][10:]
+            b["seq"] += 1
+            return self._serialize_battle(room), members_before
+
+        # Co-op Team / Campaign / Boss Raid: leaving player exits alone; remaining teammates KEEP FIGHTING!
+        if actor is not None:
+            actor["hp"] = 0
+            actor["alive"] = False
+            actor["left"] = True
+        room["members"] = [m for m in room["members"] if m["playerId"] != req.playerId]
+
+        if room["members"]:
+            if room["hostPlayerId"] == req.playerId:
+                room["hostPlayerId"] = room["members"][0]["playerId"]
+                room["members"][0]["isHost"] = True
+            self._advance_turn_past(room, b, req.playerId)
+            # Unblock Co-op Audition domain if active
+            self._sync_domain_participants(room, b)
+            b["aborted"] = False
+            b["feed"].insert(0, f"{actor_name} ĐÃ RỜI TRẬN — ĐỒNG ĐỘI TIẾP TỤC CHIẾN ĐẤU!")
+        else:
+            room["status"] = "aborted"
+            b["aborted"] = True
+            b["abortedBy"] = actor_name
+            b["feed"].insert(0, f"{actor_name} LEFT THE MATCH")
+
         del b["feed"][10:]
         b["seq"] += 1
-        members = [x["playerId"] for x in room["members"]]
-        return self._serialize_battle(room), members
+        return self._serialize_battle(room), members_before
 
     def battle_state(self, code: str) -> dict[str, Any]:
         room = self.rooms.get(code.upper())
@@ -1315,7 +1609,7 @@ async def create_online_room(body: CreateRoomRequest, authorization: str | None 
     require_owner(body.playerId, authorization)
     if not is_pvp_mode(body.mode):
         require_challenge_unlocked(body.playerId, body.stageId)
-    room = room_store.create(body)
+    room = room_store.create(body, is_admin=_player_is_admin(body.playerId))
     event = {"event": "room_updated", "room": room}
     await hub.push_to_room([m["playerId"] for m in room["members"]], event)
     await hub.broadcast_dashboard(event)
@@ -1328,7 +1622,7 @@ async def join_online_room(code: str, body: RoomMemberPayload, authorization: st
     target = room_store.rooms.get(code.upper())
     if target and room_is_stage_bound(target) and not any(m["playerId"] == body.playerId for m in target["members"]):
         require_challenge_unlocked(body.playerId, target.get("stageId"))
-    room, members = room_store.join(code, body)
+    room, members = room_store.join(code, body, is_admin=_player_is_admin(body.playerId))
     event = {"event": "room_updated", "room": room}
     await hub.push_to_room(members, event)
     await hub.broadcast_dashboard(event)
@@ -1447,8 +1741,37 @@ async def abort_room_battle(code: str, body: BattleAbortRequest):
     battle, members = room_store.battle_abort(code, body)
     event = {"event": "battle_sync", "battle": battle}
     await hub.push_to_room(members, event)
-    await hub.broadcast_dashboard({"event": "room_updated", "closedCode": code.upper()})
+    dash = {"event": "room_updated"}
+    if battle.get("aborted"):
+        dash["closedCode"] = code.upper()
+    await hub.broadcast_dashboard(dash)
     return {"battle": battle}
+
+
+@app.post("/api/rooms/{code}/battle/domain/start")
+async def start_room_battle_domain(code: str, body: BattleDomainStartRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    room = room_store.get_room(code)
+    if room and not any(member["playerId"] == body.playerId for member in room["members"]):
+        raise HTTPException(403, detail="ROOM_NOT_MEMBER")
+    battle, started, members = room_store.battle_domain_start(code, body)
+    event = {"event": "battle_sync", "battle": battle}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard({"event": "room_updated"})
+    return {"battle": battle, "started": started}
+
+
+@app.post("/api/rooms/{code}/battle/domain/result")
+async def submit_room_battle_domain_result(code: str, body: BattleDomainResultRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    room = room_store.get_room(code)
+    if room and not any(member["playerId"] == body.playerId for member in room["members"]):
+        raise HTTPException(403, detail="ROOM_NOT_MEMBER")
+    battle, resolved, members = room_store.battle_domain_result(code, body)
+    event = {"event": "battle_sync", "battle": battle}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard({"event": "room_updated"})
+    return {"battle": battle, "resolved": resolved}
 
 
 @app.websocket("/ws/dashboard")
@@ -1495,7 +1818,16 @@ async def expire_disconnected_player(player_id: str):
     for code, raw in list(room_store.rooms.items()):
         if not any(member["playerId"] == player_id for member in raw["members"]):
             continue
-        room, affected = room_store.leave(code, player_id)
-        event = {"event": "room_updated", "room": room, "closedCode": code if room is None else None}
-        await hub.push_to_room(affected, event)
-        await hub.broadcast_dashboard(event)
+        if raw.get("status") == "deployed":
+            cname = next((m.get("commanderName", player_id) for m in raw["members"] if m["playerId"] == player_id), player_id)
+            battle, affected = room_store.battle_abort(code, BattleAbortRequest(playerId=player_id, commanderName=cname))
+            await hub.push_to_room(affected, {"event": "battle_sync", "battle": battle})
+            dash = {"event": "room_updated"}
+            if battle.get("aborted"):
+                dash["closedCode"] = code
+            await hub.broadcast_dashboard(dash)
+        else:
+            room, affected = room_store.leave(code, player_id)
+            event = {"event": "room_updated", "room": room, "closedCode": code if room is None else None}
+            await hub.push_to_room(affected, event)
+            await hub.broadcast_dashboard(event)
