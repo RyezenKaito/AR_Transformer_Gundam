@@ -1,4 +1,4 @@
-# AR Transformer Gundam — Docker & Cloud Backend
+# Transformer Gundam — Docker & Cloud Backend
 
 FastAPI + PostgreSQL 16 (JSONB) + WebSocket real-time backend packaged with Docker & Docker Compose.
 

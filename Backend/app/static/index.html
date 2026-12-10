@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AR Transformer Gundam — Cloud & Docker Console</title>
+<title>Transformer Gundam — Cloud & Docker Console</title>
 <style>
   :root {
     --bg: #050d15;
@@ -32,6 +32,10 @@
     text-decoration: none;
   }
   .badge.ok { border-color: rgba(60, 230, 156, 0.5); color: var(--ok); }
+  .admin-bar { display: flex; gap: 8px; align-items: center; }
+  .admin-bar input { width: 190px; padding: 6px 10px; font-size: 12px; }
+  .admin-bar button { margin-top: 0; width: auto; padding: 6px 12px; font-size: 11px; white-space: nowrap; }
+  .badge.warn { border-color: rgba(251, 191, 36, 0.55); color: #fbbf24; }
   main { max-width: 1380px; margin: 24px auto; padding: 0 24px 40px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
   @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
   .card {
@@ -70,15 +74,19 @@
 <body>
 <header>
   <div class="brand">
-    <h1>AR TRANSFORMER GUNDAM // CLOUD CONSOLE</h1>
+    <h1>TRANSFORMER GUNDAM // CLOUD CONSOLE</h1>
     <small>DOCKER COMPOSE · FASTAPI · POSTGRESQL · REAL-TIME WEBSOCKET</small>
   </div>
   <div class="badges">
     <span id="healthBadge" class="badge">CHECKING HEALTH...</span>
-    <span id="wsBadge" class="badge">WS: CONNECTING</span>
+    <span id="wsBadge" class="badge">WS: ADMIN KEY REQUIRED</span>
     <a class="badge" href="/docs" target="_blank">SWAGGER API /DOCS</a>
+    <div class="admin-bar">
+      <input id="adminKey" type="password" placeholder="Admin key (GUNDAM_ADMIN_KEY)" autocomplete="off" onkeydown="if(event.key==='Enter')connectAdmin()" />
+      <button onclick="connectAdmin()">CONNECT ADMIN</button>
+    </div>
   </div>
-<div><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off"><button onclick="connectAdmin()">CONNECT ADMIN</button></div></header>
+</header>
 
 <main>
   <div class="stack">
@@ -138,43 +146,61 @@
 </main>
 
 <script>
-async function fetchJsonSafe(url) {
-  const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+let adminKey = sessionStorage.getItem('gundam_admin_key') || '';
+let dashboardWs = null;
+let wsReconnectTimer = null;
+
+function apiFetch(url, options = {}) {
+  const headers = Object.assign({}, options.headers || {});
+  if (adminKey) headers['X-Admin-Key'] = adminKey;
+  return fetch(url, Object.assign({ cache: 'no-store' }, options, { headers }));
+}
+
+async function fetchJsonSafe(url, requireAdminKey = false) {
+  const res = requireAdminKey ? await apiFetch(url) : await fetch(url, { cache: 'no-store' });
+  if (!res.ok) {
+    const err = new Error(`${url} -> HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
   return res.json();
+}
+
+function connectAdmin() {
+  const input = document.getElementById('adminKey');
+  const val = (input ? input.value : '').trim();
+  adminKey = val;
+  if (adminKey) {
+    sessionStorage.setItem('gundam_admin_key', adminKey);
+  } else {
+    sessionStorage.removeItem('gundam_admin_key');
+  }
+  if (wsReconnectTimer) {
+    clearTimeout(wsReconnectTimer);
+    wsReconnectTimer = null;
+  }
+  if (dashboardWs) {
+    try { dashboardWs.close(); } catch (_) {}
+    dashboardWs = null;
+  }
+  refreshAll();
+  connectWs();
 }
 
 async function refreshAll() {
   const hb = document.getElementById('healthBadge');
+  const tbody = document.getElementById('playersBody');
+  const feed = document.getElementById('txFeed');
+  const badge = document.getElementById('wsBadge');
+
   try {
-    const [h, p, t, c, r] = await Promise.all([
+    const [h, c, r] = await Promise.all([
       fetchJsonSafe('/health'),
-      fetchJsonSafe('/api/players'),
-      fetchJsonSafe('/api/transactions?limit=25'),
       fetchJsonSafe('/api/config'),
       fetchJsonSafe('/api/rooms'),
     ]);
     hb.textContent = `API OK · DB ${(h.database || 'OK').toUpperCase()} · ONLINE ${h.onlinePlayers ?? 0}`;
     hb.classList.add('ok');
-
-    const tbody = document.getElementById('playersBody');
-    const players = Array.isArray(p.players) ? p.players : [];
-    if (!players.length) {
-      tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">No synced players yet. Launch Unity or send a Cloud Drop to create one.</td></tr>';
-    } else {
-      tbody.innerHTML = players.map(u => `
-        <tr>
-          <td><code>${u.playerId}</code></td>
-          <td><b>${u.commanderName}</b></td>
-          <td>${Number(u.credits || 0).toLocaleString()}</td>
-          <td>${Number(u.crystals || 0).toLocaleString()}</td>
-          <td>${u.fCores ?? 0}</td>
-          <td>v${u.version ?? 1}</td>
-          <td><span class="pill ${u.online ? 'on' : 'off'}">${u.online ? 'LIVE' : 'IDLE'}</span></td>
-        </tr>`).join('');
-      const input = document.getElementById('giftPlayer');
-      if (input.value === 'commander_01' && players[0]) input.value = players[0].playerId;
-    }
 
     const roomsBody = document.getElementById('roomsBody');
     if (roomsBody) {
@@ -197,12 +223,6 @@ async function refreshAll() {
       }
     }
 
-    const feed = document.getElementById('txFeed');
-    const txs = Array.isArray(t.transactions) ? t.transactions : [];
-    feed.innerHTML = txs.length
-      ? txs.map(x => `<div class="feed-item"><b>[${(x.type || 'SYNC').toUpperCase()}]</b> <code>${x.playerId}</code> — ${x.summary}<small>${new Date(x.createdAt).toLocaleString()}</small></div>`).join('')
-      : '<div style="color:var(--muted)">No transactions recorded yet.</div>';
-
     if (c.config) {
       const active = document.activeElement;
       if (active !== document.getElementById('cfgTitle')) document.getElementById('cfgTitle').value = c.config.eventTitle || '';
@@ -213,6 +233,59 @@ async function refreshAll() {
   } catch (err) {
     hb.classList.remove('ok');
     hb.textContent = 'RECONNECTING API...';
+    return;
+  }
+
+  if (!adminKey) {
+    tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">Nhập Admin Key (GUNDAM_ADMIN_KEY) ở góc trên phải rồi bấm <b>CONNECT ADMIN</b> để xem danh sách người chơi.</td></tr>';
+    feed.innerHTML = '<div style="color:var(--muted)">Cần kết nối Admin Key để xem lịch sử giao dịch.</div>';
+    if (badge) {
+      badge.classList.remove('ok');
+      badge.classList.add('warn');
+      badge.textContent = 'WS: ADMIN KEY REQUIRED';
+    }
+    return;
+  }
+
+  try {
+    const [p, t] = await Promise.all([
+      fetchJsonSafe('/api/players', true),
+      fetchJsonSafe('/api/transactions?limit=25', true),
+    ]);
+
+    const players = Array.isArray(p.players) ? p.players : [];
+    if (!players.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">No synced players yet. Launch Unity or send a Cloud Drop to create one.</td></tr>';
+    } else {
+      tbody.innerHTML = players.map(u => `
+        <tr>
+          <td><code>${u.playerId}</code></td>
+          <td><b>${u.commanderName}</b></td>
+          <td>${Number(u.credits || 0).toLocaleString()}</td>
+          <td>${Number(u.crystals || 0).toLocaleString()}</td>
+          <td>${u.fCores ?? 0}</td>
+          <td>v${u.version ?? 1}</td>
+          <td><span class="pill ${u.online ? 'on' : 'off'}">${u.online ? 'LIVE' : 'IDLE'}</span></td>
+        </tr>`).join('');
+      const input = document.getElementById('giftPlayer');
+      if (input.value === 'commander_01' && players[0]) input.value = players[0].playerId;
+    }
+
+    const txs = Array.isArray(t.transactions) ? t.transactions : [];
+    feed.innerHTML = txs.length
+      ? txs.map(x => `<div class="feed-item"><b>[${(x.type || 'SYNC').toUpperCase()}]</b> <code>${x.playerId}</code> — ${x.summary}<small>${new Date(x.createdAt).toLocaleString()}</small></div>`).join('')
+      : '<div style="color:var(--muted)">No transactions recorded yet.</div>';
+  } catch (err) {
+    const msg = err && err.status === 403
+      ? 'Sai Admin Key (HTTP 403) — kiểm tra biến GUNDAM_ADMIN_KEY trên Render.'
+      : `Không tải được dữ liệu Admin (${err.message}).`;
+    tbody.innerHTML = `<tr><td colspan="7" style="color:#fbbf24">${msg}</td></tr>`;
+    feed.innerHTML = `<div style="color:#fbbf24">${msg}</div>`;
+    if (badge && err && err.status === 403) {
+      badge.classList.remove('ok');
+      badge.classList.add('warn');
+      badge.textContent = 'ADMIN KEY INVALID (403)';
+    }
   }
 }
 
@@ -248,8 +321,10 @@ async function sendGift() {
       note: document.getElementById('giftNote').value || 'Cloud Supply Drop'
     })
   });
-  const data = await res.json();
-  document.getElementById('giftToast').textContent = res.ok ? `Sent (${data.detail}) -> ${pid} v${data.version}` : 'Failed to send drop';
+  const data = await res.json().catch(() => ({}));
+  document.getElementById('giftToast').textContent = res.ok
+    ? `Sent (${data.detail}) -> ${pid} v${data.version}`
+    : `Failed (${res.status}: ${data.detail || 'Check Admin Key'})`;
   refreshAll();
 }
 
@@ -265,20 +340,50 @@ async function saveConfig() {
       motd: document.getElementById('cfgMotd').value
     })
   });
-  document.getElementById('cfgToast').textContent = res.ok ? 'Live config pushed to all connected clients!' : 'Update failed';
+  const data = await res.json().catch(() => ({}));
+  document.getElementById('cfgToast').textContent = res.ok
+    ? 'Live config pushed to all connected clients!'
+    : `Update failed (${res.status}: ${data.detail || 'Check Admin Key'})`;
   refreshAll();
 }
 
 function connectWs() {
-  if (!adminKey) return;
-  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  const ws = new WebSocket(`${proto}://${location.host}/ws/dashboard`, ["gundam-admin", adminKey]);
   const badge = document.getElementById('wsBadge');
-  ws.onopen = () => { badge.textContent = 'WS: REAL-TIME LIVE'; badge.classList.add('ok'); refreshAll(); };
+  if (!adminKey) {
+    if (badge) {
+      badge.classList.remove('ok');
+      badge.classList.add('warn');
+      badge.textContent = 'WS: ADMIN KEY REQUIRED';
+    }
+    return;
+  }
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${location.host}/ws/dashboard`, ['gundam-admin', adminKey]);
+  dashboardWs = ws;
+  ws.onopen = () => {
+    badge.classList.remove('warn');
+    badge.classList.add('ok');
+    badge.textContent = 'WS: REAL-TIME LIVE';
+    refreshAll();
+  };
   ws.onmessage = () => refreshAll();
-  ws.onclose = () => { badge.textContent = 'WS: RECONNECTING...'; badge.classList.remove('ok'); setTimeout(connectWs, 2500); };
+  ws.onclose = (ev) => {
+    if (dashboardWs !== ws) return;
+    badge.classList.remove('ok');
+    if (ev.code === 1008) {
+      badge.classList.add('warn');
+      badge.textContent = 'WS: INVALID ADMIN KEY';
+      return;
+    }
+    badge.textContent = 'WS: RECONNECTING...';
+    wsReconnectTimer = setTimeout(connectWs, 2500);
+  };
 }
 
+if (adminKey) {
+  const input = document.getElementById('adminKey');
+  if (input) input.value = adminKey;
+}
 refreshAll();
 setInterval(refreshAll, 3000);
 connectWs();

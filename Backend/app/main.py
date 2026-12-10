@@ -232,21 +232,18 @@ def room_is_stage_bound(room: dict[str, Any]) -> bool:
 
 
 def require_challenge_unlocked(player_id: str, stage_id: str | None) -> None:
-    """Challenge tiers are climbed in order (CH-1 -> CH-6); admins may skip."""
-    stage = normalize_stage_id(stage_id)
-    if not stage.startswith("CH-") or not stage[3:].isdigit() or int(stage[3:]) <= 1:
+    """Shared Story/Challenge entry guard. Explicit Admin unlocks persist in saves."""
+    from app.progression import can_enter, normalize
+    stage = normalize(stage_id)
+    if stage in ("", "PVP_ARENA"):
         return
     with get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT player_id, role FROM accounts WHERE player_id = %s;", (player_id,))
-            acc = cur.fetchone()
-            if acc and acc.get("role") == "admin":
-                return
             cur.execute("SELECT save_data FROM players WHERE player_id = %s;", (player_id,))
             row = cur.fetchone()
-    cleared = {normalize_stage_id(s) for s in ((row or {}).get("save_data") or {}).get("clearedStages", []) if isinstance(s, str)}
-    if f"CH-{int(stage[3:]) - 1}" not in cleared:
-        raise HTTPException(status_code=403, detail="CHALLENGE_LOCKED")
+    save = ((row or {}).get("save_data") or {})
+    if not can_enter(stage, save):
+        raise HTTPException(status_code=403, detail="CHALLENGE_LOCKED" if stage.startswith("CH-") else "STORY_LOCKED")
 
 
 class RoomMemberPayload(BaseModel):
@@ -490,6 +487,8 @@ class OnlineRoomStore:
             raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
         if room["hostPlayerId"] != player_id:
             raise HTTPException(status_code=403, detail="ROOM_HOST_REQUIRED")
+        if len(room["members"]) < 2:
+            raise HTTPException(status_code=409, detail="ROOM_MIN_PLAYERS_REQUIRED")
         room["status"] = "deployed"
         first_turn_pid = room["members"][0]["playerId"] if room["members"] else ""
         first_turn_name = room["members"][0]["commanderName"] if room["members"] else "HOST"
@@ -521,6 +520,13 @@ class OnlineRoomStore:
 
     def _serialize_battle(self, room: dict[str, Any]) -> dict[str, Any]:
         b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        # Derive the shared terminal result from pools on every snapshot, also
+        # covering deaths reported at end-turn instead of via /battle/self.
+        if not is_pvp_mode(room["mode"]) and not b.get("winner"):
+            if b["enemies"] and all(int(enemy["hp"])<=0 for enemy in b["enemies"]):
+                b["winner"]="SQUAD_VICTORY"
+            elif b["players"] and all(player.get("initialized") for player in b["players"].values()) and all(int(player["hp"])<=0 for player in b["players"].values()):
+                b["winner"]="SQUAD_DEFEAT"
         return {
             "code": room["code"],
             "mode": b["mode"],
@@ -528,11 +534,11 @@ class OnlineRoomStore:
             "seq": b["seq"],
             "activeTurnPlayerId": b.get("activeTurnPlayerId", ""),
             "turnNumber": int(b.get("turnNumber", 1)),
-            "lastAction": b.get("lastAction"),
+            "lastAction": dict(b["lastAction"]) if b.get("lastAction") else None,
             "aborted": bool(b.get("aborted", False)),
             "abortedBy": str(b.get("abortedBy", "")),
-            "enemies": b["enemies"],
-            "players": list(b["players"].values()),
+            "enemies": [dict(enemy) for enemy in b["enemies"]],
+            "players": [dict(player) for player in b["players"].values()],
             "feed": b["feed"][:6],
         }
 
@@ -780,6 +786,8 @@ def health():
         return {
             "status": "ok",
             "service": "gundam-cloud-api",
+            "revision": "coop-sync-20261210-r2",
+            "commit": os.getenv("RENDER_GIT_COMMIT", ""),
             "database": "connected",
             "environment": os.getenv("APP_ENV", "docker"),
             "onlinePlayers": len(hub.player_sockets),
@@ -1198,6 +1206,10 @@ async def leave_online_room(code: str, body: LeaveRoomRequest, authorization: st
 @app.post("/api/rooms/{code}/launch")
 async def launch_online_room(code: str, body: LaunchRoomRequest, authorization: str | None = Header(default=None)):
     require_owner(body.playerId, authorization)
+    pending = room_store.get_room(code)
+    if pending and room_is_stage_bound(pending):
+        for member in pending["members"]:
+            require_challenge_unlocked(member["playerId"], pending.get("stageId"))
     room, members = room_store.launch(code, body.playerId)
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -1228,6 +1240,9 @@ async def init_room_battle(code: str, body: BattleInitRequest, authorization: st
     require_owner(body.playerId, authorization)
     if not any(member["playerId"] == body.playerId for member in room_store.get_room(code)["members"]) if room_store.get_room(code) else True:
         raise HTTPException(403, detail="ROOM_NOT_MEMBER")
+    target = room_store.get_room(code)
+    if target and room_is_stage_bound(target):
+        require_challenge_unlocked(body.playerId, target.get("stageId"))
     battle, members = room_store.battle_init(code, body)
     event = {"event": "battle_sync", "battle": battle}
     await hub.push_to_room(members, event)
