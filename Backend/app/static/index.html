@@ -64,6 +64,14 @@
     letter-spacing: 0.8px; transition: background 0.15s;
   }
   button:hover { background: #0d6687; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid rgba(32, 200, 246, 0.18); padding-bottom: 8px; margin-bottom: 14px; }
+  .card-head h2 { margin: 0; border-bottom: none; padding-bottom: 0; }
+  .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm { margin-top: 0; width: auto; padding: 5px 10px; font-size: 11px; letter-spacing: 0.5px; }
+  .btn-warn { background: #593a06; border-color: #f59e0b; color: #fde68a; }
+  .btn-warn:hover { background: #784f0a; }
+  .btn-danger { background: #5a121b; border-color: #f43f5e; color: #fecdd3; }
+  .btn-danger:hover { background: #7f1d2a; }
   .feed { max-height: 310px; overflow-y: auto; font-size: 12.5px; }
   .feed-item { padding: 8px 10px; border-left: 3px solid var(--cyan); background: rgba(13, 32, 49, 0.55); margin-bottom: 8px; border-radius: 0 5px 5px 0; }
   .feed-item small { color: var(--muted); display: block; margin-top: 2px; }
@@ -91,12 +99,19 @@
 <main>
   <div class="stack">
     <section class="card">
-      <h2>Cloud Player Profiles (Live Sync)</h2>
+      <div class="card-head">
+        <h2>Cloud Player Profiles (Live Sync)</h2>
+        <div class="card-actions">
+          <button class="btn-sm btn-warn" onclick="wipePlayers(true)">XÓA ACC THƯỜNG (GIỮ ADMIN)</button>
+          <button class="btn-sm btn-danger" onclick="wipePlayers(false)">XÓA TẤT CẢ ACC</button>
+        </div>
+      </div>
+      <div id="playersToast" class="toast" style="margin-top:0;margin-bottom:8px;"></div>
       <table>
         <thead>
-          <tr><th>Player ID</th><th>Commander</th><th>Credits</th><th>Crystals</th><th>F-Core</th><th>Ver</th><th>Status</th></tr>
+          <tr><th>Player ID</th><th>Commander</th><th>Credits</th><th>Crystals</th><th>F-Core</th><th>Ver</th><th>Status</th><th>Action</th></tr>
         </thead>
-        <tbody id="playersBody"><tr><td colspan="7" style="color:var(--muted)">Loading players...</td></tr></tbody>
+        <tbody id="playersBody"><tr><td colspan="8" style="color:var(--muted)">Loading players...</td></tr></tbody>
       </table>
     </section>
 
@@ -248,7 +263,7 @@ async function refreshAll() {
   }
 
   if (!adminKey) {
-    tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">Nhập Admin Key (GUNDAM_ADMIN_KEY) ở góc trên phải rồi bấm <b>CONNECT ADMIN</b> để xem danh sách người chơi.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="color:var(--muted)">Nhập Admin Key (GUNDAM_ADMIN_KEY) ở góc trên phải rồi bấm <b>CONNECT ADMIN</b> để xem danh sách người chơi.</td></tr>';
     feed.innerHTML = '<div style="color:var(--muted)">Cần kết nối Admin Key để xem lịch sử giao dịch.</div>';
     if (badge) {
       badge.classList.remove('ok');
@@ -266,7 +281,7 @@ async function refreshAll() {
 
     const players = Array.isArray(p.players) ? p.players : [];
     if (!players.length) {
-      tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">No synced players yet. Launch Unity or send a Cloud Drop to create one.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" style="color:var(--muted)">No synced players yet. Launch Unity or send a Cloud Drop to create one.</td></tr>';
     } else {
       tbody.innerHTML = players.map(u => `
         <tr>
@@ -277,6 +292,7 @@ async function refreshAll() {
           <td>${u.fCores ?? 0}</td>
           <td>v${u.version ?? 1}</td>
           <td><span class="pill ${u.online ? 'on' : 'off'}">${u.online ? 'LIVE' : 'IDLE'}</span></td>
+          <td><button class="btn-sm btn-danger" onclick="deletePlayer('${String(u.playerId).replace(/'/g, "\\'")}', '${String(u.commanderName || '').replace(/'/g, "\\'")}')">XÓA</button></td>
         </tr>`).join('');
       const input = document.getElementById('giftPlayer');
       if (input.value === 'commander_01' && players[0]) input.value = players[0].playerId;
@@ -290,13 +306,61 @@ async function refreshAll() {
     const msg = err && err.status === 403
       ? 'Sai Admin Key (HTTP 403) — kiểm tra biến GUNDAM_ADMIN_KEY trên Render.'
       : `Không tải được dữ liệu Admin (${err.message}).`;
-    tbody.innerHTML = `<tr><td colspan="7" style="color:#fbbf24">${msg}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="color:#fbbf24">${msg}</td></tr>`;
     feed.innerHTML = `<div style="color:#fbbf24">${msg}</div>`;
     if (badge && err && err.status === 403) {
       badge.classList.remove('ok');
       badge.classList.add('warn');
       badge.textContent = 'ADMIN KEY INVALID (403)';
     }
+  }
+}
+
+async function deletePlayer(playerId, commanderName) {
+  const toast = document.getElementById('playersToast');
+  if (!adminKey) {
+    toast.style.color = '#fbbf24';
+    toast.textContent = 'Nhập Admin Key ở góc trên phải rồi bấm CONNECT ADMIN trước.';
+    return;
+  }
+  const label = commanderName ? `${commanderName} (${playerId})` : playerId;
+  if (!confirm(`Xác nhận XÓA tài khoản ${label} khỏi Cloud Database?`)) return;
+  try {
+    const res = await apiFetch(`/api/admin/players/${encodeURIComponent(playerId)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+    toast.style.color = 'var(--ok)';
+    toast.textContent = `Đã xóa ${label} (profiles: ${data.deletedPlayers}, accounts: ${data.deletedAccounts}).`;
+    refresh();
+  } catch (err) {
+    toast.style.color = '#fbbf24';
+    toast.textContent = `Xóa thất bại: ${err.message}`;
+  }
+}
+
+async function wipePlayers(keepAdmins) {
+  const toast = document.getElementById('playersToast');
+  if (!adminKey) {
+    toast.style.color = '#fbbf24';
+    toast.textContent = 'Nhập Admin Key ở góc trên phải rồi bấm CONNECT ADMIN trước.';
+    return;
+  }
+  const msg = keepAdmins
+    ? 'Xác nhận XÓA toàn bộ tài khoản thường trên Cloud (chỉ giữ lại các acc Admin)?'
+    : 'CẢNH BÁO: Xác nhận XÓA SẠCH 100% tài khoản (kể cả Admin) trên Cloud Database?';
+  if (!confirm(msg)) return;
+  try {
+    const res = await apiFetch(`/api/admin/players?keep_admins=${keepAdmins ? 'true' : 'false'}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+    toast.style.color = 'var(--ok)';
+    toast.textContent = keepAdmins
+      ? `Đã xóa ${data.deletedPlayers} profile & ${data.deletedAccounts} acc thường (đã giữ lại Admin).`
+      : `Đã xóa sạch ${data.deletedPlayers} profile & ${data.deletedAccounts} tài khoản khỏi Cloud.`;
+    refresh();
+  } catch (err) {
+    toast.style.color = '#fbbf24';
+    toast.textContent = `Xóa thất bại: ${err.message}`;
   }
 }
 

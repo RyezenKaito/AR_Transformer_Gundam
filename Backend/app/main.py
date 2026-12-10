@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -1873,6 +1873,76 @@ async def provision_admin_account_via_key(
         "created": created,
         "unlockAll": body.unlockAll,
         "version": prow_after["version"],
+    }
+    await hub.broadcast_dashboard(event)
+    return event
+
+
+@app.delete("/api/admin/players/{player_id}")
+async def delete_single_player_admin(
+    player_id: str,
+    x_admin_key: str | None = Header(default=None),
+):
+    """Delete one player profile and linked account/history (requires GUNDAM_ADMIN_KEY)."""
+    require_admin(x_admin_key)
+    pid = (player_id or "").strip()
+    if not pid:
+        raise HTTPException(status_code=400, detail="INVALID_PLAYER_ID")
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM transactions WHERE player_id = %s;", (pid,))
+            cur.execute("DELETE FROM feedback_reports WHERE player_id = %s;", (pid,))
+            cur.execute("DELETE FROM players WHERE player_id = %s;", (pid,))
+            deleted_players = cur.rowcount
+            cur.execute("DELETE FROM accounts WHERE player_id = %s;", (pid,))
+            deleted_accounts = cur.rowcount
+    event = {
+        "event": "player_deleted",
+        "ok": True,
+        "playerId": pid,
+        "deletedPlayers": deleted_players,
+        "deletedAccounts": deleted_accounts,
+    }
+    await hub.broadcast_dashboard(event)
+    return event
+
+
+@app.delete("/api/admin/players")
+async def wipe_players_admin(
+    keep_admins: bool = Query(default=True),
+    x_admin_key: str | None = Header(default=None),
+):
+    """Wipe cloud player profiles & accounts (requires GUNDAM_ADMIN_KEY).
+    By default keep_admins=true preserves accounts with role='admin'."""
+    require_admin(x_admin_key)
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            if keep_admins:
+                cur.execute(
+                    "DELETE FROM transactions WHERE player_id NOT IN (SELECT player_id FROM accounts WHERE role = 'admin');"
+                )
+                cur.execute(
+                    "DELETE FROM feedback_reports WHERE player_id NOT IN (SELECT player_id FROM accounts WHERE role = 'admin');"
+                )
+                cur.execute(
+                    "DELETE FROM players WHERE player_id NOT IN (SELECT player_id FROM accounts WHERE role = 'admin');"
+                )
+                deleted_players = cur.rowcount
+                cur.execute("DELETE FROM accounts WHERE role <> 'admin';")
+                deleted_accounts = cur.rowcount
+            else:
+                cur.execute("DELETE FROM transactions;")
+                cur.execute("DELETE FROM feedback_reports;")
+                cur.execute("DELETE FROM players;")
+                deleted_players = cur.rowcount
+                cur.execute("DELETE FROM accounts;")
+                deleted_accounts = cur.rowcount
+    event = {
+        "event": "players_wiped",
+        "ok": True,
+        "keepAdmins": keep_admins,
+        "deletedPlayers": deleted_players,
+        "deletedAccounts": deleted_accounts,
     }
     await hub.broadcast_dashboard(event)
     return event
