@@ -525,11 +525,11 @@ class OnlineRoomStore:
             "seq": b["seq"],
             "activeTurnPlayerId": b.get("activeTurnPlayerId", ""),
             "turnNumber": int(b.get("turnNumber", 1)),
-            "lastAction": b.get("lastAction"),
+            "lastAction": dict(b["lastAction"]) if b.get("lastAction") else None,
             "aborted": bool(b.get("aborted", False)),
             "abortedBy": str(b.get("abortedBy", "")),
-            "enemies": b["enemies"],
-            "players": list(b["players"].values()),
+            "enemies": [dict(enemy) for enemy in b["enemies"]],
+            "players": [dict(player) for player in b["players"].values()],
             "feed": b["feed"][:6],
         }
 
@@ -684,6 +684,9 @@ class OnlineRoomStore:
                     b["winner"] = ""
                 elif len(alive_players) == 1:
                     b["winner"] = f"PVP:{alive_players[0]['playerId']}"
+            elif b["players"] and all(pl.get("initialized") for pl in b["players"].values()):
+                if all(not pl.get("alive", False) for pl in b["players"].values()):
+                    b["winner"] = "SQUAD_DEFEAT"
         b["seq"] += 1
         return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
 

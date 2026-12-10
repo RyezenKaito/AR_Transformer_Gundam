@@ -196,5 +196,25 @@ class BetaSecurityTests(unittest.TestCase):
                 self.assertEqual(600,ally['hp'])
                 self.assertEqual(hp-70,hurt['battle']['enemies'][0]['hp'])
 
+    def test_coop_snapshot_is_frozen_and_one_knocked_out_pilot_is_not_squad_defeat(self):
+        issue=self.api._extract_bearer.__globals__['issue_token'];guest={'Authorization':'Bearer '+issue('beta_b','beta_b')}
+        room=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','stageId':'CH-1'}).json()['room']
+        code=room['code'];base=f'/api/rooms/{code}/battle'
+        self.client.post(f'/api/rooms/{code}/join',headers=guest,json={'playerId':'beta_b'})
+        self.client.post(f'/api/rooms/{code}/launch',headers=self.owner,json={'playerId':'beta_a'})
+        for pid,headers in [('beta_a',self.owner),('beta_b',guest)]:
+            response=self.client.post(base+'/init',headers=headers,json={'playerId':pid,'maxHp':600,'maxArmor':180,'stageId':'CH-1','enemies':[{'index':0,'maxHp':1000}]})
+            self.assertEqual(200,response.status_code,response.text)
+        snapshot=self.api.room_store.battle_state(code)
+        hp=snapshot['enemies'][0]['hp']
+        hit=self.client.post(base+'/hit',headers=self.owner,json={'playerId':'beta_a','damage':70})
+        self.assertEqual(hp-70,hit.json()['battle']['enemies'][0]['hp'])
+        self.assertEqual(hp,snapshot['enemies'][0]['hp'])
+        first=self.client.post(base+'/self',headers=self.owner,json={'playerId':'beta_a','hp':0,'maxHp':600,'armor':0,'maxArmor':180})
+        self.assertEqual('',first.json()['battle']['winner'])
+        self.assertEqual(600,snapshot['players'][0]['hp'])
+        second=self.client.post(base+'/self',headers=guest,json={'playerId':'beta_b','hp':0,'maxHp':600,'armor':0,'maxArmor':180})
+        self.assertEqual('SQUAD_DEFEAT',second.json()['battle']['winner'])
+
 
 if __name__=='__main__':unittest.main(verbosity=2)
