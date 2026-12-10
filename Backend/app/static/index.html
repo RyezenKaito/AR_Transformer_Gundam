@@ -331,7 +331,7 @@ async function deletePlayer(playerId, commanderName) {
     if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
     toast.style.color = 'var(--ok)';
     toast.textContent = `Đã xóa ${label} (profiles: ${data.deletedPlayers}, accounts: ${data.deletedAccounts}).`;
-    refresh();
+    refreshAll();
   } catch (err) {
     toast.style.color = '#fbbf24';
     toast.textContent = `Xóa thất bại: ${err.message}`;
@@ -357,7 +357,7 @@ async function wipePlayers(keepAdmins) {
     toast.textContent = keepAdmins
       ? `Đã xóa ${data.deletedPlayers} profile & ${data.deletedAccounts} acc thường (đã giữ lại Admin).`
       : `Đã xóa sạch ${data.deletedPlayers} profile & ${data.deletedAccounts} tài khoản khỏi Cloud.`;
-    refresh();
+    refreshAll();
   } catch (err) {
     toast.style.color = '#fbbf24';
     toast.textContent = `Xóa thất bại: ${err.message}`;
