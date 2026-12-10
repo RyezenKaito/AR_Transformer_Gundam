@@ -1160,17 +1160,32 @@ namespace GundamLobby
         IEnumerator SendDomainStartRoutine(bool force, float triggerRatio)
         {
             if (string.IsNullOrEmpty(roomCode)) yield break;
+            // Wait briefly for /battle/init to register Boss enemies on server before triggering Co-op Audition
+            float waitInitUntil = Time.unscaledTime + 3.0f;
+            while (!initialized && Time.unscaledTime < waitInitUntil)
+                yield return null;
+
             string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle/domain/start";
             string payload = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\",\"force\":{(force ? "true" : "false")},\"triggerRatio\":{triggerRatio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}}}";
-            using (var req = PostJson(url, payload))
+            for (int attempt = 0; attempt < 2; attempt++)
             {
-                yield return req.SendWebRequest();
-                if (req.result == UnityWebRequest.Result.Success)
+                using (var req = PostJson(url, payload))
                 {
-                    var env = JsonUtility.FromJson<BattleSyncEnvelope>(req.downloadHandler.text);
-                    if (env != null && env.battle != null)
-                        ApplyServerBattleState(env.battle, null);
+                    yield return req.SendWebRequest();
+                    if (req.result == UnityWebRequest.Result.Success)
+                    {
+                        var env = JsonUtility.FromJson<BattleSyncEnvelope>(req.downloadHandler.text);
+                        if (env != null && env.battle != null)
+                            ApplyServerBattleState(env.battle, null);
+                        if (latestDomain != null && (latestDomain.active || latestDomain.triggered))
+                            yield break;
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[OnlineBattleSync] domain/start attempt {attempt + 1} failed: HTTP {req.responseCode} {req.error}");
+                    }
                 }
+                if (attempt == 0) yield return new WaitForSecondsRealtime(0.6f);
             }
         }
 

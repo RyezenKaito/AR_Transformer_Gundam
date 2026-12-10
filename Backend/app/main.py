@@ -704,17 +704,18 @@ class OnlineRoomStore:
         if dom.get("triggered"):
             return False
         enemies = b.get("enemies") or []
-        if not enemies:
-            return False
-        boss = enemies[0]
-        if int(boss.get("hp", 0)) <= 0:
-            return False
-        max_hp = max(1, int(boss.get("maxHp", 1)))
-        if force:
-            cap_hp = max(1, int(math.floor(max_hp * max(0.05, trigger_ratio - 0.01))))
-            if int(boss["hp"]) > cap_hp:
-                boss["hp"] = cap_hp
-        elif (int(boss["hp"]) / float(max_hp)) > trigger_ratio:
+        if enemies:
+            boss = enemies[0]
+            if int(boss.get("hp", 0)) <= 0:
+                return False
+            max_hp = max(1, int(boss.get("maxHp", 1)))
+            if force:
+                cap_hp = max(1, int(math.floor(max_hp * max(0.05, trigger_ratio - 0.01))))
+                if int(boss["hp"]) > cap_hp:
+                    boss["hp"] = cap_hp
+            elif (int(boss["hp"]) / float(max_hp)) > trigger_ratio:
+                return False
+        elif not force:
             return False
 
         # Participants = strictly alive & still-in-room pilots (dead/left teammates NEVER enter or block Audition!)

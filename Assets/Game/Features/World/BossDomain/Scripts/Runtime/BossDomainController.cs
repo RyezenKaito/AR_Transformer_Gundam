@@ -133,6 +133,17 @@ namespace GundamGame.BossDomain
             if (!bossFighter || domainTriggered || domainRunning || !package || package.Victory || package.Defeat) return;
             if (package.player && !package.player.IsAlive) return;
 
+            // Safety fallback: if server already activated Co-op Audition (e.g., while client was still loading/paused), join immediately.
+            if (!finisherMode && GundamLobby.OnlineBattleSync.IsCoopOnline)
+            {
+                var remoteDomain = GundamLobby.OnlineBattleSync.LatestDomainState;
+                if (remoteDomain != null && remoteDomain.active && !remoteDomain.resolved)
+                {
+                    OnRemoteCoopDomainStart(remoteDomain);
+                    return;
+                }
+            }
+
             var kb = Keyboard.current;
             bool adminDemoAllowed = GundamGame.Administration.AdminAuthorizationService.IsAdmin
                 && (!GundamLobby.OnlineSquadPanel.LastLaunchedRoomIsActive() || GundamLobby.OnlineSquadPanel.IsAllAdminCoopDemoRoom());
@@ -193,12 +204,23 @@ namespace GundamGame.BossDomain
 
             // Pre-load FactoryAuditionDomain Additive asynchronously while Enter Blur runs!
             string scenePath = config.factoryDomainScenePath;
-            bool canLoadFactory = Application.CanStreamedLevelBeLoaded(scenePath);
+            string sceneName = System.IO.Path.GetFileNameWithoutExtension(scenePath);
+            bool canLoadByPath = !string.IsNullOrEmpty(scenePath) && Application.CanStreamedLevelBeLoaded(scenePath);
+            bool canLoadByName = !string.IsNullOrEmpty(sceneName) && Application.CanStreamedLevelBeLoaded(sceneName);
             AsyncOperation loadOp = null;
-            if (canLoadFactory)
+            if (canLoadByPath)
             {
                 loadOp = SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive);
                 if (loadOp != null) loadOp.allowSceneActivation = true;
+            }
+            else if (canLoadByName)
+            {
+                loadOp = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
+                if (loadOp != null) loadOp.allowSceneActivation = true;
+            }
+            else
+            {
+                Debug.LogWarning($"[BossDomainController] Scene '{scenePath}' / '{sceneName}' is not in Build Settings — running Audition in-place so Boss stays visible.");
             }
 
             // Saved combat transforms & hidden orbital backdrop objects
@@ -220,6 +242,8 @@ namespace GundamGame.BossDomain
             {
                 while (!loadOp.isDone) yield return null;
                 loadedFactoryScene = SceneManager.GetSceneByPath(scenePath);
+                if (!loadedFactoryScene.IsValid() && !string.IsNullOrEmpty(sceneName))
+                    loadedFactoryScene = SceneManager.GetSceneByName(sceneName);
                 if (loadedFactoryScene.IsValid())
                 {
                     foreach (var r in loadedFactoryScene.GetRootGameObjects())
@@ -238,25 +262,12 @@ namespace GundamGame.BossDomain
                     if (bossHud) bossHud.SetVisible(false);
                     GundamLobby.OnlineBattleSync.SetCoopHudVisible(false);
 
-                    // Hide Orbital Frontier environment roots cleanly (preserve StoryArenaHost & Battle Roster!)
-                    var mainScene = gameObject.scene;
-                    foreach (var root in mainScene.GetRootGameObjects())
-                    {
-                        if (root == gameObject || root.name == "Story Battle Roster" ||
-                            root.GetComponent<BossDomainController>() || root.GetComponentInChildren<CharacterBattlePackage>())
-                            continue;
-                        if (root.activeSelf)
-                        {
-                            root.SetActive(false);
-                            hiddenOrbitalObjects.Add(root);
-                        }
-                    }
-
                     Vector3 playerStagePos = new Vector3(0f, 0f, -3.4f) + config.additiveSceneOffset;
                     Vector3 bossStagePos = new Vector3(0f, 0f, 3.4f) + config.additiveSceneOffset;
                     Quaternion playerStageRot = Quaternion.Euler(0f, 0f, 0f);
                     Quaternion bossStageRot = Quaternion.Euler(0f, 180f, 0f);
 
+                    // Only hide Orbital backdrop & move fighters to y=-200 if FactoryAuditionDomain actually loaded with a valid camera.
                     if (loadedFactoryScene.IsValid())
                     {
                         foreach (var r in loadedFactoryScene.GetRootGameObjects())
@@ -294,11 +305,25 @@ namespace GundamGame.BossDomain
                         }
                     }
 
-                    package.player.transform.SetPositionAndRotation(playerStagePos, playerStageRot);
-                    bossFighter.transform.SetPositionAndRotation(bossStagePos, bossStageRot);
-
-                    if (domainCam)
+                    if (loadedFactoryScene.IsValid() && domainCam)
                     {
+                        // Hide Orbital Frontier environment roots cleanly (preserve StoryArenaHost & Battle Roster!)
+                        var mainScene = gameObject.scene;
+                        foreach (var root in mainScene.GetRootGameObjects())
+                        {
+                            if (root == gameObject || root.name == "Story Battle Roster" ||
+                                root.GetComponent<BossDomainController>() || root.GetComponentInChildren<CharacterBattlePackage>())
+                                continue;
+                            if (root.activeSelf)
+                            {
+                                root.SetActive(false);
+                                hiddenOrbitalObjects.Add(root);
+                            }
+                        }
+
+                        package.player.transform.SetPositionAndRotation(playerStagePos, playerStageRot);
+                        bossFighter.transform.SetPositionAndRotation(bossStagePos, bossStageRot);
+
                         if (package.battleCamera) package.battleCamera.enabled = false;
                         domainCam.enabled = true;
                     }
