@@ -48,6 +48,26 @@ namespace GundamLobby
             public bool captured;
         }
 
+        static bool TryGetMeshBounds(GameObject root, out Bounds bounds)
+        {
+            bounds = default;
+            if (!root) return false;
+            var renderers = root.GetComponentsInChildren<Renderer>(false);
+            bool hasBounds = false;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var r = renderers[i];
+                if (!r || !r.enabled) continue;
+                if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;
+                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
+                var b = r.bounds;
+                if (b.size.sqrMagnitude <= 1e-6f) continue;
+                if (!hasBounds) { bounds = b; hasBounds = true; }
+                else bounds.Encapsulate(b);
+            }
+            return hasBounds;
+        }
+
         public static Bounds NormalizePedestalModel(GameObject model, Transform mount, string unitId = "")
         {
             if (!model) return default;
@@ -62,35 +82,28 @@ namespace GundamLobby
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
 
-            var renderers = model.GetComponentsInChildren<Renderer>(false);
-            if (renderers.Length == 0) return default;
-            foreach (var r in renderers)
-                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
+            if (!TryGetMeshBounds(model, out Bounds bounds)) return default;
 
-            Bounds bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-
-            float rawHeight = Mathf.Max(0.1f, bounds.size.y);
             bool isExtreme = (!string.IsNullOrEmpty(unitId) && unitId.IndexOf("Extreme", System.StringComparison.OrdinalIgnoreCase) >= 0)
                 || model.name.IndexOf("Extreme", System.StringComparison.OrdinalIgnoreCase) >= 0;
-            // Match Extreme Gundam (whose tall wings & child offset inflate visual bulk) proportionally to Unicorn on the pedestal.
-            float targetHeight = isExtreme ? 7.35f : Mathf.Clamp(rawHeight, 7.6f, 8.35f);
-            float scaleFactor = targetHeight / rawHeight;
+
+            // Unicorn & Strike Rouge are authored to stand flush on the y=0.79 Maintenance Dock at localPosition=Vector3.zero.
+            // Only Extreme Gundam needs rescaling and grounding because of its oversized rig & child offset.
+            if (!isExtreme) return bounds;
+
+            float rawHeight = Mathf.Max(0.1f, bounds.size.y);
+            float scaleFactor = 7.35f / rawHeight;
             model.transform.localScale = marker.baseLocalScale * scaleFactor;
 
-            bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            if (!TryGetMeshBounds(model, out bounds)) return default;
 
             Vector3 pivotWorld = mount ? mount.position : model.transform.position;
-            // Gundam Preview Pivot & Striker Preview Mount sit at y=0.79 above the Hangar pedestal floor (y≈0).
-            float pedestalFloorY = pivotWorld.y > 0.4f ? 0.02f : pivotWorld.y;
             model.transform.position += new Vector3(
                 pivotWorld.x - bounds.center.x,
-                pedestalFloorY - bounds.min.y,
+                pivotWorld.y - bounds.min.y,
                 pivotWorld.z - bounds.center.z);
 
-            bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            TryGetMeshBounds(model, out bounds);
             return bounds;
         }
 
@@ -409,12 +422,7 @@ namespace GundamLobby
         void FramePreview(string unitId = "")
         {
             if (!previewModel || !lobbyCamera) return;
-            var renderers = previewModel.GetComponentsInChildren<Renderer>();
-            if (renderers.Length == 0) return;
-            foreach (var r in renderers)
-                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
-            var bounds = renderers[0].bounds;
-            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            if (!TryGetMeshBounds(previewModel, out var bounds)) return;
             Vector3 target = new Vector3(bounds.center.x, bounds.min.y + bounds.size.y * .52f, bounds.center.z);
             float aspect = Mathf.Max(.8f, Screen.width / (float)Mathf.Max(1, Screen.height));
             float distance = Mathf.Max(bounds.size.y * 2.45f, bounds.size.x * 2.35f / aspect, 21.5f);
@@ -475,14 +483,8 @@ namespace GundamLobby
             var model = lobby.PreviewModel ? lobby.PreviewModel : unit.prefab;
             if (!model) return;
             Bounds bounds = NormalizePedestalModel(model, lobby.modelPivot, unit != null ? unit.id : "");
-            if (bounds.size.y <= 0.01f)
-            {
-                var renderers = model.GetComponentsInChildren<Renderer>();
-                if (renderers.Length == 0) return;
-                bounds = renderers[0].bounds;
-                foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-            }
-            float ratio = Mathf.Clamp(bounds.size.y / 8.35f, .86f, 1.05f);
+            if (bounds.size.y <= 0.01f && !TryGetMeshBounds(model, out bounds)) return;
+            float ratio = Mathf.Clamp(bounds.size.y / 8.65f, .72f, 1.05f);
             Vector3 ground = lobby.modelPivot.position;
             lobbyCamera.transform.SetPositionAndRotation(ground + (homeBaseCameraPosition - ground) * ratio, homeBaseCameraRotation);
             lobbyCamera.fieldOfView = homeBaseFov;
