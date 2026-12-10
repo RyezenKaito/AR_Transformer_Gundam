@@ -1834,6 +1834,7 @@ async def provision_admin_account_via_key(
                 save_data = apply_command(save_data, "stages", "", 0)
                 for uid in ("Extreme", "Unicorn", "StrikeRouge"):
                     save_data = apply_command(save_data, "level", uid, 21)
+                save_data["commanderLevel"] = max(int(save_data.get("commanderLevel", 1)), 21)
                 save_data["credits"] = max(int(save_data.get("credits", 0)), 100000)
                 save_data["crystals"] = max(int(save_data.get("crystals", 0)), 10000)
                 save_data["fCores"] = max(int(save_data.get("fCores", 0)), 500)

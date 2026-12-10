@@ -32,6 +32,9 @@ namespace GundamLobby
    if(!s.gundams.Contains("Extreme"))s.gundams.Add("Extreme");
    if(string.IsNullOrWhiteSpace(s.activeGundam)||!s.gundams.Contains(s.activeGundam))s.activeGundam="Extreme";
    InitializeItems(s);
+   int maxUnitLvl=1;
+   if(s.units!=null)for(int i=0;i<s.units.Count;i++)if(s.units[i]!=null)maxUnitLvl=Mathf.Max(maxUnitLvl,1+Mathf.Max(0,s.units[i].rank));
+   s.commanderLevel=Mathf.Max(1,s.commanderLevel,maxUnitLvl);
    s.schema=Mathf.Max(4,s.schema);
   }
   static string ActiveSaveKey
@@ -64,7 +67,7 @@ namespace GundamLobby
     Normalize(data);return data;
    }
   }
-  public static int CommanderLevel=>Mathf.Max(1,Data.commanderLevel);
+  public static int CommanderLevel=>Mathf.Max(1,Data.commanderLevel,UnitLevel(ActiveGundam));
   public static int CommanderXp=>Mathf.Max(0,Data.commanderXp);
   public static int CommanderXpForNextLevel=>100*CommanderLevel;
   public static float CommanderProgress=>Mathf.Clamp01(CommanderXp/(float)Mathf.Max(1,CommanderXpForNextLevel));
