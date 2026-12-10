@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Transformer Gundam — Cloud & Docker Console</title>
+<style>
+  :root {
+    --bg: #050d15;
+    --panel: #091724;
+    --panel-2: #0d2031;
+    --cyan: #20c8f6;
+    --cyan-soft: #78e1ff;
+    --muted: #7aa0b5;
+    --text: #e6f4fa;
+    --ok: #3ce69c;
+    --border: rgba(32, 200, 246, 0.28);
+  }
+  * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; background: radial-gradient(circle at top right, #0a2236, var(--bg) 55%); color: var(--text); min-height: 100vh; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 28px; background: rgba(6, 17, 27, 0.92);
+    border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10;
+  }
+  .brand h1 { margin: 0; font-size: 20px; letter-spacing: 1.5px; color: var(--cyan-soft); }
+  .brand small { color: var(--muted); letter-spacing: 1px; font-size: 12px; }
+  .badges { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--cyan-soft);
+    text-decoration: none;
+  }
+  .badge.ok { border-color: rgba(60, 230, 156, 0.5); color: var(--ok); }
+  main { max-width: 1380px; margin: 24px auto; padding: 0 24px 40px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 18px 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  .card h2 {
+    margin: 0 0 14px; font-size: 15px; letter-spacing: 1.2px; color: var(--cyan);
+    text-transform: uppercase; border-bottom: 1px solid rgba(32, 200, 246, 0.18); padding-bottom: 8px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid rgba(122, 160, 181, 0.14); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .pill.on { background: rgba(60, 230, 156, 0.16); color: var(--ok); border: 1px solid rgba(60, 230, 156, 0.45); }
+  .pill.off { background: rgba(122, 160, 181, 0.14); color: var(--muted); }
+  .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.7px; }
+  input, select {
+    width: 100%; padding: 8px 10px; border-radius: 5px;
+    background: #06111b; border: 1px solid var(--border); color: var(--text); font-size: 13px;
+  }
+  button {
+    margin-top: 12px; width: 100%; padding: 10px 14px; border-radius: 5px; cursor: pointer;
+    background: #094a63; border: 1px solid var(--cyan); color: #fff; font-weight: 700;
+    letter-spacing: 0.8px; transition: background 0.15s;
+  }
+  button:hover { background: #0d6687; }
+  .feed { max-height: 310px; overflow-y: auto; font-size: 12.5px; }
+  .feed-item { padding: 8px 10px; border-left: 3px solid var(--cyan); background: rgba(13, 32, 49, 0.55); margin-bottom: 8px; border-radius: 0 5px 5px 0; }
+  .feed-item small { color: var(--muted); display: block; margin-top: 2px; }
+  .toast { margin-top: 10px; font-size: 12px; color: var(--ok); min-height: 18px; }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>TRANSFORMER GUNDAM // CLOUD CONSOLE</h1>
+    <small>DOCKER COMPOSE · FASTAPI · POSTGRESQL · REAL-TIME WEBSOCKET</small>
+  </div>
+  <div class="badges">
+    <span id="healthBadge" class="badge">CHECKING HEALTH...</span>
+    <span id="wsBadge" class="badge">WS: CONNECTING</span>
+    <a class="badge" href="/docs" target="_blank">SWAGGER API /DOCS</a>
+  </div>
+<div><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off"><button onclick="connectAdmin()">CONNECT ADMIN</button></div></header>
+
+<main>
+  <div class="stack">
+    <section class="card">
+      <h2>Cloud Player Profiles (Live Sync)</h2>
+      <table>
+        <thead>
+          <tr><th>Player ID</th><th>Commander</th><th>Credits</th><th>Crystals</th><th>F-Core</th><th>Ver</th><th>Status</th></tr>
+        </thead>
+        <tbody id="playersBody"><tr><td colspan="7" style="color:var(--muted)">Loading players...</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Online Rooms · PvP Arena (Max 2) &amp; Challenge Co-op (Max 4)</h2>
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Mode</th><th>Stage</th><th>Slots</th><th>Members</th><th>Demo Action</th></tr>
+        </thead>
+        <tbody id="roomsBody"><tr><td colspan="6" style="color:var(--muted)">No active online rooms yet. Create one in Unity Battle / Deploy.</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Real-Time Transaction & Sync Feed</h2>
+      <div id="txFeed" class="feed"></div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <h2>Push Real-Time Cloud Supply Drop</h2>
+      <div class="grid-form">
+        <div><label>Player ID</label><input id="giftPlayer" value="commander_01" /></div>
+        <div><label>Drop Note</label><input id="giftNote" value="Cloud Supply Drop" /></div>
+        <div><label>Credits (+)</label><input id="giftCredits" type="number" value="1000" min="0" /></div>
+        <div><label>Crystals (+)</label><input id="giftCrystals" type="number" value="100" min="0" /></div>
+        <div><label>F-Core (+)</label><input id="giftCores" type="number" value="4" min="0" /></div>
+        <div><label>Data Chips (+)</label><input id="giftChips" type="number" value="2" min="0" /></div>
+      </div>
+      <button onclick="sendGift()">SEND REAL-TIME CLOUD DROP</button>
+      <div id="giftToast" class="toast"></div>
+    </section>
+
+    <section class="card">
+      <h2>Live Remote Config (No APK Rebuild)</h2>
+      <div class="grid-form">
+        <div style="grid-column: 1 / -1;"><label>Event Title</label><input id="cfgTitle" /></div>
+        <div style="grid-column: 1 / -1;"><label>Banner / Notice</label><input id="cfgBanner" /></div>
+        <div><label>Credit Reward Multiplier</label><input id="cfgMult" type="number" step="0.1" min="0.5" max="5.0" value="1.0" /></div>
+        <div><label>MOTD</label><input id="cfgMotd" /></div>
+      </div>
+      <button onclick="saveConfig()">PUSH LIVE CONFIG TO ALL CLIENTS</button>
+      <div id="cfgToast" class="toast"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+async function fetchJsonSafe(url) {
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+  return res.json();
+}
+
+async function refreshAll() {
+  const hb = document.getElementById('healthBadge');
+  try {
+    const [h, p, t, c, r] = await Promise.all([
+      fetchJsonSafe('/health'),
+      fetchJsonSafe('/api/players'),
+      fetchJsonSafe('/api/transactions?limit=25'),
+      fetchJsonSafe('/api/config'),
+      fetchJsonSafe('/api/rooms'),
+    ]);
+    hb.textContent = `API OK · DB ${(h.database || 'OK').toUpperCase()} · ONLINE ${h.onlinePlayers ?? 0}`;
+    hb.classList.add('ok');
+
+    const tbody = document.getElementById('playersBody');
+    const players = Array.isArray(p.players) ? p.players : [];
+    if (!players.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">No synced players yet. Launch Unity or send a Cloud Drop to create one.</td></tr>';
+    } else {
+      tbody.innerHTML = players.map(u => `
+        <tr>
+          <td><code>${u.playerId}</code></td>
+          <td><b>${u.commanderName}</b></td>
+          <td>${Number(u.credits || 0).toLocaleString()}</td>
+          <td>${Number(u.crystals || 0).toLocaleString()}</td>
+          <td>${u.fCores ?? 0}</td>
+          <td>v${u.version ?? 1}</td>
+          <td><span class="pill ${u.online ? 'on' : 'off'}">${u.online ? 'LIVE' : 'IDLE'}</span></td>
+        </tr>`).join('');
+      const input = document.getElementById('giftPlayer');
+      if (input.value === 'commander_01' && players[0]) input.value = players[0].playerId;
+    }
+
+    const roomsBody = document.getElementById('roomsBody');
+    if (roomsBody) {
+      const rooms = Array.isArray(r.rooms) ? r.rooms : [];
+      if (!rooms.length) {
+        roomsBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No active online rooms yet. Open Battle &rarr; PvP Arena (1v1) or Challenge &rarr; Invite Co-op in Unity.</td></tr>';
+      } else {
+        roomsBody.innerHTML = rooms.map(rm => {
+          const names = (rm.members || []).map(m => `${m.commanderName} (${m.unitId})`).join(', ');
+          const full = rm.playerCount >= rm.maxPlayers;
+          return `<tr>
+            <td><code><b>${rm.code}</b></code></td>
+            <td>${rm.mode}</td>
+            <td>${rm.stageId}</td>
+            <td><span class="pill ${full ? 'off' : 'on'}">${rm.playerCount}/${rm.maxPlayers}</span></td>
+            <td style="font-size:12px">${names}</td>
+            <td>${full ? '<span style="color:var(--muted)">FULL</span>' : `<button style="padding:4px 8px;font-size:11px;margin:0;width:auto" onclick="simFriend('${rm.code}')">+ FRIEND</button>`}</td>
+          </tr>`;
+        }).join('');
+      }
+    }
+
+    const feed = document.getElementById('txFeed');
+    const txs = Array.isArray(t.transactions) ? t.transactions : [];
+    feed.innerHTML = txs.length
+      ? txs.map(x => `<div class="feed-item"><b>[${(x.type || 'SYNC').toUpperCase()}]</b> <code>${x.playerId}</code> — ${x.summary}<small>${new Date(x.createdAt).toLocaleString()}</small></div>`).join('')
+      : '<div style="color:var(--muted)">No transactions recorded yet.</div>';
+
+    if (c.config) {
+      const active = document.activeElement;
+      if (active !== document.getElementById('cfgTitle')) document.getElementById('cfgTitle').value = c.config.eventTitle || '';
+      if (active !== document.getElementById('cfgBanner')) document.getElementById('cfgBanner').value = c.config.eventBanner || '';
+      if (active !== document.getElementById('cfgMult')) document.getElementById('cfgMult').value = c.config.creditRewardMultiplier ?? 1.0;
+      if (active !== document.getElementById('cfgMotd')) document.getElementById('cfgMotd').value = c.config.motd || '';
+    }
+  } catch (err) {
+    hb.classList.remove('ok');
+    hb.textContent = 'RECONNECTING API...';
+  }
+}
+
+async function simFriend(code) {
+  const n = Math.floor(10 + Math.random() * 89);
+  const units = ['Unicorn', 'StrikeRouge', 'Extreme'];
+  const unit = units[n % units.length];
+  await fetch(`/api/rooms/${encodeURIComponent(code)}/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      playerId: `pilot_${n}`,
+      commanderName: `Pilot-${n}`,
+      unitId: unit,
+      level: 20 + (n % 12),
+      power: 2400 + n * 15
+    })
+  });
+  refreshAll();
+}
+
+async function sendGift() {
+  const pid = document.getElementById('giftPlayer').value.trim();
+  if (!pid) return;
+  const res = await apiFetch(`/api/player/${encodeURIComponent(pid)}/gift`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      credits: +document.getElementById('giftCredits').value || 0,
+      crystals: +document.getElementById('giftCrystals').value || 0,
+      fCores: +document.getElementById('giftCores').value || 0,
+      xpChips: +document.getElementById('giftChips').value || 0,
+      note: document.getElementById('giftNote').value || 'Cloud Supply Drop'
+    })
+  });
+  const data = await res.json();
+  document.getElementById('giftToast').textContent = res.ok ? `Sent (${data.detail}) -> ${pid} v${data.version}` : 'Failed to send drop';
+  refreshAll();
+}
+
+async function saveConfig() {
+  const res = await apiFetch('/api/config', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      eventTitle: document.getElementById('cfgTitle').value,
+      eventBanner: document.getElementById('cfgBanner').value,
+      creditRewardMultiplier: +document.getElementById('cfgMult').value || 1.0,
+      maintenanceMode: false,
+      motd: document.getElementById('cfgMotd').value
+    })
+  });
+  document.getElementById('cfgToast').textContent = res.ok ? 'Live config pushed to all connected clients!' : 'Update failed';
+  refreshAll();
+}
+
+function connectWs() {
+  if (!adminKey) return;
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${location.host}/ws/dashboard`, ["gundam-admin", adminKey]);
+  const badge = document.getElementById('wsBadge');
+  ws.onopen = () => { badge.textContent = 'WS: REAL-TIME LIVE'; badge.classList.add('ok'); refreshAll(); };
+  ws.onmessage = () => refreshAll();
+  ws.onclose = () => { badge.textContent = 'WS: RECONNECTING...'; badge.classList.remove('ok'); setTimeout(connectWs, 2500); };
+}
+
+refreshAll();
+setInterval(refreshAll, 3000);
+connectWs();
+</script>
+</body>
+</html>
