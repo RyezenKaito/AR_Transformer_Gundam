@@ -123,7 +123,7 @@ namespace GundamGame
                 StyleButton(backBtn, new Color(.06f, .15f, .22f, .95f), new Color(.10f, .24f, .34f, 1f), new Color(.35f, .76f, .92f, .78f), Color.white, 10f, 21f);
 
                 var confirmBtn = ProgressionUi.Button("settings.confirm", Loc.Get("settings.confirm"), panel, font, 48f + halfW + 18f, 250f, halfW, 64f, ConfirmExitToLobby, false);
-                StyleButton(confirmBtn, new Color(.04f, .44f, .62f, .96f), new Color(.07f, .58f, .78f, 1f), new Color(.42f, .92f, 1f, .96f), Color.white, 10f, 22f);
+                StyleButton(confirmBtn, new Color(.52f, .12f, .16f, .96f), new Color(.70f, .16f, .21f, 1f), new Color(1f, .48f, .44f, .96f), Color.white, 10f, 22f);
 
                 MakeText("Confirm Hint", "NHẤN ESC ĐỂ QUAY LẠI", panel, 48f, cardH - 36f, cardW - 96f, 22f, 13f, new Color(.58f, .72f, .80f, .80f), TextAlignmentOptions.Center, FontStyles.Normal);
                 return;
