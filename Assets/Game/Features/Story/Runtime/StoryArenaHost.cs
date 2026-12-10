@@ -1003,14 +1003,16 @@ namespace GundamGame.Story
                 int defeated = activePackage.Opponents.Count(enemy => !enemy.IsAlive);
                 int total = activePackage.Opponents.Length;
                 string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
+                bool hasAliveCoopAlly = isOnlineCoop && GundamLobby.OnlineBattleSync.AliveCoopParticipantCount > 0;
                 string coopNote = isOnlineCoop
-                    ? (GundamLobby.OnlineBattleSync.AliveCoopParticipantCount > 0
+                    ? (hasAliveCoopAlly
                         ? "\nBấm CHƠI LẠI để hỏi đồng đội cùng chơi lại, hoặc bấm [X] để xem đồng đội đánh tiếp."
-                        : "\nBấm CHƠI LẠI để quay về tổ đội, hoặc bấm VỀ SẢNH.")
+                        : "\nToàn đội đã gục ngã — Tự động về Sảnh sau 4s (hoặc bấm CHƠI LẠI / VỀ SẢNH).")
                     : "";
                 ShowResult("THẤT BẠI", stageHeader + $"\nMục tiêu đã hạ   {defeated} / {total}" + coopNote,
-                    showRetry: !isOnlinePvp, allowClose: isOnlineCoop);
-                if (isOnlinePvp) StartCoroutine(AutoReturnToLobbyFallbackRoutine(4.0f));
+                    showRetry: !isOnlinePvp, allowClose: hasAliveCoopAlly);
+                if (isOnlinePvp || (isOnlineCoop && !hasAliveCoopAlly))
+                    StartCoroutine(AutoReturnToLobbyFallbackRoutine(4.0f));
             }
         }
 
@@ -1345,7 +1347,7 @@ namespace GundamGame.Story
         IEnumerator AutoReturnToLobbyFallbackRoutine(float delay)
         {
             yield return new WaitForSecondsRealtime(delay);
-            if (!changingScene) ReturnToLobby();
+            if (!changingScene && !GundamLobby.OnlineBattleSync.IsCoopRetryBusy) ReturnToLobby();
         }
 
         void OpenStage(int targetIndex)

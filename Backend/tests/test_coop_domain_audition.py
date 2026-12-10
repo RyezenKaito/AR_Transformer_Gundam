@@ -560,6 +560,32 @@ class CoopDomainAuditionTests(unittest.TestCase):
         self.assertEqual(b["forfeitPlayerId"], "p2")
         self.assertTrue(b["aborted"])
 
+    def test_coop_dead_spectator_gets_aborted_and_squad_defeat_when_survivor_aborts(self):
+        api = self.api
+        store, code, _ = self._setup_ch6_two_player_battle(p1_hp=1000, p2_hp=800, boss_hp=2000)
+        # P1 dies and spectates P2
+        store.battle_self(code, api.BattleSelfSyncRequest(playerId="p1", hp=0, maxHp=1000, armor=0.0, maxArmor=200.0))
+
+        # Surviving P2 leaves/aborts -> zero alive teammates remain, so P1 receives aborted + SQUAD_DEFEAT!
+        state_abort, members = store.battle_abort(code, api.BattleAbortRequest(playerId="p2", commanderName="PilotB"))
+        self.assertEqual(set(members), {"p1", "p2"})
+        self.assertTrue(state_abort["aborted"])
+        self.assertEqual(state_abort["winner"], "SQUAD_DEFEAT")
+        self.assertEqual(state_abort["abortedBy"], "PilotB")
+
+    def test_coop_dead_spectator_preserves_squad_victory_when_survivor_wins_and_leaves(self):
+        api = self.api
+        store, code, _ = self._setup_ch6_two_player_battle(p1_hp=1000, p2_hp=800, boss_hp=1000)
+        # P1 dies, P2 finishes Boss -> SQUAD_VICTORY
+        store.battle_self(code, api.BattleSelfSyncRequest(playerId="p1", hp=0, maxHp=1000, armor=0.0, maxArmor=200.0))
+        b_win, _, _ = store.battle_hit(code, api.BattleHitRequest(playerId="p2", targetIndex=0, damage=1500, armorDamage=200.0))
+        self.assertEqual(b_win["winner"], "SQUAD_VICTORY")
+
+        # P2 clicks Về Sảnh first -> SQUAD_VICTORY must remain intact (aborted == False) for dead P1!
+        state_after, _ = store.battle_abort(code, api.BattleAbortRequest(playerId="p2", commanderName="PilotB"))
+        self.assertEqual(state_after["winner"], "SQUAD_VICTORY")
+        self.assertFalse(state_after["aborted"])
+
 
 if __name__ == "__main__":
     unittest.main()

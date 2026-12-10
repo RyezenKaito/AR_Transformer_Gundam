@@ -177,22 +177,31 @@ namespace GundamLobby
             get
             {
                 if (!activeInstance) return 1;
+                string myId = CloudSyncClient.PlayerId;
+                bool localDead = activeInstance.playerFighter && !activeInstance.playerFighter.IsAlive;
                 var dom = activeInstance.latestDomain;
-                if (dom != null && dom.active)
+                if (dom != null && dom.active && dom.participants != null && dom.participants.Length > 0)
                 {
-                    if (dom.participants != null && dom.participants.Length > 0) return dom.participants.Length;
-                    if (dom.totalCount > 0) return dom.totalCount;
+                    int domAlive = 0;
+                    foreach (var pid in dom.participants)
+                        if (!string.IsNullOrEmpty(pid) && !(localDead && pid == myId)) domAlive++;
+                    return domAlive;
                 }
                 if (activeInstance.latestBattle != null && activeInstance.latestBattle.players != null)
                 {
                     int alive = 0;
                     foreach (var p in activeInstance.latestBattle.players)
-                        if (p != null && !p.left && p.alive && p.hp > 0) alive++;
-                    if (alive > 0) return alive;
+                    {
+                        if (p == null || p.left || !p.alive || p.hp <= 0) continue;
+                        if (localDead && p.playerId == myId) continue;
+                        alive++;
+                    }
+                    return alive;
                 }
                 return activeInstance.playerFighter && activeInstance.playerFighter.IsAlive ? 1 : 0;
             }
         }
+        public static bool IsCoopRetryBusy => activeInstance != null && (activeInstance.retryVoteInFlight || activeInstance.retryExitTriggered);
         public static bool IsLocalPilotInDomain(DomainStateDto dom)
         {
             if (activeInstance && activeInstance.playerFighter && !activeInstance.playerFighter.IsAlive)
@@ -317,6 +326,7 @@ namespace GundamLobby
         // Co-op Boss Victory & Retry Vote state
         bool squadVictoryReached;
         float squadVictoryAt;
+        bool coopEndExitTriggered;
         bool retryVoteInFlight;
         bool retryExitTriggered;
         int votedRetryRequestId;
@@ -727,7 +737,8 @@ namespace GundamLobby
                         if (p.left && notifiedLeavers.Add(p.playerId))
                         {
                             string leftName = string.IsNullOrWhiteSpace(p.commanderName) ? "ĐỒNG ĐỘI" : p.commanderName.ToUpperInvariant();
-                            ShowClashBanner($"{leftName} ĐÃ RỜI TRẬN  ·  TIẾP TỤC CHIẾN ĐẤU!", false);
+                            if (playerFighter && playerFighter.IsAlive)
+                                ShowClashBanner($"{leftName} ĐÃ RỜI TRẬN  ·  TIẾP TỤC CHIẾN ĐẤU!", false);
                             if (allyActors.TryGetValue(p.playerId, out var leftAlly) && leftAlly)
                                 leftAlly.gameObject.SetActive(false);
                         }
@@ -771,10 +782,29 @@ namespace GundamLobby
                         squadVictoryAt = Time.unscaledTime;
                     }
                     IsPvpTurnLocked = true;
+                    HideRetryVoteModal();
                     if (opponents != null)
                     {
                         foreach (var boss in opponents)
                             if (boss && boss.IsAlive) boss.ApplyRemoteSync(0, 0f, 0, true);
+                    }
+                }
+                else
+                {
+                    bool localDead = !playerFighter || !playerFighter.IsAlive;
+                    bool isSquadDefeat = string.Equals(state.winner, "SQUAD_DEFEAT", StringComparison.OrdinalIgnoreCase);
+                    bool zeroSurvivors = remainingAliveCount == 0 && initialized && state.players != null && state.players.Length > 0;
+                    if (localDead && !squadVictoryReached && !coopEndExitTriggered && !retryExitTriggered && !localLeaving && (isSquadDefeat || state.aborted || zeroSurvivors))
+                    {
+                        string title = state.aborted && !string.IsNullOrWhiteSpace(state.abortedBy)
+                            ? "TRẬN ĐẤU KẾT THÚC"
+                            : "ĐỘI HÌNH THẤT BẠI";
+                        string body = state.aborted && !string.IsNullOrWhiteSpace(state.abortedBy)
+                            ? $"Đồng đội <color=#FF9E64><b>{state.abortedBy.Trim().ToUpperInvariant()}</b></color> đã rời trận — Không còn ai chiến đấu!\nCả đội sẽ tự động thoát ra Sảnh chính."
+                            : "Toàn bộ đồng đội đã bị hạ gục trước Boss!\nĐang tự động đưa cả đội thoát ra Sảnh chính...";
+                        StartCoroutine(CoopEndToLobbyForSpectatorRoutine(title, body));
+                        RefreshHud(state);
+                        return;
                     }
                 }
 
@@ -1077,6 +1107,8 @@ namespace GundamLobby
                 else if (req.responseCode == 404 && initialized && !localLeaving && !remoteAbortExitTriggered)
                 {
                     if (isPvp) StartCoroutine(RemoteAbortReturnToLobbyRoutine("ĐỐI THỦ", null));
+                    else if ((!playerFighter || !playerFighter.IsAlive) && !squadVictoryReached && !coopEndExitTriggered && !retryExitTriggered)
+                        StartCoroutine(CoopEndToLobbyForSpectatorRoutine("TRẬN ĐẤU KẾT THÚC", "Đồng đội đã rời phòng — Không còn người chiến đấu!\nCả đội sẽ thoát ra Sảnh chính."));
                     else SwitchCoopToLocalSolo();
                 }
                 else if (hudFeed)
@@ -1186,6 +1218,8 @@ namespace GundamLobby
                 else if (req.responseCode == 404 && initialized && !localLeaving && !remoteAbortExitTriggered)
                 {
                     if (isPvp) StartCoroutine(RemoteAbortReturnToLobbyRoutine("ĐỐI THỦ", null));
+                    else if ((!playerFighter || !playerFighter.IsAlive) && !squadVictoryReached && !coopEndExitTriggered && !retryExitTriggered)
+                        StartCoroutine(CoopEndToLobbyForSpectatorRoutine("TRẬN ĐẤU KẾT THÚC", "Đồng đội đã rời phòng — Không còn người chiến đấu!\nCả đội sẽ thoát ra Sảnh chính."));
                     else SwitchCoopToLocalSolo();
                 }
                 else if (hudFeed)
@@ -1394,6 +1428,37 @@ namespace GundamLobby
                     won ? new Color(.06f, .36f, .48f) : new Color(.30f, .09f, .12f),
                     accentCol, ExitPvpToLobbyNow);
             }
+        }
+
+        IEnumerator CoopEndToLobbyForSpectatorRoutine(string titleText, string bodyText)
+        {
+            if (coopEndExitTriggered || retryExitTriggered) yield break;
+            coopEndExitTriggered = true;
+            PvpResultHandled = true;
+            HideRetryVoteModal();
+            IsPvpTurnLocked = true;
+            PvpReactionActive = false;
+            PvpCanDefend = false;
+            if (package) package.SetEnemiesFrozenForTest(true);
+            GundamBgmManager.PlayStinger(BgmState.Defeat);
+
+            ShowPvpExitResultCard(
+                won: false,
+                titleText: titleText,
+                bodyText: bodyText,
+                countdownSeconds: 3.0f,
+                allowImmediateClick: true);
+
+            NotifyLocalLeaveBattle(false);
+            float remain = 3.0f;
+            while (remain > 0f && !pvpExitStarted)
+            {
+                if (pvpResultModalCountdown)
+                    pvpResultModalCountdown.text = $"TỰ ĐỘNG THOÁT RA SẢNH SAU {Mathf.Max(1, Mathf.CeilToInt(remain))}s...";
+                remain -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            ExitPvpToLobbyNow();
         }
 
         void ExitPvpToLobbyNow()

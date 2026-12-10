@@ -584,6 +584,14 @@ class OnlineRoomStore:
             leaver_member = next((m for m in room["members"] if m["playerId"] == player_id), None)
             self._apply_pvp_forfeit(room, b, player_id, (leaver_member or {}).get("commanderName", ""))
             b["seq"] = int(b.get("seq", 0)) + 1
+        if b and not is_pvp_mode(room["mode"]):
+            leaver_member = next((m for m in room["members"] if m["playerId"] == player_id), None)
+            self._finalize_coop_departure(room, b, player_id, (leaver_member or {}).get("commanderName", ""), allow_abort=True)
+            b["seq"] = int(b.get("seq", 0)) + 1
+            if not room["members"]:
+                self.rooms.pop(code.upper(), None)
+                return None, affected
+            return self._serialize(room), affected
         room["members"] = [m for m in room["members"] if m["playerId"] != player_id]
         if not room["members"]:
             self.rooms.pop(code.upper(), None)
@@ -591,14 +599,6 @@ class OnlineRoomStore:
         if room["hostPlayerId"] == player_id:
             room["hostPlayerId"] = room["members"][0]["playerId"]
             room["members"][0]["isHost"] = True
-        if b and not is_pvp_mode(room["mode"]):
-            actor = b.get("players", {}).get(player_id)
-            if actor is not None:
-                actor["hp"] = 0
-                actor["alive"] = False
-                actor["left"] = True
-            self._advance_turn_past(room, b, player_id)
-            self._sync_domain_participants(room, b)
         return self._serialize(room), affected
 
     def remove_player_everywhere(self, player_id: str) -> None:
@@ -1101,6 +1101,44 @@ class OnlineRoomStore:
         b["seq"] += 1
         return self._serialize_battle(room), [x["playerId"] for x in room["members"]]
 
+    @staticmethod
+    def _has_alive_coop_members(room: dict[str, Any], b: dict[str, Any]) -> bool:
+        players = b.get("players") or {}
+        for m in room.get("members", []):
+            p = players.get(m["playerId"])
+            if p is not None and not p.get("left") and p.get("alive", True) and int(p.get("hp", 0)) > 0:
+                return True
+        return False
+
+    def _finalize_coop_departure(self, room: dict[str, Any], b: dict[str, Any], player_id: str, actor_name: str, allow_abort: bool = True) -> None:
+        actor = (b.get("players") or {}).get(player_id)
+        resolved_name = (actor or {}).get("commanderName") or actor_name or player_id
+        if actor is not None:
+            actor["hp"] = 0
+            actor["alive"] = False
+            actor["left"] = True
+        room["members"] = [m for m in room["members"] if m["playerId"] != player_id]
+        if room["members"] and room.get("hostPlayerId") == player_id:
+            room["hostPlayerId"] = room["members"][0]["playerId"]
+            room["members"][0]["isHost"] = True
+        self._advance_turn_past(room, b, player_id)
+        self._sync_domain_participants(room, b)
+
+        if room["members"] and self._has_alive_coop_members(room, b):
+            b["aborted"] = False
+            b["feed"].insert(0, f"{resolved_name} ĐÃ RỜI TRẬN — ĐỒNG ĐỘI TIẾP TỤC CHIẾN ĐẤU!")
+        elif allow_abort:
+            if not b.get("winner"):
+                b["winner"] = "SQUAD_DEFEAT"
+            if b.get("winner") != "SQUAD_VICTORY":
+                room["status"] = "aborted"
+                b["aborted"] = True
+                b["abortedBy"] = str(resolved_name)
+                b["feed"].insert(0, f"{resolved_name} ĐÃ RỜI TRẬN — KHÔNG CÒN ĐỒNG ĐỘI CHIẾN ĐẤU!")
+            else:
+                b["aborted"] = False
+                b["feed"].insert(0, f"{resolved_name} ĐÃ VỀ SẢNH SAU CHIẾN THẮNG")
+
     def battle_abort(self, code: str, req: BattleAbortRequest) -> tuple[dict[str, Any], list[str]]:
         room = self.rooms.get(code.upper())
         if not room:
@@ -1116,27 +1154,9 @@ class OnlineRoomStore:
             b["seq"] += 1
             return self._serialize_battle(room), members_before
 
-        # Co-op Team / Campaign / Boss Raid: leaving player exits alone; remaining teammates KEEP FIGHTING!
-        if actor is not None:
-            actor["hp"] = 0
-            actor["alive"] = False
-            actor["left"] = True
-        room["members"] = [m for m in room["members"] if m["playerId"] != req.playerId]
-
-        if room["members"]:
-            if room["hostPlayerId"] == req.playerId:
-                room["hostPlayerId"] = room["members"][0]["playerId"]
-                room["members"][0]["isHost"] = True
-            self._advance_turn_past(room, b, req.playerId)
-            # Unblock Co-op Audition domain if active
-            self._sync_domain_participants(room, b)
-            b["aborted"] = False
-            b["feed"].insert(0, f"{actor_name} ĐÃ RỜI TRẬN — ĐỒNG ĐỘI TIẾP TỤC CHIẾN ĐẤU!")
-        else:
-            room["status"] = "aborted"
-            b["aborted"] = True
-            b["abortedBy"] = actor_name
-            b["feed"].insert(0, f"{actor_name} LEFT THE MATCH")
+        # Co-op Team / Campaign / Boss Raid: leaving player exits; remaining alive teammates KEEP FIGHTING,
+        # or if only dead spectators remain, trigger clean end so dead spectators return to Lobby too!
+        self._finalize_coop_departure(room, b, req.playerId, actor_name, allow_abort=True)
 
         # Cancel or trim any pending retry vote if requester/voter leaves manually
         retry = b.get("retryRequest")
@@ -1921,9 +1941,9 @@ async def ready_online_room(code: str, body: ReadyRoomRequest, authorization: st
 async def leave_online_room(code: str, body: LeaveRoomRequest, authorization: str | None = Header(default=None)):
     require_owner(body.playerId, authorization)
     raw_before = room_store.rooms.get(code.upper())
-    had_deployed_pvp = bool(raw_before and is_pvp_mode(raw_before.get("mode", "")) and raw_before.get("status") == "deployed")
+    had_deployed_battle = bool(raw_before and raw_before.get("status") == "deployed" and raw_before.get("battle"))
     room, affected = room_store.leave(code, body.playerId)
-    if had_deployed_pvp and raw_before and raw_before.get("battle"):
+    if had_deployed_battle and raw_before and raw_before.get("battle"):
         await hub.push_to_room(affected, {"event": "battle_sync", "battle": room_store._serialize_battle(raw_before)})
     event = {"event": "room_updated", "room": room, "closedCode": code.upper() if room is None else None}
     await hub.push_to_room(affected, event)
