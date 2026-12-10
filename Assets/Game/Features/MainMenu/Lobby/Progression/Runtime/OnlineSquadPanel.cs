@@ -16,6 +16,24 @@ namespace GundamLobby
 
         static OnlineSquadPanel instance;
         static int closedFrame = -1;
+        static string pendingReopenCode = "";
+        static string pendingReopenMode = "";
+        static string pendingReopenStageId = "";
+
+        public static bool HasPendingReopen => !string.IsNullOrEmpty(pendingReopenCode);
+
+        public static void ScheduleReopenRoomOnLobbyLoad(string code, string mode, string stageId)
+        {
+            pendingReopenCode = (code ?? "").Trim().ToUpperInvariant();
+            pendingReopenMode = string.IsNullOrEmpty(mode) ? "CHALLENGE" : mode.Trim().ToUpperInvariant();
+            pendingReopenStageId = string.IsNullOrEmpty(stageId) ? "CH-6" : stageId.Trim();
+        }
+
+        public void TryReopenScheduledRoom()
+        {
+            if (string.IsNullOrEmpty(pendingReopenCode)) return;
+            StartCoroutine(ReopenScheduledRoomRoutine());
+        }
 
         public static bool IsOpen => instance && instance.root && instance.root.activeSelf;
         public static bool BlocksInput => IsOpen || closedFrame == Time.frameCount;
@@ -781,6 +799,80 @@ namespace GundamLobby
                 var chal = FindFirstObjectByType<GundamGame.Challenge.ChallengeSelectionUI>(FindObjectsInactive.Include);
                 if (chal) chal.DeployFromOnlineRoom();
             }
+        }
+
+        void ExecuteRoomDeployment(RoomDto room)
+        {
+            if (room == null) return;
+            bool roomIsPvp = IsPvpMode(room.mode);
+            int nativeStage = ResolveNativeStageIndex(room.stageId);
+            if (!roomIsPvp && nativeStage >= 0)
+            {
+                SortieSession.Mode = nativeStage >= GundamGame.Story.StoryCampaignCatalog.MapsCount * GundamGame.Story.StoryCampaignCatalog.LevelsPerMap ? 2 : 0;
+                GundamGame.Story.StoryArenaSession.Launch(nativeStage);
+            }
+            else if (roomIsPvp)
+            {
+                int mapIdx = ResolvePvpMapIndex(room.stageId, 0);
+                SortieSession.Mode = 1;
+                SortieSession.LocationIndex = mapIdx;
+                SortieSession.LocationName = PvpMapDisplayName(room.stageId);
+                var flow = FindFirstObjectByType<LobbyStoryFlow>(FindObjectsInactive.Include);
+                if (flow) flow.DeployQuickSortie(mapIdx);
+            }
+            else
+            {
+                var chal = FindFirstObjectByType<GundamGame.Challenge.ChallengeSelectionUI>(FindObjectsInactive.Include);
+                if (chal) chal.DeployFromOnlineRoom();
+            }
+        }
+
+        IEnumerator ReopenScheduledRoomRoutine()
+        {
+            string code = pendingReopenCode;
+            string fallbackMode = pendingReopenMode;
+            string fallbackStage = pendingReopenStageId;
+            pendingReopenCode = "";
+            pendingReopenMode = "";
+            pendingReopenStageId = "";
+            if (string.IsNullOrEmpty(code)) yield break;
+
+            yield return null;
+            if (!dashboard) dashboard = FindFirstObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
+            if (dashboard) dashboard.OpenLaboratory();
+
+            string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(code);
+            using (var req = UnityWebRequest.Get(url))
+            {
+                req.timeout = 8;
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success)
+                {
+                    var env = JsonUtility.FromJson<RoomEnvelope>(req.downloadHandler.text);
+                    if (env != null && env.room != null && !string.IsNullOrEmpty(env.room.code))
+                    {
+                        currentRoom = env.room;
+                        activeRoomCode = env.room.code;
+                        guestLaunchTriggered = false;
+                        currentMode = string.IsNullOrEmpty(env.room.mode) ? fallbackMode : env.room.mode.Trim().ToUpperInvariant();
+                        currentStageId = string.IsNullOrEmpty(env.room.stageId) ? fallbackStage : env.room.stageId;
+                        currentMaxPlayers = RoomCap(env.room);
+                        LastLaunchedRoom = null;
+                        launchCallback = () => ExecuteRoomDeployment(LastLaunchedRoom);
+
+                        BuildUi();
+                        root.SetActive(true);
+                        RefreshUi();
+                        ShowNotice($"ĐÃ QUAY LẠI TỔ ĐỘI [{activeRoomCode}] CÙNG ĐỒNG ĐỘI — SẴN SÀNG XUẤT KÍCH LẠI!", Green);
+                        nextRoomPollAt = Time.unscaledTime + 1.0f;
+                        nextPublicPollAt = Time.unscaledTime + 3.5f;
+                        yield break;
+                    }
+                }
+            }
+
+            Open(fallbackMode, fallbackStage, () => ExecuteRoomDeployment(LastLaunchedRoom), IsPvpMode(fallbackMode) ? 2 : 4);
+            ShowNotice($"Không thể mở lại phòng {code} — bạn có thể tạo hoặc vào phòng mới.", Amber);
         }
 
         IEnumerator LeaveRoomSilentlyRoutine(string code)

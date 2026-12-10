@@ -372,13 +372,20 @@ class CoopDomainAuditionTests(unittest.TestCase):
         self.assertEqual(b_req["retryRequest"]["pendingIds"], ["p2"])
         self.assertEqual(b_req["retryRequest"]["exitingPlayerIds"], [])
 
-        # P2 clicks ĐỒNG Ý -> BOTH p1 and p2 appear in exitingPlayerIds & leave room cleanly!
+        # P2 clicks ĐỒNG Ý -> BOTH p1 and p2 exit into exitingPlayerIds AND their exact team room resets to "open"!
         b_acc, members_acc = store.battle_retry_respond(code, api.BattleRetryRespondRequest(playerId="p2", accept=True))
         self.assertEqual(set(members_acc), {"p1", "p2"})
         self.assertFalse(b_acc["retryRequest"]["active"])
         self.assertFalse(b_acc["retryRequest"]["allDeclined"])
         self.assertEqual(b_acc["retryRequest"]["exitingPlayerIds"], ["p1", "p2"])
-        self.assertEqual(store.get_room(code)["members"], [])
+        self.assertEqual(b_acc["retryRequest"]["returnRoomCode"], code)
+        restored = store.get_room(code)
+        self.assertEqual(restored["status"], "open")
+        self.assertEqual([m["playerId"] for m in restored["members"]], ["p1", "p2"])
+        self.assertTrue(all(m["ready"] for m in restored["members"]))
+        # Restored squad room can be launched immediately for another Boss run
+        relaunched, _ = store.launch(code, "p1")
+        self.assertEqual(relaunched["status"], "deployed")
 
     def test_3p_retry_vote_partial_decline_and_accept_exits_only_agreeing_players(self):
         api = self.api
@@ -394,12 +401,19 @@ class CoopDomainAuditionTests(unittest.TestCase):
         self.assertEqual(b_dec["retryRequest"]["declinedIds"], ["p2"])
         self.assertEqual(b_dec["retryRequest"]["exitingPlayerIds"], [])
 
-        # P3 agrees -> P1 & P3 exit together; P2 remains alive & in room!
+        # P3 agrees -> P1 & P3 return together to an "open" follow-up squad room; P2 stays fighting Boss in original code!
         b_acc, members_acc = store.battle_retry_respond(code, api.BattleRetryRespondRequest(playerId="p3", accept=True))
         self.assertEqual(set(members_acc), {"p1", "p2", "p3"})
         self.assertFalse(b_acc["retryRequest"]["active"])
         self.assertFalse(b_acc["retryRequest"]["allDeclined"])
         self.assertEqual(b_acc["retryRequest"]["exitingPlayerIds"], ["p1", "p3"])
+        follow_code = b_acc["retryRequest"]["returnRoomCode"]
+        self.assertTrue(follow_code and follow_code != code)
+        follow_room = store.get_room(follow_code)
+        self.assertEqual(follow_room["status"], "open")
+        self.assertEqual(follow_room["mode"], "CHALLENGE")
+        self.assertEqual(follow_room["stageId"], "CH-6")
+        self.assertEqual([m["playerId"] for m in follow_room["members"]], ["p1", "p3"])
         self.assertEqual([m["playerId"] for m in store.get_room(code)["members"]], ["p2"])
         self.assertEqual(b_acc["activeTurnPlayerId"], "p2")
         self.assertEqual(b_acc["winner"], "")

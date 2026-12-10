@@ -506,11 +506,11 @@ namespace GundamGame.Story
         CameraOverrideOption copiedDepthOption = CameraOverrideOption.UsePipelineSettings;
         float copiedFarClip = 600f;
 
-        GameObject overlayRoot;
+        GameObject overlayRoot, spectatorPillRoot;
         TMP_Text resultTitle, resultDetail, primaryLabel;
-        Button primaryButton, lobbyButton, retryButton, resumeButton;
+        Button primaryButton, lobbyButton, retryButton, resumeButton, overlayCloseXButton;
         int primaryNextIndex = -1;
-        bool resultShown, changingScene, paused;
+        bool resultShown, defeatShown, victoryShown, spectatingCoop, changingScene, paused;
 
         public void TakeoverSceneImmediate(StoryStagePlan stagePlan, int index)
         {
@@ -929,7 +929,7 @@ namespace GundamGame.Story
 
         void LateUpdate()
         {
-            if (paused || resultShown || !activePackage || (bossDomain && bossDomain.IsDomainRunning) || GundamLobby.OnlineBattleSync.PvpResultHandled) return;
+            if (paused || !activePackage || (bossDomain && bossDomain.IsDomainRunning) || GundamLobby.OnlineBattleSync.PvpResultHandled) return;
             bool isOnlineCoop = GundamLobby.OnlineBattleSync.IsCoopOnline;
             bool isOnlinePvp = GundamLobby.OnlineBattleSync.IsPvpMatch || (GundamLobby.SortieSession.IsPvP && !string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode));
             bool isOnlineMulti = isOnlineCoop || isOnlinePvp;
@@ -940,8 +940,14 @@ namespace GundamGame.Story
                 else if (activePackage.player && !activePackage.player.IsAlive)
                     activePackage.ForceOnlineDefeat = true;
             }
+            bool canClaimCoopVictoryAfterKnockout = isOnlineCoop && !victoryShown && activePackage.Victory;
+            if (resultShown && !canClaimCoopVictoryAfterKnockout) return;
             if (activePackage.Victory)
             {
+                victoryShown = true;
+                spectatingCoop = false;
+                if (spectatorPillRoot) spectatorPillRoot.SetActive(false);
+                if (overlayRoot) overlayRoot.SetActive(false);
                 bool isTutorialTrial = GundamLobby.SortieSession.IsTutorialTrial;
                 if (!GundamGame.Administration.BattleDebugSession.SuppressRewards && !isTutorialTrial && (GundamLobby.SortieSession.IsCampaign || GundamLobby.SortieSession.IsChallenge) && runtimeStage) runtimeStage.MarkCleared();
                 int credits = GundamLobby.SortieSession.Reward(plan.creditReward);
@@ -989,17 +995,21 @@ namespace GundamGame.Story
                     showRetry: !isTutorialTrial && !isOnlineMulti);
                 if (isOnlineMulti) StartCoroutine(AutoReturnToLobbyFallbackRoutine(4.5f));
             }
-            else if (activePackage.Defeat)
+            else if (activePackage.Defeat && !defeatShown)
             {
+                defeatShown = true;
                 resultShown = true;
                 GundamLobby.GundamBgmManager.PlayStinger(GundamLobby.BgmState.Defeat);
                 int defeated = activePackage.Opponents.Count(enemy => !enemy.IsAlive);
                 int total = activePackage.Opponents.Length;
                 string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
-                string coopNote = isOnlineCoop && GundamLobby.OnlineBattleSync.AliveCoopParticipantCount > 0
-                    ? "\nBấm CHƠI LẠI để hỏi đồng đội thoát ra chơi lại cùng nhau."
+                string coopNote = isOnlineCoop
+                    ? (GundamLobby.OnlineBattleSync.AliveCoopParticipantCount > 0
+                        ? "\nBấm CHƠI LẠI để hỏi đồng đội cùng chơi lại, hoặc bấm [X] để xem đồng đội đánh tiếp."
+                        : "\nBấm CHƠI LẠI để quay về tổ đội, hoặc bấm VỀ SẢNH.")
                     : "";
-                ShowResult("THẤT BẠI", stageHeader + $"\nMục tiêu đã hạ   {defeated} / {total}" + coopNote, showRetry: !isOnlinePvp);
+                ShowResult("THẤT BẠI", stageHeader + $"\nMục tiêu đã hạ   {defeated} / {total}" + coopNote,
+                    showRetry: !isOnlinePvp, allowClose: isOnlineCoop);
                 if (isOnlinePvp) StartCoroutine(AutoReturnToLobbyFallbackRoutine(4.0f));
             }
         }
@@ -1227,9 +1237,15 @@ namespace GundamGame.Story
             card.raycastTarget = true;
             Image(card.transform, "Top Accent", .04f, .982f, .32f, .992f, Cyan);
 
-            resultTitle = Text(card.transform, "Title", "", displayFont, .08f, .68f, .92f, .90f, 56, White, TextAlignmentOptions.Center, true);
+            resultTitle = Text(card.transform, "Title", "", displayFont, .11f, .68f, .89f, .90f, 56, White, TextAlignmentOptions.Center, true);
             resultDetail = Text(card.transform, "Detail", "", bodyFont, .08f, .38f, .92f, .66f, 26, Muted, TextAlignmentOptions.Center);
             resultDetail.textWrappingMode = TextWrappingModes.Normal;
+
+            var xPlate = Plate(card.transform, "Close X Button", .91f, .86f, .98f, .97f, new Color(.95f, .42f, .44f, .95f), 8);
+            xPlate.color = new Color(.24f, .06f, .09f, .96f);
+            overlayCloseXButton = StoryHudUi.Button(xPlate, DismissOverlayToSpectate);
+            Text(xPlate.transform, "X Label", "X", displayFont, 0f, 0f, 1f, 1f, 24, White, TextAlignmentOptions.Center, true);
+            overlayCloseXButton.gameObject.SetActive(false);
 
             resumeButton = CreateDialogButton(card.transform, "TIẾP TỤC", displayFont, Cyan, TogglePause, out _);
             retryButton = CreateDialogButton(card.transform, "CHƠI LẠI", displayFont, Line, OnRetryButtonClicked, out _);
@@ -1237,7 +1253,30 @@ namespace GundamGame.Story
             lobbyButton = CreateDialogButton(card.transform, "VỀ SẢNH", displayFont, Line, ReturnToLobby, out _);
             GundamLobby.OnlineBattleSync.CoopRetryStatusChanged += HandleCoopRetryStatusChanged;
 
+            var pillPlate = Plate(canvasGo.transform, "Spectator Pill", .015f, .765f, .33f, .818f, Cyan, 10);
+            pillPlate.color = new Color(.018f, .052f, .086f, .95f);
+            StoryHudUi.Button(pillPlate, ReopenDefeatOverlayFromSpectate);
+            Text(pillPlate.transform, "Pill Label", "ĐANG XEM ĐỒNG ĐỘI · BẤM MỞ LẠI CHƠI LẠI / VỀ SẢNH", bodyFont, .04f, .06f, .96f, .94f, 16, Cyan, TextAlignmentOptions.Center, true);
+            spectatorPillRoot = pillPlate.gameObject;
+            spectatorPillRoot.SetActive(false);
+
             overlayRoot.SetActive(false);
+        }
+
+        void DismissOverlayToSpectate()
+        {
+            if (changingScene) return;
+            spectatingCoop = true;
+            if (overlayRoot) overlayRoot.SetActive(false);
+            if (spectatorPillRoot) spectatorPillRoot.SetActive(true);
+        }
+
+        void ReopenDefeatOverlayFromSpectate()
+        {
+            if (changingScene || victoryShown) return;
+            spectatingCoop = false;
+            if (spectatorPillRoot) spectatorPillRoot.SetActive(false);
+            if (overlayRoot) overlayRoot.SetActive(true);
         }
 
         static Button CreateDialogButton(Transform parent, string label, TMP_FontAsset font, Color edge, Action onClick, out TMP_Text text)
@@ -1249,7 +1288,7 @@ namespace GundamGame.Story
         }
 
         void ShowResult(string title, string detail, string primary = null, int nextStageIdx = -1,
-            bool showLobby = true, bool showRetry = false, bool showResume = false)
+            bool showLobby = true, bool showRetry = false, bool showResume = false, bool allowClose = false)
         {
             primaryNextIndex = nextStageIdx;
             resultTitle.text = title;
@@ -1259,6 +1298,8 @@ namespace GundamGame.Story
             lobbyButton.gameObject.SetActive(showLobby);
             retryButton.gameObject.SetActive(showRetry);
             resumeButton.gameObject.SetActive(showResume);
+            if (overlayCloseXButton) overlayCloseXButton.gameObject.SetActive(allowClose);
+            if (spectatorPillRoot) spectatorPillRoot.SetActive(false);
             overlayRoot.SetActive(true);
 
             var visible = new[] { resumeButton, retryButton, primaryButton, lobbyButton }
@@ -1291,7 +1332,10 @@ namespace GundamGame.Story
 
         void HandleCoopRetryStatusChanged(string message, bool allowRetryAgain)
         {
-            if (!resultShown || changingScene || !overlayRoot || !overlayRoot.activeSelf) return;
+            if (!resultShown || changingScene) return;
+            if (spectatingCoop && overlayRoot && !overlayRoot.activeSelf)
+                ReopenDefeatOverlayFromSpectate();
+            if (!overlayRoot || !overlayRoot.activeSelf) return;
             if (resultDetail && !string.IsNullOrEmpty(message))
                 resultDetail.text = message;
             if (retryButton)

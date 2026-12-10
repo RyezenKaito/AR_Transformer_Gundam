@@ -88,6 +88,7 @@ namespace GundamLobby
             public string[] acceptedIds;
             public string[] exitingPlayerIds;
             public bool allDeclined;
+            public string returnRoomCode;
         }
 
         [Serializable]
@@ -1519,7 +1520,7 @@ namespace GundamLobby
             if (retry.exitingPlayerIds != null && Array.IndexOf(retry.exitingPlayerIds, myId) >= 0)
             {
                 if (!retryExitTriggered)
-                    StartCoroutine(ExitTogetherForRetryRoutine(retry.requesterName));
+                    StartCoroutine(ExitTogetherForRetryRoutine(retry.requesterName, retry.returnRoomCode));
                 return;
             }
 
@@ -1689,7 +1690,7 @@ namespace GundamLobby
             }
         }
 
-        IEnumerator ExitTogetherForRetryRoutine(string requesterName)
+        IEnumerator ExitTogetherForRetryRoutine(string requesterName, string returnRoomCode)
         {
             if (retryExitTriggered) yield break;
             retryExitTriggered = true;
@@ -1699,9 +1700,16 @@ namespace GundamLobby
             PvpCanDefend = false;
             if (package) package.SetEnemiesFrozenForTest(true);
 
+            string targetRoom = !string.IsNullOrEmpty(returnRoomCode) ? returnRoomCode : roomCode;
+            string roomMode = latestBattle != null && !string.IsNullOrEmpty(latestBattle.mode)
+                ? latestBattle.mode
+                : (SortieSession.IsChallenge ? "CHALLENGE" : "CAMPAIGN");
+            string targetStage = string.IsNullOrEmpty(stageId) ? "CH-6" : stageId;
+            OnlineSquadPanel.ScheduleReopenRoomOnLobbyLoad(targetRoom, roomMode, targetStage);
+
             string who = string.IsNullOrWhiteSpace(requesterName) ? "ĐỒNG ĐỘI" : requesterName.Trim().ToUpperInvariant();
-            string msg = $"ĐỒNG Ý CHƠI LẠI CÙNG {who}  ·  ĐANG THOÁT RA SẢNH...";
-            CoopRetryStatusChanged?.Invoke($"ĐỒNG ĐỘI ĐỒNG Ý CHƠI LẠI CÙNG {who}!\nĐang thoát ra Sảnh...", false);
+            string msg = $"ĐỒNG Ý CHƠI LẠI CÙNG {who}  ·  ĐANG QUAY LẠI TỔ ĐỘI [{targetRoom}]...";
+            CoopRetryStatusChanged?.Invoke($"ĐỒNG Ý CHƠI LẠI CÙNG {who}!\nĐang đưa cả đội quay lại tổ đội [{targetRoom}]...", false);
             ShowClashBanner(msg, false);
             if (hudFeed) hudFeed.text = msg;
 
