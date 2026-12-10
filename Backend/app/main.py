@@ -231,6 +231,18 @@ def room_is_stage_bound(room: dict[str, Any]) -> bool:
     return not is_pvp_mode(room.get("mode"))
 
 
+def normalize_server_code(value: str | None) -> str:
+    clean = (value or "").strip().upper()
+    return clean if clean in {"S1", "S2", "S3"} else "S1"
+
+
+def room_is_cross_server(room_or_mode: dict[str, Any] | str) -> bool:
+    """Only Boss Challenge rooms are visible and joinable across servers (S1 <-> S2).
+    PvP Arena and Story Campaign (small stages) are strictly isolated per server."""
+    mode = room_or_mode.get("mode", "") if isinstance(room_or_mode, dict) else str(room_or_mode or "")
+    return mode.strip().upper() == "CHALLENGE"
+
+
 def require_challenge_unlocked(player_id: str, stage_id: str | None) -> None:
     """Shared Story/Challenge entry guard. Explicit Admin unlocks persist in saves."""
     from app.progression import can_enter, normalize
@@ -257,6 +269,7 @@ class RoomMemberPayload(BaseModel):
     # host's map, so a guest on another map is refused instead of fighting a
     # different boss in the "same" room.
     expectedStageId: str = Field(default="", max_length=32)
+    serverCode: str = Field(default="S1", max_length=16)
 
 
 class CreateRoomRequest(RoomMemberPayload):
@@ -361,6 +374,8 @@ class OnlineRoomStore:
             "code": room["code"],
             "mode": room["mode"],
             "stageId": room["stageId"],
+            "serverCode": normalize_server_code(room.get("serverCode")),
+            "crossServer": room_is_cross_server(room),
             "hostPlayerId": room["hostPlayerId"],
             "status": room["status"],
             "maxPlayers": room_capacity(room),
@@ -385,10 +400,12 @@ class OnlineRoomStore:
         if is_pvp_mode(mode_up):
             mode_up = "PVP ARENA"
         cap = PVP_MAX_PLAYERS if is_pvp_mode(mode_up) else max(2, min(MAX_ROOM_PLAYERS, int(req.maxPlayers)))
+        srv_code = normalize_server_code(req.serverCode)
         room = {
             "code": code,
             "mode": mode_up,
             "stageId": normalize_stage_id(req.stageId) if mode_up != "PVP ARENA" else req.stageId,
+            "serverCode": srv_code,
             "maxPlayers": cap,
             "hostPlayerId": req.playerId,
             "status": "open",
@@ -400,6 +417,7 @@ class OnlineRoomStore:
                     "unitId": req.unitId or "Extreme",
                     "level": req.level,
                     "power": req.power,
+                    "serverCode": srv_code,
                     "ready": True,
                     "isHost": True,
                 }
@@ -424,12 +442,17 @@ class OnlineRoomStore:
         expected_stage = normalize_stage_id(req.expectedStageId)
         if room_is_stage_bound(room) and expected_stage and expected_stage != normalize_stage_id(room.get("stageId")):
             raise HTTPException(status_code=409, detail="ROOM_STAGE_MISMATCH")
+        join_server = normalize_server_code(req.serverCode)
+        room_server = normalize_server_code(room.get("serverCode"))
+        if not room_is_cross_server(room) and join_server != room_server:
+            raise HTTPException(status_code=409, detail="ROOM_SERVER_MISMATCH")
         for m in room["members"]:
             if m["playerId"] == req.playerId:
                 m["commanderName"] = req.commanderName or m["commanderName"]
                 m["unitId"] = req.unitId or m["unitId"]
                 m["level"] = req.level
                 m["power"] = req.power
+                m["serverCode"] = join_server
                 return self._serialize(room), [x["playerId"] for x in room["members"]]
         if len(room["members"]) >= room_capacity(room):
             raise HTTPException(status_code=409, detail="ROOM_FULL")
@@ -441,6 +464,7 @@ class OnlineRoomStore:
                 "unitId": req.unitId or "Extreme",
                 "level": req.level,
                 "power": req.power,
+                "serverCode": join_server,
                 "ready": True,
                 "isHost": False,
             }
@@ -1142,11 +1166,18 @@ async def send_cloud_gift(player_id: str, body: GiftRequest, x_admin_key: str | 
 
 
 @app.get("/api/rooms")
-def list_online_rooms(mode: str = ""):
+def list_online_rooms(mode: str = "", serverCode: str = ""):
     rooms = room_store.list_rooms()
     clean_mode = (mode or "").strip().upper()
     if clean_mode:
         rooms = [r for r in rooms if (r.get("mode") or "").strip().upper() == clean_mode]
+    clean_server = (serverCode or "").strip().upper()
+    if clean_server:
+        srv = normalize_server_code(clean_server)
+        rooms = [
+            r for r in rooms
+            if r.get("crossServer") or normalize_server_code(r.get("serverCode")) == srv
+        ]
     return {"rooms": rooms, "maxPlayers": MAX_ROOM_PLAYERS}
 
 

@@ -216,5 +216,48 @@ class BetaSecurityTests(unittest.TestCase):
         second=self.client.post(base+'/self',headers=guest,json={'playerId':'beta_b','hp':0,'maxHp':600,'armor':0,'maxArmor':180})
         self.assertEqual('SQUAD_DEFEAT',second.json()['battle']['winner'])
 
+    def test_launch_requires_at_least_two_players(self):
+        room=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','mode':'PVP ARENA','stageId':'PVP_ARENA','serverCode':'S1'}).json()['room']
+        solo=self.client.post(f"/api/rooms/{room['code']}/launch",headers=self.owner,json={'playerId':'beta_a'})
+        self.assertEqual(409,solo.status_code)
+        self.assertEqual('ROOM_MIN_PLAYERS_REQUIRED',solo.json().get('errorCode'))
+
+    def test_server_isolation_blocks_pvp_and_campaign_across_servers_but_allows_boss_challenge_cross_server(self):
+        issue=self.api._extract_bearer.__globals__['issue_token']
+        s2_headers={'Authorization':'Bearer '+issue('beta_b','beta_b')}
+
+        # 1) PvP room on S1 is hidden from S2 and rejects S2 join
+        pvp=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','mode':'PVP ARENA','stageId':'PVP_ARENA','serverCode':'S1'}).json()['room']
+        self.assertFalse(pvp['crossServer'])
+        self.assertEqual('S1',pvp['serverCode'])
+        s1_list=self.client.get('/api/rooms?mode=PVP%20ARENA&serverCode=S1').json()['rooms']
+        s2_list=self.client.get('/api/rooms?mode=PVP%20ARENA&serverCode=S2').json()['rooms']
+        self.assertTrue(any(r['code']==pvp['code'] for r in s1_list))
+        self.assertFalse(any(r['code']==pvp['code'] for r in s2_list))
+        join_pvp=self.client.post(f"/api/rooms/{pvp['code']}/join",headers=s2_headers,json={'playerId':'beta_b','expectedMode':'PVP ARENA','serverCode':'S2'})
+        self.assertEqual(409,join_pvp.status_code)
+        self.assertEqual('ROOM_SERVER_MISMATCH',join_pvp.json().get('errorCode'))
+
+        # 2) Story Campaign (small stage 1-1) on S1 is hidden from S2 and rejects S2 join
+        camp=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','mode':'CAMPAIGN','stageId':'1-1','serverCode':'S1'}).json()['room']
+        self.assertFalse(camp['crossServer'])
+        s2_camp=self.client.get('/api/rooms?mode=CAMPAIGN&serverCode=S2').json()['rooms']
+        self.assertFalse(any(r['code']==camp['code'] for r in s2_camp))
+        join_camp=self.client.post(f"/api/rooms/{camp['code']}/join",headers=s2_headers,json={'playerId':'beta_b','expectedMode':'CAMPAIGN','expectedStageId':'1-1','serverCode':'S2'})
+        self.assertEqual(409,join_camp.status_code)
+        self.assertEqual('ROOM_SERVER_MISMATCH',join_camp.json().get('errorCode'))
+
+        # 3) Challenge Boss (CH-1) on S1 IS cross-server: visible to S2 and S2 can join & launch!
+        boss=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','mode':'CHALLENGE','stageId':'CH-1','serverCode':'S1'}).json()['room']
+        self.assertTrue(boss['crossServer'])
+        s2_boss=self.client.get('/api/rooms?mode=CHALLENGE&serverCode=S2').json()['rooms']
+        self.assertTrue(any(r['code']==boss['code'] for r in s2_boss))
+        join_boss=self.client.post(f"/api/rooms/{boss['code']}/join",headers=s2_headers,json={'playerId':'beta_b','expectedMode':'CHALLENGE','expectedStageId':'CH-1','serverCode':'S2'})
+        self.assertEqual(200,join_boss.status_code,join_boss.text)
+        members=join_boss.json()['room']['members']
+        self.assertEqual(['S1','S2'],[m['serverCode'] for m in members])
+        launched=self.client.post(f"/api/rooms/{boss['code']}/launch",headers=self.owner,json={'playerId':'beta_a'})
+        self.assertEqual(200,launched.status_code,launched.text)
+
 
 if __name__=='__main__':unittest.main(verbosity=2)
