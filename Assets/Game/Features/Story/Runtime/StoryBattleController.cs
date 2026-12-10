@@ -234,7 +234,7 @@ namespace GundamGame.Story
 
         void LateUpdate()
         {
-            if (paused || resultShown || !ActivePackage) return;
+            if (paused || resultShown || !ActivePackage || GundamLobby.OnlineBattleSync.PvpResultHandled) return;
             bool won = ActivePackage.Victory || (GundamLobby.SortieSession.IsPvP && ActivePackage.Opponents != null && ActivePackage.Opponents.Length > 0 && ActivePackage.Opponents.All(e => !e || !e.IsAlive));
             bool lost = ActivePackage.Defeat || (GundamLobby.SortieSession.IsPvP && ActivePackage.player && !ActivePackage.player.IsAlive);
             int totalTargets = ActivePackage.Opponents != null && ActivePackage.Opponents.Length > 0 ? ActivePackage.Opponents.Length : stage.opponents.Length;
@@ -447,6 +447,11 @@ namespace GundamGame.Story
                 return;
             }
             changingScene = true;
+            if (GundamLobby.OnlineBattleSync.IsPvpMatch && !resultShown && !GundamLobby.OnlineBattleSync.PvpResultHandled && scenePath == StoryStage.LobbyScenePath)
+            {
+                GundamLobby.OnlineBattleSync.TriggerLocalPvpForfeitExit();
+                return;
+            }
             GundamLobby.OnlineBattleSync.NotifyLocalLeaveBattle();
             GundamLobby.SortieSession.OnlineRoomCode="";GundamLobby.SortieSession.OnlineSquadCount=1;
             resultTitle.text = "Loading";

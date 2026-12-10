@@ -27,6 +27,25 @@ namespace GundamLobby
             if(clean.StartsWith("CH-",StringComparison.OrdinalIgnoreCase)&&int.TryParse(clean.Substring(3),out int n))clean="CH-"+n;
             return Array.FindIndex(GundamGame.Story.StoryCampaignCatalog.Stages,p=>string.Equals(p.stageId,clean,StringComparison.OrdinalIgnoreCase));
         }
+        public static int ResolvePvpMapIndex(string stageId, int fallback = 0)
+        {
+            string s = (stageId ?? "").Trim().ToUpperInvariant();
+            int maxMaps = GundamGame.Story.StoryCampaignCatalog.MapsCount;
+            if (s.StartsWith("PVP_MAP_", StringComparison.Ordinal) && int.TryParse(s.Substring(8), out int mapNum))
+                return Mathf.Clamp(mapNum - 1, 0, maxMaps - 1);
+            if (int.TryParse(s, out int oneBased))
+                return Mathf.Clamp(oneBased - 1, 0, maxMaps - 1);
+            return Mathf.Clamp(fallback, 0, maxMaps - 1);
+        }
+        public static string PvpMapDisplayName(string stageId)
+        {
+            int idx = ResolvePvpMapIndex(stageId, 0);
+            int stageIdx = idx * GundamGame.Story.StoryCampaignCatalog.LevelsPerMap;
+            var stages = GundamGame.Story.StoryCampaignCatalog.Stages;
+            return stages != null && stageIdx >= 0 && stageIdx < stages.Length
+                ? stages[stageIdx].locationName
+                : "ĐẠI LỘ THÀNH PHỐ";
+        }
         public static bool LastLaunchedRoomIsActive()=>!string.IsNullOrEmpty(SortieSession.OnlineRoomCode);
         public static bool IsAllAdminCoopDemoRoom()
         {
@@ -177,8 +196,13 @@ namespace GundamLobby
             // A co-op room is locked to the map it was opened on. Selecting another
             // map and opening the squad panel again leaves the old room instead of
             // keeping members whose clients would load different bosses.
-            bool stageChanged = !modeChanged && currentRoom != null && IsStageBound(nextMode) && !SameStage(currentRoom.stageId, nextStage);
-            string leftNotice = stageChanged ? $"ĐÃ RỜI PHÒNG {activeRoomCode} ({NormalizeStageId(currentRoom.stageId)}) VÌ BẠN ĐÃ ĐỔI SANG {NormalizeStageId(nextStage)}" : null;
+            bool stageChanged = !modeChanged && currentRoom != null && !SameStage(currentRoom.stageId, nextStage) &&
+                (IsStageBound(nextMode) || currentRoom.hostPlayerId == CloudSyncClient.PlayerId);
+            string leftNotice = stageChanged
+                ? (IsPvpMode(nextMode)
+                    ? $"ĐÃ RỜI PHÒNG PVP {activeRoomCode} VÌ BẠN ĐÃ ĐỔI SANG BẢN ĐỒ {PvpMapDisplayName(nextStage).ToUpperInvariant()}"
+                    : $"ĐÃ RỜI PHÒNG {activeRoomCode} ({NormalizeStageId(currentRoom.stageId)}) VÌ BẠN ĐÃ ĐỔI SANG {NormalizeStageId(nextStage)}")
+                : null;
             if (modeChanged || stageChanged)
             {
                 string staleCode = activeRoomCode;
@@ -498,8 +522,9 @@ namespace GundamLobby
                     : (isBossCross
                         ? (vi ? "ĐÁNH BOSS LIÊN SERVER  //  ĐỘI SĂN BOSS" : "CROSS-SERVER BOSS RAID  //  CO-OP SQUAD")
                         : (vi ? "VƯỢT ẢI CHIẾN DỊCH  //  PHÒNG CÙNG SERVER" : "CAMPAIGN CO-OP  //  SAME-SERVER SQUAD"));
+            string activeMapName = isPvp ? PvpMapDisplayName(inRoom ? currentRoom.stageId : currentStageId).ToUpperInvariant() : currentStageId;
             headerSub.text = isPvp
-                ? (vi ? $"ĐẤU 1V1 TRỰC TUYẾN  ·  CHỈ CÙNG MÁY CHỦ {mySrv}  ·  TỐI ĐA {max} NGƯỜI" : $"1v1 DUEL  ·  SERVER {mySrv} ONLY  ·  MAX {max} PLAYERS")
+                ? (vi ? $"ĐẤU 1V1 TRỰC TUYẾN  ·  {activeMapName}  ·  MÁY CHỦ {mySrv}" : $"1v1 DUEL  ·  {activeMapName}  ·  SERVER {mySrv}")
                 : (isBossCross
                     ? (vi ? $"SĂN BOSS LIÊN SERVER (S1 ↔ S2)  ·  {currentStageId}  ·  TỐI ĐA {max} NGƯỜI" : $"CROSS-SERVER BOSS RAID (S1 ↔ S2)  ·  {currentStageId}  ·  MAX {max} PLAYERS")
                     : (vi ? $"VƯỢT ẢI NHỎ  ·  CHỈ CÙNG MÁY CHỦ {mySrv}  ·  {currentStageId}  ·  TỐI ĐA {max} NGƯỜI" : $"CAMPAIGN  ·  SERVER {mySrv} ONLY  ·  {currentStageId}  ·  MAX {max} PLAYERS"));
@@ -722,9 +747,10 @@ namespace GundamLobby
 
             if (roomIsPvp)
             {
+                int mapIdx = ResolvePvpMapIndex(room.stageId, 0);
                 SortieSession.Mode = 1;
-                SortieSession.LocationIndex = 1;
-                SortieSession.LocationName = "PVP ARENA";
+                SortieSession.LocationIndex = mapIdx;
+                SortieSession.LocationName = PvpMapDisplayName(room.stageId);
             }
             else
             {
@@ -740,14 +766,15 @@ namespace GundamLobby
                 SortieSession.Mode=nativeStage>=GundamGame.Story.StoryCampaignCatalog.MapsCount*GundamGame.Story.StoryCampaignCatalog.LevelsPerMap?2:0;
                 GundamGame.Story.StoryArenaSession.Launch(nativeStage);
             }
+            else if (roomIsPvp)
+            {
+                int mapIdx = ResolvePvpMapIndex(room.stageId, 0);
+                var flow = FindFirstObjectByType<LobbyStoryFlow>(FindObjectsInactive.Include);
+                if (flow) flow.DeployQuickSortie(mapIdx);
+            }
             else if (callbackMatches)
             {
                 launchCallback.Invoke();
-            }
-            else if (roomIsPvp)
-            {
-                var flow = FindFirstObjectByType<LobbyStoryFlow>(FindObjectsInactive.Include);
-                if (flow) flow.DeployQuickSortie(0);
             }
             else
             {
@@ -980,7 +1007,9 @@ namespace GundamLobby
                         string srvTag = cross
                             ? (vi ? $"{rSrv} · LIÊN SV" : $"{rSrv} · X-SRV")
                             : rSrv;
-                        string stageTag = IsStageBound(r.mode) && !string.IsNullOrEmpty(r.stageId) ? $" {r.stageId}" : "";
+                        string stageTag = IsPvpMode(r.mode)
+                            ? $" · {PvpMapDisplayName(r.stageId).ToUpperInvariant()}"
+                            : (IsStageBound(r.mode) && !string.IsNullOrEmpty(r.stageId) ? $" {r.stageId}" : "");
                         publicRoomLabels[shown].text = $"[{r.code}]  [{srvTag}]{stageTag}  ·  {Mathf.Min(r.playerCount, cap)}/{cap}  {(full ? (vi ? "(ĐẦY)" : "(FULL)") : (vi ? "→ BẤM ĐỂ VÀO" : "→ JOIN"))}";
                         shown++;
                     }

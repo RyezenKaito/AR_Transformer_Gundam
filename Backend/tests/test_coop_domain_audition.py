@@ -465,6 +465,87 @@ class CoopDomainAuditionTests(unittest.TestCase):
         finally:
             api.room_store = orig_store
 
+    def _setup_pvp_battle(self, stage_id="PVP_MAP_4"):
+        api = self.api
+        store = type(api.room_store)()
+        room = store.create(
+            api.CreateRoomRequest(
+                playerId="p1",
+                commanderName="PilotA",
+                unitId="Unicorn",
+                level=20,
+                mode="PVP ARENA",
+                stageId=stage_id,
+                maxPlayers=2,
+                serverCode="S1",
+            )
+        )
+        code = room["code"]
+        self.assertEqual(room["stageId"], stage_id)
+        store.join(
+            code,
+            api.RoomMemberPayload(
+                playerId="p2",
+                commanderName="PilotB",
+                unitId="StrikeRouge",
+                level=20,
+                expectedMode="PVP ARENA",
+                serverCode="S1",
+            ),
+        )
+        store.launch(code, "p1")
+        for pid, name in (("p1", "PilotA"), ("p2", "PilotB")):
+            store.battle_init(
+                code,
+                api.BattleInitRequest(
+                    playerId=pid,
+                    commanderName=name,
+                    unitId="Unicorn",
+                    maxHp=1000,
+                    maxArmor=200.0,
+                    stageId="",
+                ),
+            )
+        return store, code
+
+    def test_pvp_abort_rules_leaver_defeat_and_stayer_victory(self):
+        api = self.api
+        store, code = self._setup_pvp_battle(stage_id="PVP_MAP_4")
+        state, members = store.battle_abort(code, api.BattleAbortRequest(playerId="p1", commanderName="PilotA"))
+        self.assertEqual(set(members), {"p1", "p2"})
+        self.assertTrue(state["aborted"])
+        self.assertEqual(state["forfeitPlayerId"], "p1")
+        self.assertEqual(state["winner"], "PVP:p2")
+        self.assertEqual(state["winnerName"], "PilotB")
+        players = {p["playerId"]: p for p in state["players"]}
+        self.assertEqual(players["p1"]["hp"], 0)
+        self.assertFalse(players["p1"]["alive"])
+        self.assertTrue(players["p1"]["left"])
+        self.assertTrue(players["p2"]["alive"])
+
+        # Subsequent self sync never clears forfeit winner
+        state_after, _ = store.battle_self(code, api.BattleSelfSyncRequest(playerId="p2", hp=1000, maxHp=1000, armor=200.0, maxArmor=200.0))
+        self.assertEqual(state_after["winner"], "PVP:p2")
+
+    def test_pvp_ko_then_abort_preserves_original_ko_winner(self):
+        api = self.api
+        store, code = self._setup_pvp_battle(stage_id="PVP_MAP_2")
+        store.battle_self(code, api.BattleSelfSyncRequest(playerId="p2", hp=0, maxHp=1000, armor=0.0, maxArmor=200.0))
+        state_abort, _ = store.battle_abort(code, api.BattleAbortRequest(playerId="p1", commanderName="PilotA"))
+        self.assertEqual(state_abort["winner"], "PVP:p1")
+        self.assertEqual(state_abort["forfeitPlayerId"], "")
+        self.assertTrue(state_abort["aborted"])
+
+    def test_pvp_leave_mid_match_also_awards_forfeit_victory(self):
+        store, code = self._setup_pvp_battle(stage_id="PVP_MAP_6")
+        raw_room = store.rooms[code]
+        _, affected = store.leave(code, "p2")
+        self.assertEqual(set(affected), {"p1", "p2"})
+        b = raw_room["battle"]
+        self.assertEqual(b["winner"], "PVP:p1")
+        self.assertEqual(b["forfeitPlayerId"], "p2")
+        self.assertTrue(b["aborted"])
+
 
 if __name__ == "__main__":
     unittest.main()

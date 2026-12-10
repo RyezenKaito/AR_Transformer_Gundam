@@ -96,6 +96,9 @@ namespace GundamLobby
             public string code;
             public string mode;
             public string winner;
+            public string winnerName;
+            public string forfeitPlayerId;
+            public string forfeitByName;
             public int seq;
             public bool allAdminDemo;
             public string activeTurnPlayerId;
@@ -146,7 +149,24 @@ namespace GundamLobby
 
         // Synchronized Co-op Boss Domain (Audition) bridge
         public static bool IsCoopOnline => activeInstance != null && !activeInstance.isPvp && !string.IsNullOrEmpty(activeInstance.roomCode);
+        public static bool IsPvpMatch => activeInstance != null && activeInstance.isPvp && !string.IsNullOrEmpty(activeInstance.roomCode);
+        public static bool PvpResultHandled { get; private set; }
         public static bool IsAllAdminCoopDemo => IsCoopOnline && activeInstance.isAllAdminCoopDemo;
+        public static void TriggerLocalPvpForfeitExit()
+        {
+            if (activeInstance == null)
+            {
+                SortieSession.OnlineRoomCode = "";
+                SortieSession.OnlineSquadCount = 1;
+                GundamGame.Story.StoryArenaSession.Clear();
+                if (!GundamGame.GameLoadingScreen.Load(GundamGame.Story.StoryStage.LobbyScenePath,
+                        GundamGame.Loc.Get("loadscreen.lobby"), GundamGame.Loc.Get("loadscreen.lobbySub"), GundamGame.Loc.Get("loadscreen.tag.return")))
+                    SceneManager.LoadSceneAsync(GundamGame.Story.StoryStage.LobbyScenePath);
+                return;
+            }
+            if (activeInstance.localLeaving || activeInstance.remoteAbortExitTriggered) return;
+            activeInstance.StartCoroutine(activeInstance.LocalPvpForfeitExitRoutine());
+        }
         public static bool CoopDomainRunning { get; set; }
         public static bool CoopDomainResultSent { get; private set; }
         public static bool CoopDomainResultFailed { get; private set; }
@@ -413,6 +433,7 @@ namespace GundamLobby
             PvpReactionRemaining = 0f;
             PvpIncomingMove = "";
             PvpIncomingAttacker = null;
+            PvpResultHandled = false;
             CloudSyncClient.RoomEventReceived -= OnWsEvent;
             GundamGame.Challenge.ChallengeBossController.BossSkillStarted -= OnLocalBossSkillStarted;
         }
@@ -556,7 +577,10 @@ namespace GundamLobby
             if (!isPvp) isAllAdminCoopDemo = state.allAdminDemo;
             if (state.aborted && isPvp && !localLeaving && !remoteAbortExitTriggered)
             {
-                StartCoroutine(RemoteAbortReturnToLobbyRoutine(state.abortedBy));
+                bool alreadyFinishedKo = package && (package.Victory || package.Defeat) && string.IsNullOrEmpty(state.forfeitPlayerId);
+                if (alreadyFinishedKo) return;
+                RefreshHud(state);
+                StartCoroutine(RemoteAbortReturnToLobbyRoutine(state.abortedBy, state));
                 return;
             }
             if (state.seq > 0 && state.seq < lastAppliedSeq) return;
@@ -1051,7 +1075,7 @@ namespace GundamLobby
                 }
                 else if (req.responseCode == 404 && initialized && !localLeaving && !remoteAbortExitTriggered)
                 {
-                    if (isPvp) StartCoroutine(RemoteAbortReturnToLobbyRoutine("PARTNER"));
+                    if (isPvp) StartCoroutine(RemoteAbortReturnToLobbyRoutine("ĐỐI THỦ", null));
                     else SwitchCoopToLocalSolo();
                 }
                 else if (hudFeed)
@@ -1160,7 +1184,7 @@ namespace GundamLobby
                 }
                 else if (req.responseCode == 404 && initialized && !localLeaving && !remoteAbortExitTriggered)
                 {
-                    if (isPvp) StartCoroutine(RemoteAbortReturnToLobbyRoutine("PARTNER"));
+                    if (isPvp) StartCoroutine(RemoteAbortReturnToLobbyRoutine("ĐỐI THỦ", null));
                     else SwitchCoopToLocalSolo();
                 }
                 else if (hudFeed)
@@ -1181,32 +1205,211 @@ namespace GundamLobby
             if (hudFeed) hudFeed.text = "ĐỒNG ĐỘI ĐÃ RỜI PHÒNG — BẠN TIẾP TỤC ĐÁNH BOSS ĐỘC LẬP";
         }
 
-        IEnumerator RemoteAbortReturnToLobbyRoutine(string who)
+        GameObject pvpResultModalRoot;
+        TMP_Text pvpResultModalCountdown;
+
+        IEnumerator LocalPvpForfeitExitRoutine()
         {
-            if (remoteAbortExitTriggered) yield break;
+            if (localLeaving || remoteAbortExitTriggered) yield break;
+            localLeaving = true;
             remoteAbortExitTriggered = true;
+            PvpResultHandled = true;
             IsPvpTurnLocked = true;
             PvpReactionActive = false;
             PvpCanDefend = false;
-            if (package) package.SetPaused(true);
+            if (package) package.SetEnemiesFrozenForTest(true);
+            GundamBgmManager.PlayStinger(BgmState.Defeat);
 
-            string pilot = string.IsNullOrWhiteSpace(who) ? "PARTNER" : who.Trim().ToUpperInvariant();
-            string msg = $"{pilot} LEFT THE MATCH  ·  RETURNING TO LOBBY...";
+            ShowPvpExitResultCard(
+                won: false,
+                titleText: "THẤT BẠI — XỬ THUA PVP",
+                bodyText: "Bạn đã thoát khỏi trận đấu Solo PvP 1v1 giữa chừng.\nTheo luật đấu trường, bạn bị <color=#FF7878><b>XỬ THUA</b></color> và đối thủ được <color=#5CE1FF><b>XỬ THẮNG</b></color>.",
+                countdownSeconds: 1.8f,
+                allowImmediateClick: true);
+
+            if (!string.IsNullOrEmpty(roomCode))
+            {
+                string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle/abort";
+                string payload = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\",\"commanderName\":\"{EscapeJson(PlayerProgress.CommanderName)}\"}}";
+                using (var req = PostJson(url, payload))
+                {
+                    req.timeout = 4;
+                    yield return req.SendWebRequest();
+                }
+            }
+
+            float wait = 1.6f;
+            while (wait > 0f && !pvpExitStarted)
+            {
+                if (pvpResultModalCountdown)
+                    pvpResultModalCountdown.text = $"ĐANG THOÁT RA SẢNH SAU {Mathf.Max(1, Mathf.CeilToInt(wait))}s...";
+                wait -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            ExitPvpToLobbyNow();
+        }
+
+        IEnumerator RemoteAbortReturnToLobbyRoutine(string who, BattleStateDto state)
+        {
+            if (remoteAbortExitTriggered) yield break;
+            remoteAbortExitTriggered = true;
+            PvpResultHandled = true;
+            IsPvpTurnLocked = true;
+            PvpReactionActive = false;
+            PvpCanDefend = false;
+            if (package) package.SetEnemiesFrozenForTest(true);
+
+            string myId = CloudSyncClient.PlayerId;
+            bool iWonByForfeit = state == null
+                || string.Equals(state.winner, "PVP:" + myId, StringComparison.OrdinalIgnoreCase)
+                || string.IsNullOrEmpty(state.forfeitPlayerId)
+                || state.forfeitPlayerId != myId;
+
+            string leaverName = !string.IsNullOrWhiteSpace(state?.forfeitByName) ? state.forfeitByName
+                : (string.IsNullOrWhiteSpace(who) ? "ĐỐI THỦ" : who);
+            string pilot = leaverName.Trim().ToUpperInvariant();
+
+            if (iWonByForfeit && opponents != null)
+            {
+                foreach (var opp in opponents)
+                    if (opp && opp.IsAlive) opp.ApplyRemoteSync(0, 0f, 0, true);
+            }
+
+            string msg = iWonByForfeit
+                ? $"{pilot} RỜI TRẬN (XỬ THUA)  ·  BẠN XỬ THẮNG PVP!"
+                : $"{pilot} ĐÃ RỜI TRẬN  ·  ĐANG THOÁT RA SẢNH...";
             if (turnBannerText && turnBannerShape)
             {
-                Color red = new Color(1f, .42f, .42f);
+                Color c = iWonByForfeit ? new Color(.35f, .95f, .66f) : new Color(1f, .42f, .42f);
                 turnBannerText.text = msg;
-                turnBannerText.color = red;
-                turnBannerShape.border = red;
+                turnBannerText.color = c;
+                turnBannerShape.border = c;
                 turnBannerShape.SetVerticesDirty();
             }
-            ShowClashBanner(msg, true);
+            ShowClashBanner(msg, !iWonByForfeit);
             if (hudFeed) hudFeed.text = msg;
 
-            yield return new WaitForSecondsRealtime(1.3f);
+            if (iWonByForfeit)
+            {
+                GundamBgmManager.PlayStinger(BgmState.Victory);
+                int credits = SortieSession.Reward(1600);
+                int cores = SortieSession.Reward(3);
+                string runId = "pvp_" + roomCode + "_" + myId;
+                bool rewarded = !SortieSession.Practice && PlayerProgress.AwardVictory(credits, cores, runId);
+                if (rewarded)
+                    CloudSyncClient.ReportVictory("PVP", credits, cores, runId);
+                string rewardLine = rewarded
+                    ? $"\n\n<color=#FFD166><b>PHẦN THƯỞNG:  +{credits:N0} CREDITS   /   +{cores} F-CORE</b></color>"
+                    : "";
+                ShowPvpExitResultCard(
+                    won: true,
+                    titleText: "CHIẾN THẮNG — XỬ THẮNG PVP!",
+                    bodyText: $"Đối thủ <color=#FF9E64><b>{pilot}</b></color> đã thoát trận giữa chừng (bị XỬ THUA).\nBạn giành <color=#5CE1FF><b>CHIẾN THẮNG</b></color> trận đấu Solo PvP 1v1!{rewardLine}",
+                    countdownSeconds: 3.2f,
+                    allowImmediateClick: true);
+            }
+            else
+            {
+                GundamBgmManager.PlayStinger(BgmState.Defeat);
+                ShowPvpExitResultCard(
+                    won: false,
+                    titleText: "THẤT BẠI — XỬ THUA PVP",
+                    bodyText: "Bạn bị xử thua do thoát trận PvP 1v1.\nĐang đưa cả 2 về Sảnh chính...",
+                    countdownSeconds: 2.0f,
+                    allowImmediateClick: true);
+            }
+
+            float remain = iWonByForfeit ? 3.2f : 2.0f;
+            while (remain > 0f && !pvpExitStarted)
+            {
+                if (pvpResultModalCountdown)
+                    pvpResultModalCountdown.text = $"TỰ ĐỘNG THOÁT RA SẢNH SAU {Mathf.Max(1, Mathf.CeilToInt(remain))}s...";
+                remain -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            ExitPvpToLobbyNow();
+        }
+
+        bool pvpExitStarted;
+
+        void ShowPvpExitResultCard(bool won, string titleText, string bodyText, float countdownSeconds, bool allowImmediateClick)
+        {
+            if (pvpResultModalRoot)
+            {
+                pvpResultModalRoot.SetActive(false);
+                Destroy(pvpResultModalRoot);
+            }
+            var modalCanvasGo = new GameObject("PvP Forfeit Result Modal", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            modalCanvasGo.transform.SetParent(transform, false);
+            var canvas = modalCanvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 225;
+            var scaler = modalCanvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = .5f;
+            pvpResultModalRoot = modalCanvasGo;
+
+            var font = cachedHudFont ? cachedHudFont : Resources.FindObjectsOfTypeAll<TMP_FontAsset>()[0];
+            Color accentCol = won ? new Color(.35f, .95f, .66f, 1f) : new Color(1f, .42f, .44f, 1f);
+
+            var shade = ProgressionUi.Shape("Shade", modalCanvasGo.transform, 0, 0, 1920, 1080, new Color(.006f, .016f, .034f, .86f), Color.clear);
+            shade.geometry = LobbyShape.Geometry.Box;
+            shade.raycastTarget = true;
+
+            var card = ProgressionUi.Shape("Card", modalCanvasGo.transform, 480, 290, 960, 500,
+                new Color(.016f, .048f, .082f, .99f), accentCol);
+            card.geometry = LobbyShape.Geometry.Panel;
+            card.cut = 22f;
+            card.thickness = 2.2f;
+            card.raycastTarget = true;
+
+            var accent = ProgressionUi.Shape("Accent", card.transform, 28, 8, 260, 5, accentCol, Color.clear);
+            accent.geometry = LobbyShape.Geometry.Box;
+
+            var title = ProgressionUi.Text("Title", titleText, card.transform, font, 40, 34, 880, 66, 38, accentCol);
+            title.alignment = TextAlignmentOptions.Center;
+            title.fontStyle = FontStyles.Bold;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 22;
+            title.fontSizeMax = 38;
+
+            var body = ProgressionUi.Text("Body", bodyText, card.transform, font, 52, 118, 856, 210, 25, Color.white);
+            body.alignment = TextAlignmentOptions.Center;
+            body.textWrappingMode = TextWrappingModes.Normal;
+            body.enableAutoSizing = true;
+            body.fontSizeMin = 17;
+            body.fontSizeMax = 26;
+
+            pvpResultModalCountdown = ProgressionUi.Text("Countdown",
+                $"TỰ ĐỘNG THOÁT RA SẢNH SAU {Mathf.Max(1, Mathf.CeilToInt(countdownSeconds))}s...",
+                card.transform, font, 60, 336, 840, 36, 20, ProgressionUi.Cyan);
+            pvpResultModalCountdown.alignment = TextAlignmentOptions.Center;
+            pvpResultModalCountdown.fontStyle = FontStyles.Bold;
+
+            if (allowImmediateClick)
+            {
+                MakeRetryModalButton(card.transform, font, "VỀ SẢNH NGAY", 320, 392, 320, 74,
+                    won ? new Color(.06f, .36f, .48f) : new Color(.30f, .09f, .12f),
+                    accentCol, ExitPvpToLobbyNow);
+            }
+        }
+
+        void ExitPvpToLobbyNow()
+        {
+            if (pvpExitStarted) return;
+            pvpExitStarted = true;
             SortieSession.OnlineRoomCode = "";
             SortieSession.OnlineSquadCount = 1;
-            SceneManager.LoadSceneAsync(GundamGame.Story.StoryStage.LobbyScenePath);
+            GundamGame.Story.StoryArenaSession.Clear();
+            GundamBgmManager.ClearBattleModifiers();
+            GundamBgmManager.SetState(BgmState.Lobby, 1.1f);
+            Time.timeScale = 1f;
+            if (!GundamGame.GameLoadingScreen.Load(GundamGame.Story.StoryStage.LobbyScenePath,
+                    GundamGame.Loc.Get("loadscreen.lobby"),
+                    GundamGame.Loc.Get("loadscreen.lobbySub"),
+                    GundamGame.Loc.Get("loadscreen.tag.return")))
+                SceneManager.LoadSceneAsync(GundamGame.Story.StoryStage.LobbyScenePath);
         }
 
         void BuildOnlineHud(TMP_FontAsset font)

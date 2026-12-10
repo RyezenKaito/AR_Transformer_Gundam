@@ -50,14 +50,38 @@ namespace GundamGame
             UiCanvasScalerHelper.Fit16x9(view.GetComponent<CanvasScaler>());font=AuthSession.FindVietnameseFont(TMP_Settings.defaultFontAsset);
             var shade=ProgressionUi.Shape("Shade",view.transform,0,0,1920,1080,new Color(.005f,.015f,.025f,.98f),Color.clear);shade.raycastTarget=true;UiCanvasScalerHelper.Stretch(shade.rectTransform);
             var panel=ProgressionUi.Rect("Pause Panel",view.transform,610,155,700,800);UiCanvasScalerHelper.CenterOn1080(panel);
-            ProgressionUi.Text("Pause Title",Loc.Get(confirmLobby?"pause.confirmLobby":"pause.title"),panel,font,0,0,700,90,36,ProgressionUi.Cyan);
+            bool isOnlinePvp = OnlineBattleSync.IsPvpMatch || (SortieSession.IsPvP && !string.IsNullOrEmpty(SortieSession.OnlineRoomCode));
+            bool isOnline = isOnlinePvp || OnlineBattleSync.IsCoopOnline || !string.IsNullOrEmpty(SortieSession.OnlineRoomCode);
+            var heading = ProgressionUi.Text("Pause Title",
+                confirmLobby
+                    ? (isOnlinePvp ? "THOÁT TRẬN PVP SẼ BỊ XỬ THUA!\nĐỐI THỦ ĐƯỢC XỬ THẮNG VÀ CẢ 2 VỀ SẢNH?" : Loc.Get("pause.confirmLobby"))
+                    : Loc.Get("pause.title"),
+                panel,font,0,0,700,115,isOnlinePvp&&confirmLobby?24:36,ProgressionUi.Cyan);
+            heading.textWrappingMode=TextWrappingModes.Normal;
             if(confirmLobby)
             {
-                Button(panel,"settings.confirm",150,()=>Load("HomeLobby"));Button(panel,"nav.back",245,()=>{confirmLobby=false;Build();});return;
+                Button(panel,"settings.confirm",155,ConfirmExitToLobby);Button(panel,"nav.back",250,()=>{confirmLobby=false;Build();});return;
             }
             Button(panel,"pause.resume",135,Resume);Button(panel,"settings.title",230,()=>SettingsPanelUI.Open());
-            Button(panel,"pause.restart",325,()=>Load(SceneManager.GetActiveScene().name));
-            Button(panel,"pause.lobby",420,()=>{confirmLobby=true;Build();});Button(panel,"settings.feedback",515,()=>BetaFeedbackOverlay.Open());
+            if(!isOnline)Button(panel,"pause.restart",325,()=>Load(SceneManager.GetActiveScene().name));
+            Button(panel,"pause.lobby",isOnline?325:420,()=>{confirmLobby=true;Build();});Button(panel,"settings.feedback",isOnline?420:515,()=>BetaFeedbackOverlay.Open());
+        }
+        void ConfirmExitToLobby()
+        {
+            if(OnlineBattleSync.IsPvpMatch)
+            {
+                Resume();
+                OnlineBattleSync.TriggerLocalPvpForfeitExit();
+                return;
+            }
+            if(!string.IsNullOrEmpty(SortieSession.OnlineRoomCode))
+            {
+                OnlineBattleSync.NotifyLocalLeaveBattle(true);
+                SortieSession.OnlineRoomCode="";
+                SortieSession.OnlineSquadCount=1;
+                Story.StoryArenaSession.Clear();
+            }
+            Load("HomeLobby");
         }
         void Button(Transform panel,string key,float y,Action action)=>ProgressionUi.Button(key,Loc.Get(key),panel,font,0,y,700,70,()=>action());
         public void Resume(){if(!active)return;if(view)view.SetActive(false);Time.timeScale=savedScale;active=false;confirmLobby=false;if(package)package.SetPaused(wasPackagePaused);if(turnBattle&&turnBattle.Paused)turnBattle.TogglePause();AudioManager.PauseFilter(false);}

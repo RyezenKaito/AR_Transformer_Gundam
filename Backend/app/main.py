@@ -540,11 +540,50 @@ class OnlineRoomStore:
             raise HTTPException(status_code=404, detail="ROOM_NOT_MEMBER")
         return self._serialize(room), [x["playerId"] for x in room["members"]]
 
+    def _apply_pvp_forfeit(self, room: dict[str, Any], b: dict[str, Any], leaver_id: str, leaver_name: str = "") -> None:
+        """Rule PvP forfeit: leaver loses (0 HP / left) and remaining opponent wins PVP:{opponentId}."""
+        actor = b.get("players", {}).get(leaver_id)
+        resolved_name = (actor or {}).get("commanderName") or leaver_name or leaver_id
+        if not b.get("winner"):
+            if actor is not None:
+                actor["hp"] = 0
+                actor["alive"] = False
+                actor["left"] = True
+            opponent = None
+            for pid, pl in (b.get("players") or {}).items():
+                if pid != leaver_id and not pl.get("left"):
+                    opponent = pl
+                    break
+            if opponent is None:
+                for m in room.get("members", []):
+                    if m["playerId"] != leaver_id:
+                        opponent = {"playerId": m["playerId"], "commanderName": m.get("commanderName", m["playerId"])}
+                        break
+            b["forfeitPlayerId"] = leaver_id
+            b["forfeitByName"] = str(resolved_name)
+            if opponent:
+                opp_id = str(opponent["playerId"])
+                opp_name = str(opponent.get("commanderName") or opp_id)
+                b["winner"] = f"PVP:{opp_id}"
+                b["winnerName"] = opp_name
+                b["feed"].insert(0, f"{resolved_name} THOÁT TRẬN (XỬ THUA) — {opp_name} CHIẾN THẮNG PVP!")
+            else:
+                b["feed"].insert(0, f"{resolved_name} ĐÃ RỜI TRẬN PVP")
+        room["status"] = "aborted"
+        b["aborted"] = True
+        b["abortedBy"] = str(resolved_name)
+        del b["feed"][10:]
+
     def leave(self, code: str, player_id: str) -> tuple[dict[str, Any] | None, list[str]]:
         room = self.rooms.get(code.upper())
         if not room:
             return None, []
         affected = [x["playerId"] for x in room["members"]]
+        b = room.get("battle")
+        if b and is_pvp_mode(room["mode"]) and room.get("status") == "deployed":
+            leaver_member = next((m for m in room["members"] if m["playerId"] == player_id), None)
+            self._apply_pvp_forfeit(room, b, player_id, (leaver_member or {}).get("commanderName", ""))
+            b["seq"] = int(b.get("seq", 0)) + 1
         room["members"] = [m for m in room["members"] if m["playerId"] != player_id]
         if not room["members"]:
             self.rooms.pop(code.upper(), None)
@@ -552,8 +591,7 @@ class OnlineRoomStore:
         if room["hostPlayerId"] == player_id:
             room["hostPlayerId"] = room["members"][0]["playerId"]
             room["members"][0]["isHost"] = True
-        b = room.get("battle")
-        if b:
+        if b and not is_pvp_mode(room["mode"]):
             actor = b.get("players", {}).get(player_id)
             if actor is not None:
                 actor["hp"] = 0
@@ -794,6 +832,9 @@ class OnlineRoomStore:
             "code": room["code"],
             "mode": b["mode"],
             "winner": b["winner"],
+            "winnerName": str(b.get("winnerName", "")),
+            "forfeitPlayerId": str(b.get("forfeitPlayerId", "")),
+            "forfeitByName": str(b.get("forfeitByName", "")),
             "seq": b["seq"],
             "allAdminDemo": self._all_admin_demo(room),
             "activeTurnPlayerId": b.get("activeTurnPlayerId", ""),
@@ -1004,9 +1045,9 @@ class OnlineRoomStore:
             p["armor"] = float(req.armor)
             p["maxArmor"] = float(req.maxArmor)
             p["alive"] = req.hp > 0
-            # Re-evaluate PvP winner cleanly (e.g. if defender survived via Dodge/Parry!)
-            if is_pvp_mode(room["mode"]) and len(b["players"]) >= 2:
-                alive_players = [pl for pl in b["players"].values() if pl.get("alive", False)]
+            # Re-evaluate PvP winner cleanly (unless already ended by forfeit/abort)
+            if is_pvp_mode(room["mode"]) and len(b["players"]) >= 2 and not b.get("aborted") and not b.get("forfeitPlayerId"):
+                alive_players = [pl for pl in b["players"].values() if pl.get("alive", False) and not pl.get("left")]
                 if len(alive_players) >= 2:
                     b["winner"] = ""
                 elif len(alive_players) == 1:
@@ -1068,12 +1109,8 @@ class OnlineRoomStore:
         members_before = [x["playerId"] for x in room["members"]]
 
         if is_pvp_mode(room["mode"]):
-            # PvP 1v1: opponent left -> abort duel and return both to lobby cleanly
-            room["status"] = "aborted"
-            b["aborted"] = True
-            b["abortedBy"] = actor_name
-            b["feed"].insert(0, f"{actor_name} LEFT THE MATCH — RETURNING TO LOBBY")
-            del b["feed"][10:]
+            # PvP 1v1: leaver is ruled DEFEAT and remaining opponent is ruled VICTORY, then both return to Lobby
+            self._apply_pvp_forfeit(room, b, req.playerId, actor_name)
             b["seq"] += 1
             return self._serialize_battle(room), members_before
 
@@ -1802,7 +1839,11 @@ async def ready_online_room(code: str, body: ReadyRoomRequest, authorization: st
 @app.post("/api/rooms/{code}/leave")
 async def leave_online_room(code: str, body: LeaveRoomRequest, authorization: str | None = Header(default=None)):
     require_owner(body.playerId, authorization)
+    raw_before = room_store.rooms.get(code.upper())
+    had_deployed_pvp = bool(raw_before and is_pvp_mode(raw_before.get("mode", "")) and raw_before.get("status") == "deployed")
     room, affected = room_store.leave(code, body.playerId)
+    if had_deployed_pvp and raw_before and raw_before.get("battle"):
+        await hub.push_to_room(affected, {"event": "battle_sync", "battle": room_store._serialize_battle(raw_before)})
     event = {"event": "room_updated", "room": room, "closedCode": code.upper() if room is None else None}
     await hub.push_to_room(affected, event)
     await hub.broadcast_dashboard(event)

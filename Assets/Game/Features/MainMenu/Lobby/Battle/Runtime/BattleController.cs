@@ -31,7 +31,7 @@ namespace GundamLobby
         public int SelectedLocation {get;private set;}
         public bool Advanced {get;private set;}
         public bool IsOpen=>battleCanvas&&battleCanvas.activeSelf;
-        public bool IsMapPinSelectionAllowed => SelectedMode == TrainingModeIndex || TutorialDirector.IsExpectingMapPinClick;
+        public bool IsMapPinSelectionAllowed => SelectedMode == TrainingModeIndex || SelectedMode == OnlinePvpModeIndex || TutorialDirector.IsExpectingMapPinClick;
         public GameObject PreviewModel=>previewModel;
         public int LaunchCount {get;private set;}
         public Button OnlinePvpButton => onlinePvpButton;
@@ -349,12 +349,14 @@ namespace GundamLobby
                 return;
             }
             PlayerSelectionData.Equip(unit.id);
-            OnlineSquadPanel.For(dashboard).Open("PVP ARENA","PVP_ARENA",LaunchOnlinePvp,2);
+            int mapIdx=Mathf.Clamp(SelectedLocation,0,MapsCount-1);
+            OnlineSquadPanel.For(dashboard).Open("PVP ARENA",$"PVP_MAP_{mapIdx+1}",LaunchOnlinePvp,2);
         }
         void LaunchOnlinePvp()
         {
             if(!campaignFlow)return;
-            int mapIdx=0; // All 1v1 clients deploy into the same native StreetCity arena.
+            int fallbackIdx=Mathf.Clamp(SelectedLocation,0,MapsCount-1);
+            int mapIdx=OnlineSquadPanel.ResolvePvpMapIndex(OnlineSquadPanel.LastLaunchedRoom!=null?OnlineSquadPanel.LastLaunchedRoom.stageId:"",fallbackIdx);
             SortieSession.Mode=1;
             SortieSession.Advanced=false;
             SortieSession.LocationIndex=mapIdx;
@@ -435,14 +437,14 @@ namespace GundamLobby
                     : (isChallenge
                         ? (vi ? "Chuỗi 6 bản đồ tăng độ khó Dễ -> Cực Khó với AI đối thủ thông minh, kết thúc tại Vành Đai Quỹ Đạo đấu Trùm Cuối có Lãnh Địa Vũ Điệu khi còn 50% HP!"
                               : "6-map gauntlet scaling Easy -> Extreme with smart AI enemies, ending at Orbital Frontier against the Final Boss and its Rhythm Domain at 50% HP!")
-                        : (vi ? "Tạo phòng trực tuyến để đấu PvP 1v1 (2 người) hoặc phối hợp Co-op (tối đa 4 người) với bạn bè qua mã mời 4 ký tự. Nhấn MỞ PHÒNG ONLINE > để vào sảnh chờ."
-                              : "Create an online room for 1v1 PvP (2 players) or Co-op (up to 4) with friends using a 4-character invite code. Press OPEN ONLINE ROOM > to join.")));
+                        : (vi ? "Đấu trường Online PvP 1v1 mở sáng toàn bộ 6 bản đồ trên Hologram 3D! Nhấn chọn bản đồ (01–06) rồi mở phòng qua mã mời 4 ký tự để đấu tay đôi với bạn bè."
+                              : "Online 1v1 PvP unlocks all 6 maps on the 3D Hologram! Pick any map (01–06) and open a room with a 4-char invite code to duel.")));
 
             codeLabel.text = (vi ? "CHIẾN ĐẤU THEO LƯỢT  /  " : "TURN-BASED COMBAT  /  ") +
                 (isCampaign ? (vi ? "6 BẢN ĐỒ · 30 MÀN" : "6 SECTORS · 30 STAGES")
                 : (isTraining ? (vi ? "CHỌN TỰ DO 6 BẢN ĐỒ" : "FREE MAP SELECT (01-06)")
                 : (isChallenge ? (vi ? "6 BẢN ĐỒ · BOSS CUỐI" : "6 MAPS · FINAL BOSS")
-                : (vi ? "PVP 1V1 TRỰC TUYẾN (2 NGƯỜI)" : "ONLINE 1V1 PVP (2 PLAYERS)"))));
+                : (vi ? "PVP 1V1 · CHỌN TỰ DO 6 BẢN ĐỒ" : "ONLINE 1V1 PVP · FREE MAP (01-06)"))));
             codeLabel.enableAutoSizing = true;
             codeLabel.fontSizeMin = 11f;
             codeLabel.fontSizeMax = 15.5f;
@@ -454,7 +456,7 @@ namespace GundamLobby
                 : (isChallenge
                     ? (vi ? "6 MAP DỄ -> BOSS  ·  THƯỞNG 1.5X" : "6 MAPS EASY -> BOSS  ·  1.5X REWARDS")
                     : (isOnline
-                        ? (vi ? "MÃ MỜI 4 KÝ TỰ  ·  THƯỞNG CO-OP +15%" : "4-CHAR INVITE CODE  ·  +15% CO-OP BONUS")
+                        ? (vi ? "CHỌN BẢN ĐỒ TRÊN HOLOGRAM  ·  2 NGƯỜI" : "CLICK ANY MAP ON HOLOGRAM  ·  2P ONLINE")
                         : (vi ? "6 BẢN ĐỒ CỐT TRUYỆN  ·  100% THƯỞNG" : "6 STORY MAPS  ·  100% REWARDS")));
             energyLabel.enableAutoSizing = true;
             energyLabel.fontSizeMin = 11.5f;
@@ -517,8 +519,8 @@ namespace GundamLobby
             if(!syncingSelection && !IsMapPinSelectionAllowed)
             {
                 Notify(VietnameseLocalizer.IsVietnamese
-                    ? "Chỉ chọn bản đồ tự do trên Hologram khi ở chế độ TẬP LUYỆN!"
-                    : "Free map selection on the Hologram is only available in TRAINING mode!");
+                    ? "Chỉ chọn bản đồ tự do trên Hologram khi ở chế độ TẬP LUYỆN hoặc ĐẤU TRƯỜNG ONLINE 1V1!"
+                    : "Free map selection on the Hologram is only available in TRAINING or ONLINE 1V1 PVP mode!");
                 return;
             }
             SelectedLocation=index;
