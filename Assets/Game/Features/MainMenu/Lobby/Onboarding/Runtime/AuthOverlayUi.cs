@@ -128,6 +128,7 @@ namespace GundamLobby
         // Onboarding choice controls
         TMP_Text choiceGreeting;
         LobbyShape newPlayerCardShape;
+        Image newPlayerCardGlowImg;
 
         bool isRegisterMode;
         bool rememberMe = true;
@@ -139,11 +140,14 @@ namespace GundamLobby
         bool fadingOut;
         float pulseTime;
 
+        static bool applicationQuitting;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatic()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
             Instance = null;
+            applicationQuitting = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -203,10 +207,18 @@ namespace GundamLobby
             ui.OpenAuthForm(registerTab: false);
         }
 
+        void OnApplicationQuit() => applicationQuitting = true;
+
         void OnDestroy()
         {
             GundamBgmManager.StateChanged -= RefreshTopMusicButton;
-            RestoreLobbyVisibilityImmediate();
+            if (!applicationQuitting && gameObject.scene.isLoaded)
+                RestoreLobbyVisibilityImmediate();
+            else
+            {
+                lobbyHiddenByAuth = false;
+                gatedDashboard = null;
+            }
             if (generatedFallbackBg) Destroy(generatedFallbackBg);
             for (int i = 0; i < ownedGraphics.Count; i++)
             {
@@ -259,10 +271,11 @@ namespace GundamLobby
         {
             if (!lobbyHiddenByAuth) return;
             lobbyHiddenByAuth = false;
+            if (applicationQuitting) { gatedDashboard = null; return; }
             var dash = gatedDashboard ? gatedDashboard : FindAnyObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
-            if (!dash) return;
+            if (!dash || !dash.lobby || !dash.gameObject.scene.isLoaded) { gatedDashboard = null; return; }
 
-            if (dash.striker && dash.striker.lobbyCanvas)
+            if (dash.striker && dash.striker.lobbyCanvas && dash.striker.lobbyCanvas.scene.isLoaded)
                 dash.striker.lobbyCanvas.SetActive(savedLobbyCanvasActive || true);
             if (dash.lobby)
             {
@@ -340,7 +353,7 @@ namespace GundamLobby
                 splashImage.color = Color.white;
             }
 
-            // 3. Atmospheric center vignette + subtle edge contrast gradient
+            // 3. Minimal clean top/bottom legibility gradient only (keeps 4K Gundam artwork crystal-clear)
             var vigGo = new GameObject("Atmospheric Vignette", typeof(RectTransform), typeof(Image));
             vigGo.transform.SetParent(root.transform, false);
             var vigImg = vigGo.GetComponent<Image>();
@@ -349,8 +362,8 @@ namespace GundamLobby
             vigImg.raycastTarget = false;
             StretchFull(vigImg.rectTransform);
 
-            // 4. Floating Psycho-Frame glowing embers / stardust layer
-            BuildAmbientEmbers(root.transform);
+            // 4. Ambient floating ember dots disabled so 4K key art stays razor-clean without speckled particles
+            // (Keep embers array empty so Update loop safely skips them)
 
             // 5. Invisible click catcher to dismiss dropdown menus cleanly
             var dismissGo = new GameObject("Dropdown Dismiss Catcher", typeof(RectTransform), typeof(Image), typeof(Button));
@@ -735,18 +748,24 @@ namespace GundamLobby
             {
                 quickTestBtn = MakeRoundedPillButton("QuickTestBtn", "Chơi thử nhanh (2 người trực tuyến)", subActionRowRt, 12, 8, 266, 32, 15f, Gold, guestPillSprite, OnQuickTestPilotClicked, out _);
             }
-            // "Chơi Khách (Offline)" removed 2026-12-09: every pilot plays on a server account.
+            else
+            {
+                guestBtn = MakeRoundedPillButton("GuestBtn", "Chơi Khách (Offline)", subActionRowRt, 12, 8, 196, 32, 15f, BrightCyan, guestPillSprite, OnGuestClicked, out _);
+            }
             var kbTip = MakeLabel(subActionRowRt, "Enter: Vào Game  ·  Tab: Chuyển ô", 356, 10, 320, 28, 14.5f, DimText, FontStyles.Normal, align: TextAlignmentOptions.MidlineRight);
             kbTip.raycastTarget = false;
 
             // Row 9: Status / Error Feedback Pill directly beneath Console
-            var sPillErr = ProgressionUi.Shape("StatusPill", consoleRootRt, 28, 518, cw - 56, 44, new Color(0.04f, 0.06f, 0.13f, 0.94f), new Color(0.26f, 0.80f, 0.96f, 0.78f));
+            var sPillErr = ProgressionUi.Shape("StatusPill", consoleRootRt, 28, 518, cw - 56, 62, new Color(0.04f, 0.06f, 0.13f, 0.94f), new Color(0.26f, 0.80f, 0.96f, 0.78f));
             sPillErr.cut = 10f;
             sPillErr.thickness = 1.4f;
             sPillErr.raycastTarget = false;
             statusPillGo = sPillErr.gameObject;
             statusPillRt = sPillErr.rectTransform;
-            statusLabel = MakeShadowLabel(sPillErr.transform, "", 16, 0, cw - 88, 44, 16.5f, ErrorRed, FontStyles.Bold, TextAlignmentOptions.Center, wrap: true, shadowOffset: 1.2f);
+            statusLabel = MakeShadowLabel(sPillErr.transform, "", 16, 4, cw - 88, 54, 15.5f, ErrorRed, FontStyles.Bold, TextAlignmentOptions.Center, wrap: true, shadowOffset: 1.2f);
+            statusLabel.enableAutoSizing = true;
+            statusLabel.fontSizeMin = 12f;
+            statusLabel.fontSizeMax = 15.5f;
             statusPillGo.SetActive(false);
 
             // 3. BOTTOM EVENT RIBBON (anchored cleanly to BOTTOM-CENTER so it is NEVER clipped on any monitor!)
@@ -888,67 +907,148 @@ namespace GundamLobby
 
         void BuildChoiceCard(Transform parent)
         {
-            var holder = ProgressionUi.Rect("Onboarding Choice Panel", parent, 0, 0, 1020, 620);
+            const float modalW = 1040f, modalH = 656f;
+            var holder = ProgressionUi.Rect("Onboarding Choice Panel", parent, 0, 0, modalW, modalH);
             holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0.5f);
             holder.pivot = new Vector2(0.5f, 0.5f);
             holder.anchoredPosition = Vector2.zero;
             choicePanel = holder.gameObject;
 
-            var frame = ProgressionUi.Shape("Choice Frame", holder, 0, 0, 1020, 620, PanelBg, Gold);
-            frame.cut = 24f;
-            frame.thickness = 2.2f;
-            frame.raycastTarget = true;
+            // Soft outer rounded ambient shadow/glow behind modal
+            var outerAura = ProgressionUi.Rect("Choice Outer Aura", holder, -14, -14, modalW + 28, modalH + 28).gameObject.AddComponent<Image>();
+            outerAura.sprite = RegisterSprite(CreateRoundedRectTexture(534, 342, 22f,
+                new Color(0.06f, 0.34f, 0.48f, 0.24f),
+                new Color(0.02f, 0.14f, 0.24f, 0.20f),
+                new Color(0.95f, 0.72f, 0.22f, 0.16f),
+                new Color(0.96f, 0.76f, 0.28f, 0.28f), 2.5f, addTopSpecular: false));
+            outerAura.raycastTarget = false;
 
-            ProgressionUi.Shape("Choice Top Bar", holder, 0, 0, 1020, 6, Gold, Color.clear).geometry = LobbyShape.Geometry.Box;
+            // Main smoothly rounded outer card (no jagged bevels or overhanging top bar)
+            var frameImg = ProgressionUi.Rect("Choice Frame", holder, 0, 0, modalW, modalH).gameObject.AddComponent<Image>();
+            frameImg.sprite = RegisterSprite(CreateRoundedRectTexture(520, 328, 18f,
+                new Color(0.032f, 0.088f, 0.142f, 0.985f),
+                new Color(0.020f, 0.056f, 0.096f, 0.99f),
+                new Color(0.012f, 0.036f, 0.066f, 0.995f),
+                new Color(0.96f, 0.76f, 0.28f, 0.95f), 2.0f, addTopSpecular: true));
+            frameImg.raycastTarget = true;
 
-            MakeLabel(holder, "CHÀO MỪNG GIA NHẬP  /  PHÂN LUỒNG TÂN THỦ", 48, 32, 920, 28, 16, Gold, FontStyles.Bold);
-            choiceGreeting = MakeLabel(holder, "CHÀO MỪNG CHỈ HUY!", 48, 66, 920, 50, 36, Color.white, FontStyles.Bold);
-            MakeLabel(holder,
+            // Centered sleek rounded top gold accent pill inset neatly inside rounded corners
+            var topAccent = ProgressionUi.Rect("Choice Top Accent", holder, (modalW - 220f) * 0.5f, 12f, 220f, 5f).gameObject.AddComponent<Image>();
+            topAccent.sprite = RegisterSprite(CreateRoundedRectTexture(110, 6, 3f,
+                new Color(1f, 0.88f, 0.48f, 1f), Gold, new Color(0.84f, 0.56f, 0.14f, 1f), Color.clear, 0f, addTopSpecular: false));
+            topAccent.raycastTarget = false;
+
+            MakeLabel(holder, "CHÀO MỪNG GIA NHẬP   ·   PHÂN LUỒNG TÂN THỦ", 48, 36, 944, 28, 16, Gold, FontStyles.Bold);
+            choiceGreeting = MakeLabel(holder, "CHÀO MỪNG CHỈ HUY!", 48, 70, 944, 52, 37, Color.white, FontStyles.Bold);
+            var subDesc = MakeLabel(holder,
                 "Bạn là người chơi mới hay đã quen thuộc với hệ thống chiến đấu AR Transformer Gundam?\nHãy chọn chế độ phù hợp bên dưới:",
-                48, 124, 924, 62, 19.5f, Muted, FontStyles.Normal, wrap: true);
+                48, 130, 944, 64, 19.5f, Muted, FontStyles.Normal, wrap: true);
+            subDesc.lineSpacing = 6f;
 
-            // Option 1: NEW PLAYER
-            var newBtn = MakeStyledButton("NewPlayerBtn", "", holder, 48, 206, 924, 210, OnChooseNewPlayer, out newPlayerCardShape, out _);
-            if (newPlayerCardShape)
-            {
-                newPlayerCardShape.cut = 16f;
-                newPlayerCardShape.color = new Color(0.03f, 0.22f, 0.34f, 0.98f);
-                newPlayerCardShape.border = Gold;
-                newPlayerCardShape.thickness = 2.6f;
-                newPlayerCardShape.SetVerticesDirty();
-            }
-            var newHover = newBtn.GetComponent<LobbyHover>();
-            if (newHover)
-            {
-                newHover.normal = new Color(0.03f, 0.22f, 0.34f, 0.98f);
-                newHover.hover = new Color(0.05f, 0.32f, 0.48f, 1f);
-                newHover.pressed = new Color(0.08f, 0.42f, 0.60f, 1f);
-            }
-            var badgeNew = ProgressionUi.Shape("RecBadge", newBtn.transform, 28, 22, 236, 30, Gold, Color.clear);
-            badgeNew.cut = 6f;
-            MakeLabel(badgeNew.transform, "KHUYÊN DÙNG · CÓ QUÀ TÂN THỦ", 6, 2, 224, 26, 13.5f, new Color(0.04f, 0.08f, 0.12f, 1f), FontStyles.Bold, align: TextAlignmentOptions.Center);
+            // ── Option 1: NEW PLAYER (smoothly rounded glowing card) ──
+            const float cardX = 48f, cardW = 944f, newY = 212f, newH = 226f;
 
-            MakeLabel(newBtn.transform, "TÔI LÀ NGƯỜI CHƠI MỚI  —  BẮT ĐẦU HƯỚNG DẪN", 28, 62, 868, 40, 26, Color.white, FontStyles.Bold);
-            MakeLabel(newBtn.transform,
+            newPlayerCardGlowImg = ProgressionUi.Rect("NewPlayerGlow", holder, cardX - 6f, newY - 6f, cardW + 12f, newH + 12f).gameObject.AddComponent<Image>();
+            newPlayerCardGlowImg.sprite = RegisterSprite(CreateRoundedRectTexture(478, 119, 16f,
+                new Color(0.18f, 0.82f, 1f, 0.22f),
+                new Color(0.18f, 0.82f, 1f, 0.16f),
+                new Color(0.96f, 0.76f, 0.28f, 0.22f),
+                new Color(0.32f, 0.90f, 1f, 0.85f), 2.5f, addTopSpecular: false));
+            newPlayerCardGlowImg.raycastTarget = false;
+
+            var newCardRt = ProgressionUi.Rect("NewPlayerBtn", holder, cardX, newY, cardW, newH);
+            var newCardImg = newCardRt.gameObject.AddComponent<Image>();
+            newCardImg.sprite = RegisterSprite(CreateRoundedRectTexture(472, 113, 14f,
+                new Color(0.055f, 0.29f, 0.44f, 0.99f),
+                new Color(0.036f, 0.22f, 0.35f, 0.99f),
+                new Color(0.022f, 0.15f, 0.25f, 0.995f),
+                new Color(0.28f, 0.88f, 1f, 0.98f), 2.0f, addTopSpecular: true));
+            newCardImg.raycastTarget = true;
+            var newBtn = newCardRt.gameObject.AddComponent<Button>();
+            newBtn.targetGraphic = newCardImg;
+            newBtn.transition = Selectable.Transition.ColorTint;
+            newBtn.colors = new ColorBlock
+            {
+                normalColor = Color.white,
+                highlightedColor = new Color(1.08f, 1.12f, 1.16f, 1f),
+                pressedColor = new Color(0.88f, 0.94f, 0.98f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.7f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.12f
+            };
+            newBtn.onClick.AddListener(OnChooseNewPlayer);
+
+            // Smooth rounded gold pill badge with clean breathing room
+            var badgeNew = ProgressionUi.Rect("RecBadge", newBtn.transform, 32, 22, 296, 32).gameObject.AddComponent<Image>();
+            badgeNew.sprite = RegisterSprite(CreateRoundedRectTexture(296, 32, 16f,
+                new Color(1f, 0.86f, 0.40f, 1f),
+                new Color(0.95f, 0.74f, 0.20f, 1f),
+                new Color(0.84f, 0.58f, 0.12f, 1f),
+                new Color(1f, 0.94f, 0.64f, 0.95f), 1.4f, addTopSpecular: true));
+            badgeNew.raycastTarget = false;
+            var badgeTxt = MakeLabel(badgeNew.transform, "★  KHUYÊN DÙNG · CÓ QUÀ TÂN THỦ", 12, 0, 272, 32, 13.5f, new Color(0.04f, 0.08f, 0.12f, 1f), FontStyles.Bold, align: TextAlignmentOptions.Center);
+            badgeTxt.raycastTarget = false;
+
+            var newTitle = MakeLabel(newBtn.transform, "TÔI LÀ NGƯỜI CHƠI MỚI  —  BẮT ĐẦU HƯỚNG DẪN", 32, 64, 824, 40, 25.5f, Color.white, FontStyles.Bold);
+            newTitle.raycastTarget = false;
+            var newBody = MakeLabel(newBtn.transform,
                 "• Chiếu sáng & giải thích chi tiết từng nút, bản đồ và từng loại quái/Boss khi nhấn vào.\n" +
-                "• 3 nhiệm vụ thực hành trực tiếp: Chơi thử 1 Map -> Mua thử trang bị tại Cửa hàng -> Gắn trang bị 3D lên Gundam.\n" +
-                "• Hoàn thành nhận thưởng +5,000 Credits, +50 Crystals & mô-đun vũ khí! (Có thể bỏ qua bất cứ lúc nào.)",
-                28, 108, 868, 92, 17f, new Color(0.84f, 0.94f, 1f, 1f), FontStyles.Normal, wrap: true);
+                "• 3 nhiệm vụ thực hành trực tiếp: Chơi thử 1 Map → Mua thử trang bị tại Cửa hàng → Gắn trang bị 3D lên Gundam.\n" +
+                "• Hoàn thành nhận thưởng +5.000 Credits, +50 Crystals & mô-đun vũ khí! (Có thể bỏ qua bất cứ lúc nào.)",
+                32, 110, 824, 100, 16.5f, new Color(0.86f, 0.95f, 1f, 1f), FontStyles.Normal, wrap: true);
+            newBody.lineSpacing = 6f;
+            newBody.raycastTarget = false;
 
-            // Option 2: SKIP TUTORIAL
-            var skipBtn = MakeStyledButton("SkipTutorialBtn", "", holder, 48, 440, 924, 130, OnChooseSkipTutorial, out var skipShape, out _);
-            if (skipShape)
+            // Right circular chevron indicator on Option 1
+            var newArrow = ProgressionUi.Rect("NewArrow", newBtn.transform, cardW - 68f, (newH - 42f) * 0.5f, 42f, 42f).gameObject.AddComponent<Image>();
+            newArrow.sprite = RegisterSprite(CreateRoundedRectTexture(42, 42, 21f,
+                new Color(0.10f, 0.44f, 0.62f, 0.95f), new Color(0.06f, 0.32f, 0.48f, 0.95f), new Color(0.04f, 0.24f, 0.36f, 0.95f),
+                new Color(0.45f, 0.92f, 1f, 0.92f), 1.5f, addTopSpecular: true));
+            newArrow.raycastTarget = false;
+            var newArrowTxt = MakeLabel(newArrow.transform, "›", 0, -2, 42, 42, 28, Color.white, FontStyles.Bold, align: TextAlignmentOptions.Center);
+            newArrowTxt.raycastTarget = false;
+
+            // ── Option 2: SKIP TUTORIAL (smoothly rounded sleek card) ──
+            const float skipY = 462f, skipH = 142f;
+            var skipCardRt = ProgressionUi.Rect("SkipTutorialBtn", holder, cardX, skipY, cardW, skipH);
+            var skipCardImg = skipCardRt.gameObject.AddComponent<Image>();
+            skipCardImg.sprite = RegisterSprite(CreateRoundedRectTexture(472, 71, 14f,
+                new Color(0.040f, 0.092f, 0.138f, 0.96f),
+                new Color(0.026f, 0.064f, 0.100f, 0.97f),
+                new Color(0.018f, 0.046f, 0.074f, 0.98f),
+                new Color(0.24f, 0.44f, 0.56f, 0.88f), 1.6f, addTopSpecular: false));
+            skipCardImg.raycastTarget = true;
+            var skipBtn = skipCardRt.gameObject.AddComponent<Button>();
+            skipBtn.targetGraphic = skipCardImg;
+            skipBtn.transition = Selectable.Transition.ColorTint;
+            skipBtn.colors = new ColorBlock
             {
-                skipShape.cut = 14f;
-                skipShape.color = new Color(0.022f, 0.055f, 0.085f, 0.96f);
-                skipShape.border = new Color(0.20f, 0.36f, 0.45f, 0.85f);
-                skipShape.thickness = 1.5f;
-                skipShape.SetVerticesDirty();
-            }
-            MakeLabel(skipBtn.transform, "ĐÃ QUEN GAME  —  BỎ QUA HƯỚNG DẪN", 28, 22, 868, 36, 23, Color.white, FontStyles.Bold);
-            MakeLabel(skipBtn.transform,
+                normalColor = Color.white,
+                highlightedColor = new Color(1.14f, 1.18f, 1.24f, 1f),
+                pressedColor = new Color(0.88f, 0.92f, 0.96f, 1f),
+                selectedColor = Color.white,
+                disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.7f),
+                colorMultiplier = 1f,
+                fadeDuration = 0.12f
+            };
+            skipBtn.onClick.AddListener(OnChooseSkipTutorial);
+
+            var skipTitle = MakeLabel(skipBtn.transform, "ĐÃ QUEN GAME  —  BỎ QUA HƯỚNG DẪN", 32, 24, 824, 38, 23, Color.white, FontStyles.Bold);
+            skipTitle.raycastTarget = false;
+            var skipBody = MakeLabel(skipBtn.transform,
                 "Vào thẳng Sảnh chính và tự do trải nghiệm toàn bộ tính năng. Không hiển thị bất kỳ bảng chỉ dẫn hay màn mờ nào.\n(Bạn vẫn có thể mở lại Hướng dẫn Tân thủ sau này trong mục CÀI ĐẶT.)",
-                28, 64, 868, 56, 16.5f, Muted, FontStyles.Normal, wrap: true);
+                32, 68, 824, 60, 16.5f, Muted, FontStyles.Normal, wrap: true);
+            skipBody.lineSpacing = 5f;
+            skipBody.raycastTarget = false;
+
+            var skipArrow = ProgressionUi.Rect("SkipArrow", skipBtn.transform, cardW - 68f, (skipH - 42f) * 0.5f, 42f, 42f).gameObject.AddComponent<Image>();
+            skipArrow.sprite = RegisterSprite(CreateRoundedRectTexture(42, 42, 21f,
+                new Color(0.06f, 0.14f, 0.21f, 0.92f), new Color(0.04f, 0.10f, 0.16f, 0.92f), new Color(0.03f, 0.08f, 0.13f, 0.92f),
+                new Color(0.32f, 0.54f, 0.66f, 0.80f), 1.4f, addTopSpecular: false));
+            skipArrow.raycastTarget = false;
+            var skipArrowTxt = MakeLabel(skipArrow.transform, "›", 0, -2, 42, 42, 28, Muted, FontStyles.Bold, align: TextAlignmentOptions.Center);
+            skipArrowTxt.raycastTarget = false;
 
             choicePanel.SetActive(false);
         }
@@ -1509,12 +1609,21 @@ namespace GundamLobby
                 }
             }
 
-            if (choicePanel && choicePanel.activeSelf && newPlayerCardShape)
+            if (choicePanel && choicePanel.activeSelf)
             {
-                float s = 0.5f + 0.5f * Mathf.Sin(pulseTime * 3.8f);
-                newPlayerCardShape.border = Color.Lerp(Cyan, Gold, s);
-                newPlayerCardShape.thickness = Mathf.Lerp(2.2f, 3.6f, s);
-                newPlayerCardShape.SetVerticesDirty();
+                float s = 0.5f + 0.5f * Mathf.Sin(pulseTime * 3.4f);
+                if (newPlayerCardGlowImg)
+                {
+                    newPlayerCardGlowImg.color = Color.Lerp(
+                        new Color(0.75f, 0.96f, 1f, 0.52f),
+                        new Color(1f, 0.90f, 0.56f, 0.95f), s);
+                }
+                if (newPlayerCardShape)
+                {
+                    newPlayerCardShape.border = Color.Lerp(Cyan, Gold, s);
+                    newPlayerCardShape.thickness = Mathf.Lerp(2.2f, 3.6f, s);
+                    newPlayerCardShape.SetVerticesDirty();
+                }
             }
 
             if (!authPanel || !authPanel.activeSelf || busy) return;
@@ -1628,6 +1737,13 @@ namespace GundamLobby
                     return;
                 }
                 string cmd = (commanderInput.text ?? "").Trim();
+                if (cmd.Length > 0 && (cmd.Length < 2 || cmd.Length > 20))
+                {
+                    SetStatus(VietnameseLocalizer.IsVietnamese
+                        ? "Tên hiển thị chỉ huy phải từ 2 đến 20 ký tự (hoặc để trống để dùng tên đăng nhập)."
+                        : "Commander display name must be 2–20 characters (or leave blank to use username).", ErrorRed);
+                    return;
+                }
                 StartCoroutine(SubmitRegisterRoutine(user, cmd, pwd));
             }
             else
@@ -1817,8 +1933,16 @@ namespace GundamLobby
                 }
                 else if (IsCloudUnavailable(req))
                 {
-                    // Server-only accounts: no offline resume from the local cache.
-                    // Keep the remembered session so the next attempt can resume it.
+                    // Render Cloud running legacy backend (404 / no /api/auth yet) -> resume cleanly via local vault
+                    if (req.responseCode == 404 && AuthSession.TryLocalResumeByToken(savedToken, out var localAcc404))
+                    {
+                        AuthSession.ApplyLoginSuccess(
+                            localAcc404.playerId, localAcc404.username, localAcc404.commanderName, localAcc404.token,
+                            null, localAcc404.tutorialStatus, isNewAccount: false, isGuest: false, isOffline: false, rememberMe: rememberMe, role: localAcc404.role);
+                        SetBusy(false);
+                        FinishAuthTransition();
+                        yield break;
+                    }
                     usingSavedSessionToken = true;
                     SetBusy(false);
                     SetStatus(CloudUnavailableMessage(req), ErrorRed);
@@ -1838,16 +1962,35 @@ namespace GundamLobby
             SetStatus("Phiên đăng nhập trước đã hết hạn. Vui lòng nhập mật khẩu.", Gold);
         }
 
+        void CompleteRegistrationRequireLogin(string registeredUsername)
+        {
+            SetBusy(false);
+            SwitchMode(false);
+            suppressInputEvents = true;
+            usingSavedSessionToken = false;
+            if (usernameInput) usernameInput.text = (registeredUsername ?? "").Trim();
+            if (passwordInput) passwordInput.text = "";
+            if (confirmInput) confirmInput.text = "";
+            if (commanderInput) commanderInput.text = "";
+            suppressInputEvents = false;
+            RefreshServerVisuals();
+            SetStatus(VietnameseLocalizer.IsVietnamese
+                ? "Đăng ký thành công! Hãy chọn Máy chủ (S1 / S2) và đăng nhập để vào game."
+                : "Registration successful! Please choose a Server (S1 / S2) and sign in.", Green);
+            if (passwordInput)
+            {
+                passwordInput.Select();
+                passwordInput.ActivateInputField();
+            }
+        }
+
         IEnumerator SubmitRegisterRoutine(string username, string commanderName, string password)
         {
             if (AuthSession.IsSelectedServerOffline)
             {
                 if (AuthSession.TryLocalRegister(username, commanderName, password, out var localAcc, out string localErr))
                 {
-                    AuthSession.ApplyLoginSuccess(
-                        localAcc.playerId, localAcc.username, localAcc.commanderName, localAcc.token,
-                        null, 0, isNewAccount: true, isGuest: false, isOffline: true, rememberMe: rememberMe);
-                    FinishAuthTransition();
+                    CompleteRegistrationRequireLogin(localAcc.username);
                     yield break;
                 }
                 SetStatus(localErr, ErrorRed);
@@ -1871,36 +2014,61 @@ namespace GundamLobby
                 if (req.result == UnityWebRequest.Result.Success)
                 {
                     string body = req.downloadHandler.text;
-                    string pid = JsonExtractString(body, "playerId");
                     string usr = JsonExtractString(body, "username");
-                    string cmd = JsonExtractString(body, "commanderName");
-                    string tok = JsonExtractString(body, "token");
-                    string saveObj = JsonExtractObject(body, "saveData");
-                    int tut = AuthSession.ParseTutorialStatus(JsonExtractString(body, "tutorialStatus"), 0);
-
-                    AuthSession.ApplyLoginSuccess(pid, usr, cmd, tok, saveObj, tut, isNewAccount: true, isGuest: false, isOffline: false, rememberMe: rememberMe,role: JsonExtractString(body,"role"));
-                    SetBusy(false);
-                    FinishAuthTransition();
+                    CompleteRegistrationRequireLogin(string.IsNullOrEmpty(usr) ? username : usr);
                     yield break;
                 }
 
                 if (IsCloudUnavailable(req))
                 {
-                    // Never create a silent local account while an online server is selected:
-                    // it would be a separate profile from the cloud account of the same name.
+                    // If Cloud Server is live for Online Rooms but still running legacy Backend without /api/auth/* (404),
+                    // register cleanly in Local Vault and require login.
+                    if (req.responseCode == 404)
+                    {
+                        if (AuthSession.TryLocalRegister(username, commanderName, password, out var localReg, out string regErr))
+                        {
+                            CompleteRegistrationRequireLogin(localReg.username);
+                            yield break;
+                        }
+                        SetBusy(false);
+                        SetStatus(regErr, ErrorRed);
+                        yield break;
+                    }
                     SetBusy(false);
                     SetStatus(CloudUnavailableMessage(req), ErrorRed);
                     yield break;
                 }
 
-                string detail = JsonExtractString(req.downloadHandler?.text, "detail");
+                string bodyText = req.downloadHandler?.text;
+                string errCode = JsonExtractString(bodyText, "errorCode");
+                string detail = JsonExtractString(bodyText, "detail");
                 SetBusy(false);
-                SetStatus(string.IsNullOrEmpty(detail) ? "Đăng ký thất bại. Vui lòng thử lại." : detail, ErrorRed);
+                string fallback = VietnameseLocalizer.IsVietnamese
+                    ? "Đăng ký thất bại. Vui lòng thử lại."
+                    : "Registration failed. Please try again.";
+                string friendly = (string.IsNullOrEmpty(errCode) && string.IsNullOrEmpty(detail))
+                    ? fallback
+                    : GundamGame.Loc.Error(errCode, detail);
+                SetStatus(string.IsNullOrEmpty(friendly) ? fallback : friendly, ErrorRed);
             }
         }
 
         IEnumerator SubmitLoginRoutine(string username, string password)
         {
+            if (AuthSession.IsSelectedServerOffline)
+            {
+                if (AuthSession.TryLocalLogin(username, password, out var localOff, out string offErr))
+                {
+                    AuthSession.ApplyLoginSuccess(
+                        localOff.playerId, localOff.username, localOff.commanderName, localOff.token,
+                        null, localOff.tutorialStatus, isNewAccount: localOff.tutorialStatus == 0, isGuest: false, isOffline: true, rememberMe: rememberMe, role: localOff.role);
+                    FinishAuthTransition();
+                    yield break;
+                }
+                SetStatus(offErr, ErrorRed);
+                yield break;
+            }
+
             SetBusy(true, "Đang kết nối máy chủ & xác thực tài khoản...");
             string failDetail = null, failCode = null;
             string url = CloudSyncClient.BaseUrl + "/api/auth/login";
@@ -1945,8 +2113,23 @@ namespace GundamLobby
 
                 if (IsCloudUnavailable(req))
                 {
-                    // Falling back to the offline vault here logged the same username into a
-                    // different (local) profile whenever the cloud was asleep or outdated.
+                    // If Cloud Server is live for Online Rooms but still running legacy Backend without /api/auth/* (404),
+                    // authenticate seamlessly via Local Vault while keeping Online Rooms connected!
+                    if (req.responseCode == 404)
+                    {
+                        if (AuthSession.TryLocalLogin(username, password, out var localLogin, out string loginErr))
+                        {
+                            AuthSession.ApplyLoginSuccess(
+                                localLogin.playerId, localLogin.username, localLogin.commanderName, localLogin.token,
+                                null, localLogin.tutorialStatus, isNewAccount: false, isGuest: false, isOffline: false, rememberMe: rememberMe, role: localLogin.role);
+                            SetBusy(false);
+                            FinishAuthTransition();
+                            yield break;
+                        }
+                        SetBusy(false);
+                        SetStatus(loginErr, ErrorRed);
+                        yield break;
+                    }
                     SetBusy(false);
                     SetStatus(CloudUnavailableMessage(req), ErrorRed);
                     yield break;
@@ -2438,22 +2621,19 @@ namespace GundamLobby
 
         static Texture2D CreateCenterVignetteTexture()
         {
-            const int w = 256, h = 144;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            const int w = 512, h = 288;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color[w * h];
             for (int y = 0; y < h; y++)
             {
                 float ny = y / (float)(h - 1);
-                float topEdge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.86f, 1.0f, ny)) * 0.62f;
-                float bottomEdge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.18f, 0.0f, ny)) * 0.68f;
+                // Only ultra-subtle top/bottom header/footer readability strips; zero hazy fog over the 4K Gundams!
+                float topEdge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.91f, 1.0f, ny)) * 0.42f;
+                float bottomEdge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.10f, 0.0f, ny)) * 0.48f;
                 for (int x = 0; x < w; x++)
                 {
-                    float nx = x / (float)(w - 1);
-                    float dx = (nx - 0.5f) / 0.26f;
-                    float dy = (ny - 0.47f) / 0.38f;
-                    float centerDark = Mathf.Exp(-(dx * dx + dy * dy) * 1.25f) * 0.36f;
-                    float a = Mathf.Clamp01(Mathf.Max(centerDark, Mathf.Max(topEdge, bottomEdge)));
-                    px[y * w + x] = new Color(0.012f, 0.022f, 0.055f, a);
+                    float a = Mathf.Clamp01(Mathf.Max(topEdge, bottomEdge));
+                    px[y * w + x] = new Color(0.008f, 0.016f, 0.042f, a);
                 }
             }
             tex.SetPixels(px);
@@ -2463,19 +2643,18 @@ namespace GundamLobby
 
         static Texture2D CreateFrostedGlassPanelTexture()
         {
-            const int w = 384, h = 256;
-            const float radius = 20f;
-            const float borderThick = 2.0f;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            const int w = 512, h = 340;
+            const float radius = 24f;
+            const float borderThick = 2.2f;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color[w * h];
             float halfW = w * 0.5f - 1f;
             float halfH = h * 0.5f - 1f;
             for (int y = 0; y < h; y++)
             {
                 float ny = y / (float)(h - 1);
-                Color baseCol = Color.Lerp(new Color(0.015f, 0.032f, 0.072f, 0.88f), new Color(0.032f, 0.072f, 0.148f, 0.84f), ny);
-                float scan = (y % 4 == 0) ? 0.015f : 0f;
-                float topRim = Mathf.Pow(Mathf.Clamp01((ny - 0.86f) / 0.14f), 2f) * 0.08f;
+                Color baseCol = Color.Lerp(new Color(0.014f, 0.030f, 0.068f, 0.88f), new Color(0.028f, 0.064f, 0.138f, 0.84f), ny);
+                float topRim = Mathf.Pow(Mathf.Clamp01((ny - 0.86f) / 0.14f), 2f) * 0.07f;
                 for (int x = 0; x < w; x++)
                 {
                     float nx = x / (float)(w - 1);
@@ -2490,9 +2669,9 @@ namespace GundamLobby
                     float cx = Mathf.Abs(nx - 0.5f) * 2f;
                     float topCenterGlow = topRim * (1f - cx * 0.7f);
                     Color fill = new Color(
-                        baseCol.r + scan * 0.4f + topCenterGlow * 0.5f,
-                        baseCol.g + scan * 0.9f + topCenterGlow * 1.1f,
-                        baseCol.b + scan * 1.3f + topCenterGlow * 1.4f,
+                        baseCol.r + topCenterGlow * 0.5f,
+                        baseCol.g + topCenterGlow * 1.1f,
+                        baseCol.b + topCenterGlow * 1.4f,
                         baseCol.a);
 
                     // Crisp anti-aliased rounded cyan-gold border baked cleanly into panel edges

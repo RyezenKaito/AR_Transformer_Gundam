@@ -43,12 +43,18 @@ namespace GundamLobby
    root=new GameObject("Lobby Feature Dialog",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));root.transform.SetParent(transform,false);
    var canvas=root.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=300;
    var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
-   var shade=ProgressionUi.Shape("Modal Scrim",root.transform,0,0,1920,1080,new Color(.004f,.014f,.025f,.92f),Color.clear);shade.raycastTarget=true;var sr=shade.rectTransform;sr.anchorMin=Vector2.zero;sr.anchorMax=Vector2.one;sr.offsetMin=sr.offsetMax=Vector2.zero;
+   var shade=ProgressionUi.Shape("Modal Scrim",root.transform,0,0,1920,1080,new Color(.004f,.014f,.025f,.97f),Color.clear);shade.raycastTarget=true;var sr=shade.rectTransform;sr.anchorMin=Vector2.zero;sr.anchorMax=Vector2.one;sr.offsetMin=sr.offsetMax=Vector2.zero;
    box=ProgressionUi.Rect("Feature Panel",root.transform,460,172,1000,750);box.anchorMin=box.anchorMax=new Vector2(.5f,.5f);box.pivot=new Vector2(.5f,.5f);box.anchoredPosition=Vector2.zero;
   }
   void Clear(){foreach(Transform c in box){c.gameObject.SetActive(false);Destroy(c.gameObject);}}
   TMP_Text Text(string label,float x,float y,float w,float h,int size=25,Color? color=null){var t=ProgressionUi.Text("Text",label,box,font,x,y,w,h,size,color??Color.white);t.textWrappingMode=TextWrappingModes.Normal;return t;}
-  Button Button(string label,float x,float y,float w,Action action,bool primary=false)=>ProgressionUi.Button(label,label,box,font,x,y,w,48,()=>action(),primary);
+  Button Button(string label,float x,float y,float w,Action action,bool primary=false)
+  {
+   var b=ProgressionUi.Button(label,label,box,font,x,y,w,48,()=>action(),primary);
+   var lbl=b.GetComponentInChildren<TMP_Text>();
+   if(lbl){lbl.enableAutoSizing=true;lbl.fontSizeMin=14.5f;lbl.fontSizeMax=20f;lbl.textWrappingMode=TextWrappingModes.NoWrap;lbl.overflowMode=TextOverflowModes.Ellipsis;lbl.margin=new Vector4(14f,0f,14f,0f);}
+   return b;
+  }
   public void Close(){if(root)root.SetActive(false);closedFrame=Time.frameCount;}
   public void Confirm(string heading,string description,Action action)
   {
@@ -103,13 +109,25 @@ namespace GundamLobby
    int ownedCount=(PlayerProgress.OwnsGundam("Unicorn")?1:0)+(PlayerProgress.OwnsGundam("StrikeRouge")?1:0)+(PlayerProgress.OwnsGundam("Extreme")?1:0);
    Text("Gundam đang dùng: "+u.displayName+"  /  Cấp "+PlayerProgress.UnitLevel(u.id)+"\nGundam sở hữu: "+ownedCount+" / 3\nChiến thắng: "+PlayerProgress.MissionProgress(0)+"   ·   Lần nâng cấp: "+PlayerProgress.MissionProgress(3)+"\nKho đồ: "+PlayerProgress.UsedSlots+" / "+PlayerProgress.InventorySlots+" ô",40,216,900,180,25,ProgressionUi.Muted);
    Text("TÊN HIỂN THỊ CHỈ HUY",40,425,850,34,20,ProgressionUi.Cyan);
-   var field=ProgressionUi.Shape("Callsign",box,40,469,600,60,new Color(.015f,.035f,.055f),ProgressionUi.Cyan);var text=ProgressionUi.Text("Value",PlayerProgress.CommanderName,field.transform,font,15,0,565,60,28,Color.white);text.raycastTarget=true;
-   nameInput=field.gameObject.AddComponent<TMP_InputField>();nameInput.textViewport=field.rectTransform;nameInput.textComponent=(TextMeshProUGUI)text;nameInput.targetGraphic=field;nameInput.characterLimit=20;nameInput.text=PlayerProgress.CommanderName;
-   Button("LƯU TÊN CHỈ HUY",665,475,295,()=>Perform(()=>{PlayerProgress.Rename(nameInput.text);return "Đã lưu tên chỉ huy mới.";}),true);
+   var field=ProgressionUi.Shape("Callsign",box,40,469,590,60,new Color(.015f,.035f,.055f),ProgressionUi.Cyan);
+   var viewport=ProgressionUi.Rect("Text Area",field.transform,16,0,558,60);viewport.gameObject.AddComponent<RectMask2D>();
+   var text=ProgressionUi.Text("Value",PlayerProgress.CommanderName,viewport,font,0,0,558,60,26,Color.white);
+   text.raycastTarget=true;text.enableAutoSizing=false;text.alignment=TextAlignmentOptions.Center;
+   nameInput=field.gameObject.AddComponent<TMP_InputField>();nameInput.textViewport=viewport;nameInput.textComponent=(TextMeshProUGUI)text;nameInput.targetGraphic=field;nameInput.characterLimit=20;nameInput.text=PlayerProgress.CommanderName;
+   Button("LƯU TÊN CHỈ HUY",650,475,310,()=>Perform(()=>
+   {
+    string trimmed=(nameInput.text??"").Trim();
+    if(trimmed.Length<2||trimmed.Length>20)return "Tên chỉ huy phải từ 2 đến 20 ký tự (không được để trống).";
+    PlayerProgress.Rename(trimmed);
+    return "Đã lưu tên chỉ huy mới.";
+   }),true);
    ProgressionUi.Shape("Account Divider",box,40,548,920,1,new Color(.12f,.30f,.38f),Color.clear);
-   string accMode=AuthSession.IsGuest?"CHẾ ĐỘ KHÁCH (OFFLINE)":(AuthSession.IsOfflineAccount?"LƯU TRÊN MÁY (OFFLINE)":"TÀI KHOẢN TRỰC TUYẾN");
-   Text("TÀI KHOẢN: "+(string.IsNullOrEmpty(AuthSession.Username)?CloudSyncClient.PlayerId:AuthSession.Username)+"  ·  "+accMode,40,564,540,42,19,ProgressionUi.Muted);
-   Button("ĐĂNG XUẤT / ĐỔI TÀI KHOẢN",600,564,360,()=>{Close();AuthSession.Logout(dashboard);},false);
+   string srv=string.IsNullOrEmpty(AuthSession.ActiveServerCode)?AuthSession.SelectedServerCode:AuthSession.ActiveServerCode;
+   string accMode=AuthSession.IsGuest?"CHẾ ĐỘ KHÁCH (OFFLINE)":(AuthSession.IsOfflineAccount?"LƯU TRÊN MÁY (OFFLINE)":$"MÁY CHỦ {srv} (TRỰC TUYẾN)");
+   var accTxt=Text("TÀI KHOẢN: "+(string.IsNullOrEmpty(AuthSession.Username)?CloudSyncClient.PlayerId:AuthSession.Username)+"  ·  "+accMode,40,564,500,48,19,ProgressionUi.Muted);
+   accTxt.alignment=TextAlignmentOptions.MidlineLeft;
+   accTxt.enableAutoSizing=true;accTxt.fontSizeMin=14.5f;accTxt.fontSizeMax=19f;accTxt.textWrappingMode=TextWrappingModes.NoWrap;accTxt.overflowMode=TextOverflowModes.Ellipsis;
+   Button("ĐĂNG XUẤT / ĐỔI TÀI KHOẢN",560,564,400,()=>{Close();AuthSession.Logout(dashboard);},false);
   }
   void Settings()
   {
@@ -188,7 +206,7 @@ namespace GundamLobby
   TMP_InputField MakeInput(string name,string value,float x,float y,float w,float h,int limit)
   {
    var field=ProgressionUi.Shape(name,box,x,y,w,h,new Color(.015f,.035f,.055f),ProgressionUi.Cyan);
-   var text=ProgressionUi.Text("Value",value,field.transform,font,14,0,w-28,h,22,Color.white);text.raycastTarget=true;
+   var text=ProgressionUi.Text("Value",value,field.transform,font,14,0,w-28,h,22,Color.white);text.raycastTarget=true;text.enableAutoSizing=false;text.alignment=TextAlignmentOptions.MidlineLeft;
    var input=field.gameObject.AddComponent<TMP_InputField>();input.textViewport=field.rectTransform;input.textComponent=(TextMeshProUGUI)text;input.targetGraphic=field;input.characterLimit=limit;input.text=value;
    return input;
   }
@@ -228,7 +246,7 @@ namespace GundamLobby
   }
   void Resources()
   {
-   string description=page=="CREDITS"?"SỐ DƯ:  "+PlayerProgress.Credits.ToString("N0")+" CREDITS\nNhận Credits từ chiến thắng, nhiệm vụ và Túi Credits.\nDùng để mua Gundam, mô-đun, vật phẩm tiếp tế, nâng cấp và mở rộng kho đồ.":"SỐ DƯ:  "+PlayerProgress.Crystals.ToString("N0")+" CRYSTALS\nTiền tệ ngoại hình dùng cho Ngoại hình Gundam (Strike Design).\nVệ Binh Nửa Đêm: 300 / Sao Chổi Đỏ Thẫm: 450.\nNgoại hình chỉ đổi diện mạo, không nạp tiền thật.";
+   string description=page=="CREDITS"?"SỐ DƯ:  "+PlayerProgress.Credits.ToString("N0")+" CREDITS\nNhận Credits từ chiến thắng, nhiệm vụ và Túi Credits.\nDùng để mua Gundam, mô-đun, vật phẩm tiếp tế, nâng cấp và mở rộng kho đồ.":"SỐ DƯ:  "+PlayerProgress.Crystals.ToString("N0")+" CRYSTALS\nTiền tệ ngoại hình dùng cho Ngoại hình Gundam (Strike Design).\nVệ Binh Bóng Đêm: 300 / Vệ Binh Sao Chổi: 450.\nNgoại hình chỉ đổi diện mạo, không nạp tiền thật.";
    Text(description,40,175,900,260,26,ProgressionUi.Muted);
    Button(page=="CRYSTALS"?"MỞ NGOẠI HÌNH GUNDAM":"MỞ KHO ĐỒ",40,515,600,()=>{Close();if(page=="CRYSTALS")dashboard.OpenDesign();else dashboard.OpenInventory();},true);
   }

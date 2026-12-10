@@ -163,12 +163,12 @@ namespace GundamLobby
             {
                 costLabel.text = maxLevel
                     ? "ĐÃ ĐẠT CẤP TỐI ĐA"
-                    : $"CHI PHÍ  {credits:N0} CR  ·  {cores} F-CORE  ·  1 CHIP";
+                    : $"CHI PHÍ  {credits:N0} CREDITS  ·  {cores} F-CORE  ·  1 CHIP";
             }
 
             if (ownedLabel)
             {
-                ownedLabel.text = $"ĐANG CÓ  {PlayerProgress.Credits:N0} CR  ·  {PlayerProgress.FCores} LÕI  ·  {chips} CHIP";
+                ownedLabel.text = $"ĐANG CÓ  {PlayerProgress.Credits:N0} CREDITS  ·  {PlayerProgress.FCores} LÕI  ·  {chips} CHIP";
             }
 
             if (levelUpButton)

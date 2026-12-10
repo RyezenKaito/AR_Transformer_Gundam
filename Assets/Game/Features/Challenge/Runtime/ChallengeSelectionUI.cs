@@ -136,6 +136,13 @@ namespace GundamGame.Challenge
             GundamLobby.SortieSession.LocationName = stage.challengeBoss ? stage.challengeBoss.planetName : stage.locationName;
             if (notifyRoomHost)
             {
+                if (!string.IsNullOrEmpty(GundamLobby.OnlineSquadPanel.ActiveRoomCode) && GundamLobby.OnlineSquadPanel.ActivePlayerCount < 2)
+                {
+                    if (view) view.ShowMessage(GundamLobby.VietnameseLocalizer.IsVietnamese
+                        ? $"Phòng Online [{GundamLobby.OnlineSquadPanel.ActiveRoomCode}] cần tối thiểu 2 người để bắt đầu (hoặc rời phòng để đánh đơn)!"
+                        : $"Online room [{GundamLobby.OnlineSquadPanel.ActiveRoomCode}] requires at least 2 players (or leave room for solo)!");
+                    return;
+                }
                 var squad = FindFirstObjectByType<GundamLobby.OnlineSquadPanel>(FindObjectsInactive.Include);
                 if (squad) squad.NotifyExternalDeploy();
             }

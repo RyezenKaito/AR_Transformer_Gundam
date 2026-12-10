@@ -26,7 +26,7 @@ namespace GundamGame.Administration
         public DemoFighter Acting=>Package.extreme?Package.extreme.Acting:Package.unicorn?Package.unicorn.Acting:Package.rouge.CurrentActor;
         public int Burst=>Package.extreme?Package.extreme.Burst:Package.unicorn?Package.unicorn.Burst:Package.rouge.Burst;
         public bool CanChoose=>Package.extreme?Package.extreme.Ready:Package.unicorn?Package.unicorn.CanChooseAction:Package.rouge.Phase==RougeBattleDemo.BattlePhase.PlayerTurn;
-        public bool Allowed=>AdminAuthorizationService.IsAdmin&&owner==AuthSession.PlayerId&&(!OnlineSquadPanel.LastLaunchedRoomIsActive());
+        public bool Allowed=>AdminAuthorizationService.IsAdmin&&owner==AuthSession.PlayerId&&(!OnlineSquadPanel.LastLaunchedRoomIsActive()||OnlineSquadPanel.IsAllAdminCoopDemoRoom());
         public void Bind(CharacterBattlePackage package){Package=package;owner=AuthSession.PlayerId;Current=this;}
         public void Touch(){if(!Allowed)throw new UnauthorizedAccessException(Loc.Get("admin.denied"));Used=true;}
         public static bool SkipEnemy(DemoFighter actor)
@@ -74,7 +74,11 @@ namespace GundamGame.Administration
         public void StartExecution()
         {
             Touch();var domain=FindAnyObjectByType<GundamGame.BossDomain.BossDomainController>();
-            if(domain){if(!CanChoose||Package.Cinematic)throw new InvalidOperationException(Loc.Get("admin.waitTurn"));domain.StartAdminTest();return;}
+            if(domain)
+            {
+                if((!CanChoose&&!OnlineBattleSync.IsCoopOnline)||Package.Cinematic)throw new InvalidOperationException(Loc.Get("admin.waitTurn"));
+                domain.StartAdminTest();return;
+            }
             throw new InvalidOperationException(Loc.Get("admin.noBoss"));
         }
         public void FinishExecution(bool won){Touch();var domain=FindAnyObjectByType<GundamGame.BossDomain.BossDomainController>();if(domain&&domain.IsDomainRunning){domain.ForceAdminResult(won);return;}}

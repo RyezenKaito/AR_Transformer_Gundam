@@ -64,8 +64,49 @@ namespace GundamLobby
         public int SkinIndex(ShopItemDefinition item)=>IsSkin(item)?int.Parse(item.code.Substring(5)):0;
         public bool Owns(ShopItemDefinition item)=>IsSkin(item)?PlayerProgress.OwnsSkin(dashboard.ActiveUnit.id,SkinIndex(item)):item.code.StartsWith("gundam:")&&PlayerProgress.OwnsGundam(item.code.Substring(7));
         public string Currency(ShopItemDefinition item)=>IsSkin(item)?"CRYSTALS":"CREDITS";
-        public int Price(ShopItemDefinition item)=>IsSkin(item)?PlayerProgress.Rules.SkinPrice(SkinIndex(item)):item.price;
-        public Sprite Portrait(ShopItemDefinition item)=>IsSkin(item)?dashboard.ActiveUnit.CardPortrait:item.icon;
+        public int Price(ShopItemDefinition item)
+        {
+            if (item == null || string.IsNullOrEmpty(item.code)) return 0;
+            if (GundamGame.Administration.AdminAuthorizationService.FreePurchase) return 0;
+            if (IsSkin(item)) return PlayerProgress.Rules.SkinPrice(SkinIndex(item));
+            if (item.code.StartsWith("gundam:")) return PlayerProgress.Rules.GundamPrice(item.code.Substring(7));
+            var def = GameItems.Find(item.code);
+            return def != null ? def.price : item.price;
+        }
+        public string DisplayTitle(ShopItemDefinition item)
+        {
+            if (item == null) return "";
+            if (IsSkin(item))
+            {
+                int idx = SkinIndex(item);
+                bool vi = VietnameseLocalizer.IsVietnamese;
+                if (idx == 1) return vi ? "VỆ BINH BÓNG ĐÊM" : "MIDNIGHT SENTINEL";
+                if (idx == 2) return vi ? "VỆ BINH SAO CHỔI" : "COMET SENTINEL";
+            }
+            var definition = GameItems.Find(item.code);
+            return definition != null ? definition.name : VietnameseLocalizer.Translate(item.title);
+        }
+        StrikerDefinition FindUnit(string unitId)
+        {
+            if (string.IsNullOrEmpty(unitId) || !dashboard || !dashboard.striker || !dashboard.striker.catalog || dashboard.striker.catalog.units == null)
+                return null;
+            return Array.Find(dashboard.striker.catalog.units, u => u != null && u.id == unitId);
+        }
+        public Sprite Portrait(ShopItemDefinition item)
+        {
+            if (item == null) return null;
+            if (IsSkin(item))
+            {
+                var active = dashboard ? dashboard.ActiveUnit : null;
+                return active != null ? (GundamFullBodyPortrait.Get(active) ?? active.CardPortrait) : item.icon;
+            }
+            if (item.code != null && item.code.StartsWith("gundam:"))
+            {
+                var unit = FindUnit(item.code.Substring(7));
+                if (unit != null) return GundamFullBodyPortrait.Get(unit) ?? unit.CardPortrait ?? item.icon;
+            }
+            return item.icon;
+        }
         void ChangeQuantity(int delta){if(catalog.items[selectedItem].code.StartsWith("gundam:")||IsSkin(catalog.items[selectedItem]))return;purchaseQuantity=Mathf.Clamp(purchaseQuantity+delta,1,99);ShowItem(selectedItem);}
         public void Open()
         {
@@ -120,24 +161,55 @@ namespace GundamLobby
         static string LocalizedCatalogDescription(ShopItemDefinition item, GameItem definition)
         {
             if (definition != null) return definition.description;
-            if (item.code == "gundam:Unicorn") return "Gundam khởi đầu cân bằng giữa giáp và hỏa lực chùm tia. Sở hữu chế độ Psycho-Frame mạnh mẽ trong chiến đấu.";
+            if (item.code == "gundam:Unicorn") return "Gundam chiến đấu cân bằng giữa giáp và hỏa lực chùm tia. Sở hữu chế độ Khung Tâm Linh Thức Tỉnh mạnh mẽ trong chiến đấu.";
             if (item.code == "gundam:StrikeRouge") return "Strike Rouge Ootori có thể điều khiển trực tiếp với 4 kỹ năng tấn công tầm xa, tên lửa dẫn đường và Đại Đao Chống Chiến Hạm.";
             if (item.code != null && item.code.StartsWith("skin:")) return "Ngoại hình tùy chỉnh cao cấp cho Gundam. Chỉ thay đổi diện mạo chiến đấu, không ảnh hưởng chỉ số.";
             return VietnameseLocalizer.Translate(item.description);
         }
         public void ShowItem(int index)
         {
-            if(index<0||index>=catalog.items.Length)return;selectedItem=index;var item=catalog.items[index];filterPanel.SetActive(false);detailPanel.SetActive(true);
+            if(index<0||index>=catalog.items.Length)return;
+            if(!detailPanel.activeSelf||selectedItem!=index)purchaseQuantity=1;
+            selectedItem=index;var item=catalog.items[index];filterPanel.SetActive(false);detailPanel.SetActive(true);
             bool gundam=item.code.StartsWith("gundam:"),skin=IsSkin(item),unique=gundam||skin;var definition=GameItems.Find(item.code);bool owned=Owns(item);int qty=unique?1:purchaseQuantity;
-            detailTitle.text=definition!=null?definition.name:VietnameseLocalizer.Translate(item.title);detailCategory.text=VietnameseLocalizer.Translate(catalog.categories[item.category])+"  /  "+RarityName(item.rarity);detailDescription.text=LocalizedCatalogDescription(item,definition);
+            detailTitle.text=DisplayTitle(item);detailCategory.text=VietnameseLocalizer.Translate(catalog.categories[item.category])+"  /  "+RarityName(item.rarity);detailDescription.text=LocalizedCatalogDescription(item,definition);
             detailDescription.rectTransform.sizeDelta=new Vector2(620,116);detailDescription.overflowMode=TextOverflowModes.Ellipsis;
-            detailPrice.text=((long)Price(item)*qty).ToString("N0")+" "+Currency(item);detailPrice.color=skin?ProgressionUi.Cyan:new Color(.88f,.75f,.48f);
-            detailMeta.text=skin?"CHO "+dashboard.ActiveUnit.displayName+"  /  "+(owned?"ĐÃ SỞ HỮU SKIN":"CHỈ ĐỔI NGOẠI HÌNH · KHÔNG TĂNG CHỈ SỐ"):gundam?(owned?"ĐÃ SỞ HỮU VĨNH VIỄN":"MỞ KHÓA GUNDAM CHIẾN ĐẤU"):"TRONG KHO  "+PlayerProgress.Count(item.code)+"   /   SỐ LƯỢNG  "+qty+"\n"+(definition!=null?definition.Action:"");
+            long totalPrice=(long)Price(item)*qty;
+            bool uniqueOwned=unique&&owned;
+            bool skinEquipped=skin&&owned&&PlayerProgress.EquippedSkin(dashboard.ActiveUnit.id)==SkinIndex(item);
+            bool hasBagSpace=unique||item.code=="fcore"||PlayerProgress.Count(item.code)>0||PlayerProgress.UsedSlots<PlayerProgress.InventorySlots;
+            bool ownsUnitForSkin=!skin||PlayerProgress.OwnsGundam(dashboard.ActiveUnit.id);
+            detailPrice.text=uniqueOwned?"ĐÃ MUA":totalPrice.ToString("N0")+" "+Currency(item);
+            detailPrice.color=uniqueOwned?new Color(.35f,.95f,.66f):(skin?ProgressionUi.Cyan:new Color(.88f,.75f,.48f));
+            detailMeta.text=skin?"CHO "+dashboard.ActiveUnit.displayName+"  /  "+(skinEquipped?"ĐÃ MUA · ĐANG TRANG BỊ":owned?"ĐÃ MUA · SẴN SÀNG TRANG BỊ":"CHỈ ĐỔI NGOẠI HÌNH · KHÔNG TĂNG CHỈ SỐ"):gundam?(owned?"ĐÃ MUA · SỞ HỮU VĨNH VIỄN":"MỞ KHÓA GUNDAM CHIẾN ĐẤU"):"TRONG KHO  "+PlayerProgress.Count(item.code)+"   /   SỐ LƯỢNG  "+qty+"\n"+(definition!=null?definition.Action:"");
             quantityLabel.text=qty.ToString();minus.gameObject.SetActive(!unique);plus.gameObject.SetActive(!unique);quantityLabel.gameObject.SetActive(!unique);
-            detailActionLabel.text=skin?(owned?"TRANG BỊ SKIN":"MỞ KHÓA SKIN"):owned?"ĐÃ SỞ HỮU":gundam?"MUA GUNDAM":"MUA  x"+qty;
-            detailFrame.gameObject.SetActive(false);detailIcon.gameObject.SetActive(unique);detailIcon.sprite=Portrait(item);detailIcon.preserveAspect=true;detailIcon.color=skin?GundamSkinBinding.Tint(SkinIndex(item)):Color.white;detailArtwork.gameObject.SetActive(!unique);if(!unique)detailArtwork.Show(item.code);
-            foreach(var c in detailIcon.transform.parent.GetComponentsInChildren<LobbyHeaderIcon>(true))if(c.name=="Credits icon"){c.symbol=skin?LobbyHeaderIcon.Symbol.Crystal:LobbyHeaderIcon.Symbol.Credits;c.color=detailPrice.color;c.SetVerticesDirty();}
-            int balance=skin?PlayerProgress.Crystals:PlayerProgress.Credits;var action=detailActionLabel.GetComponentInParent<Button>();action.interactable=skin&&owned||!owned&&balance>=(long)Price(item)*qty;
+            int balance=skin?PlayerProgress.Crystals:PlayerProgress.Credits;
+            bool canAfford=balance>=totalPrice;
+            bool canAction=skin?(owned?!skinEquipped:(ownsUnitForSkin&&canAfford)):gundam?(!owned&&canAfford):(hasBagSpace&&canAfford);
+            detailActionLabel.text=skin?(skinEquipped?"ĐANG TRANG BỊ":owned?"TRANG BỊ SKIN":!ownsUnitForSkin?"CHƯA SỞ HỮU GUNDAM":canAfford?"MỞ KHÓA SKIN":"KHÔNG ĐỦ CRYSTALS"):gundam?(owned?"ĐÃ MUA":canAfford?"MUA GUNDAM":"KHÔNG ĐỦ CREDITS"):!hasBagSpace?"KHO ĐỒ ĐẦY":!canAfford?"KHÔNG ĐỦ CREDITS":"MUA  x"+qty;
+            detailActionLabel.enableAutoSizing=true;detailActionLabel.fontSizeMin=16f;detailActionLabel.fontSizeMax=26f;detailActionLabel.textWrappingMode=TextWrappingModes.NoWrap;detailActionLabel.margin=new Vector4(12f,0f,12f,0f);
+            detailFrame.gameObject.SetActive(false);detailIcon.gameObject.SetActive(unique);detailIcon.sprite=Portrait(item);detailIcon.preserveAspect=true;detailIcon.color=skin?GundamSkinBinding.Tint(SkinIndex(item)):Color.white;
+            if(unique)
+            {
+                var rt=detailIcon.rectTransform;
+                rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(0f,1f);
+                rt.anchoredPosition=new Vector2(28f,-78f);
+                rt.sizeDelta=new Vector2(258f,334f);
+            }
+            detailArtwork.gameObject.SetActive(!unique);if(!unique)detailArtwork.Show(item.code);
+            foreach(var c in detailIcon.transform.parent.GetComponentsInChildren<LobbyHeaderIcon>(true))if(c.name=="Credits icon"){c.gameObject.SetActive(!uniqueOwned);c.symbol=skin?LobbyHeaderIcon.Symbol.Crystal:LobbyHeaderIcon.Symbol.Credits;c.color=detailPrice.color;c.SetVerticesDirty();}
+            var action=detailActionLabel.GetComponentInParent<Button>();
+            action.interactable=canAction;
+            var actHover=action?action.GetComponent<LobbyHover>():null;
+            var actShape=action?action.GetComponent<LobbyShape>():null;
+            if(actHover)actHover.enabled=canAction;
+            if(actShape)
+            {
+                actShape.color=canAction?new Color(.031f,.486f,.671f,1f):(uniqueOwned?new Color(.06f,.22f,.18f,.92f):new Color(.12f,.16f,.20f,.85f));
+                actShape.border=canAction?ProgressionUi.Cyan:(uniqueOwned?new Color(.35f,.95f,.66f,.9f):new Color(.35f,.42f,.48f,.6f));
+                actShape.SetVerticesDirty();
+            }
+            detailActionLabel.color=canAction?Color.white:(uniqueOwned?new Color(.45f,.96f,.72f):new Color(.62f,.70f,.76f));
             ShopItemShown?.Invoke(this,index,item);
             if(IsComingSoon(item))
             {
@@ -152,6 +224,7 @@ namespace GundamLobby
         {
             var item=catalog.items[selectedItem];string message;bool bought=false;
             if(IsComingSoon(item)){Notify(GundamGame.Loc.Get("cosmetic.comingSoon"));return;}
+            if(!IsSkin(item)&&Owns(item)){Notify("Bạn đã mua Gundam này rồi.");ShowItem(selectedItem);return;}
             if(IsSkin(item))
             {
              int index=SkinIndex(item);string id=dashboard.ActiveUnit.id;

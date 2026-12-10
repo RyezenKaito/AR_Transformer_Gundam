@@ -31,7 +31,9 @@ namespace GundamGame.BossDomain
 
         bool domainTriggered;
         bool domainRunning;
-        GUIStyle demoPillStyle;
+        bool waitingCoopTeammates;
+        string coopWaitStatus = "";
+        GUIStyle demoPillStyle, coopWaitBoxStyle, coopWaitTitleStyle, coopWaitSubStyle;
 
         public bool IsDomainRunning => domainRunning;
 
@@ -76,6 +78,8 @@ namespace GundamGame.BossDomain
         void OnDestroy()
         {
             if (finisherBoss) finisherBoss.ClashRequested -= OnFinisherRequested;
+            GundamLobby.OnlineBattleSync.DomainStartReceived -= OnRemoteCoopDomainStart;
+            GundamLobby.OnlineBattleSync.CoopDomainRunning = false;
         }
 
         public void Bind(CharacterBattlePackage pkg, DemoFighter boss, Canvas battleHudCanvas, TMP_FontAsset font = null)
@@ -98,7 +102,7 @@ namespace GundamGame.BossDomain
 
             bossHud = gameObject.AddComponent<BossHudBar>();
             string hudName = isAuthoredBoss ? boss.displayName : (!string.IsNullOrEmpty(config.bossDisplayName) ? config.bossDisplayName : boss.displayName);
-            bossHud.Bind(boss, hudName, config.bossSubtitle, config.domainTriggerHpRatio, font);
+            bossHud.Bind(boss, hudName, config.bossSubtitle, config.domainTriggerHpRatio, font, battleHudCanvas);
 
             transitionFx = gameObject.AddComponent<BossDomainTransitionFX>();
             transitionFx.Initialize(font);
@@ -107,14 +111,32 @@ namespace GundamGame.BossDomain
             audition.Initialize(config, font);
 
             package.SetEnemyTurnInterceptor(TryInterceptBossTurn);
+            GundamLobby.OnlineBattleSync.DomainStartReceived += OnRemoteCoopDomainStart;
+            var existingDomain = GundamLobby.OnlineBattleSync.LatestDomainState;
+            if (existingDomain != null && existingDomain.active && !domainTriggered)
+                OnRemoteCoopDomainStart(existingDomain);
+        }
+
+        void OnRemoteCoopDomainStart(GundamLobby.OnlineBattleSync.DomainStateDto domain)
+        {
+            if (finisherMode || domainTriggered || domainRunning || !bossFighter || !bossFighter.IsAlive || !package || package.Victory || package.Defeat)
+                return;
+            // Dead or non-participating pilots NEVER enter Audition and NEVER block alive teammates!
+            if (package.player && !package.player.IsAlive) return;
+            if (!GundamLobby.OnlineBattleSync.IsLocalPilotInDomain(domain)) return;
+            domainTriggered = true;
+            StartCoroutine(ExecuteFactoryAuditionSequence(resumeTurnFlowOnExit: false));
         }
 
         void Update()
         {
             if (!bossFighter || domainTriggered || domainRunning || !package || package.Victory || package.Defeat) return;
+            if (package.player && !package.player.IsAlive) return;
 
             var kb = Keyboard.current;
-            if (!finisherMode && kb != null && kb.f9Key.wasPressedThisFrame && GundamGame.Administration.AdminAuthorizationService.IsAdmin)
+            bool adminDemoAllowed = GundamGame.Administration.AdminAuthorizationService.IsAdmin
+                && (!GundamLobby.OnlineSquadPanel.LastLaunchedRoomIsActive() || GundamLobby.OnlineSquadPanel.IsAllAdminCoopDemoRoom());
+            if (!finisherMode && kb != null && kb.f9Key.wasPressedThisFrame && adminDemoAllowed)
                 TriggerDemoDomainNow();
         }
 
@@ -125,11 +147,19 @@ namespace GundamGame.BossDomain
         public void TriggerDemoDomainNow()
         {
             if (domainTriggered || domainRunning || !bossFighter || !bossFighter.IsAlive) return;
+            if (package && package.player && !package.player.IsAlive) return;
             if(GundamGame.Administration.BattleDebugSession.Current)GundamGame.Administration.BattleDebugSession.Current.Touch();
-            // Bring Boss smoothly right to 49% HP if still above 50% so threshold rule is authentically honored!
-            int targetHp = Mathf.Max(1, Mathf.FloorToInt(bossFighter.maxHealth * (config.domainTriggerHpRatio - 0.01f)));
-            if (bossFighter.Health > targetHp)
-                bossFighter.TakeDamage(bossFighter.Health - targetHp);
+            if (GundamLobby.OnlineBattleSync.IsCoopOnline)
+            {
+                GundamLobby.OnlineBattleSync.NotifyCoopDomainStart(force: true, triggerRatio: config.domainTriggerHpRatio);
+            }
+            else
+            {
+                // Bring Boss smoothly right to 49% HP if still above 50% so threshold rule is authentically honored!
+                int targetHp = Mathf.Max(1, Mathf.FloorToInt(bossFighter.maxHealth * (config.domainTriggerHpRatio - 0.01f)));
+                if (bossFighter.Health > targetHp)
+                    bossFighter.TakeDamage(bossFighter.Health - targetHp);
+            }
             domainTriggered = true;
             StartCoroutine(ExecuteFactoryAuditionSequence(resumeTurnFlowOnExit: false));
         }
@@ -138,10 +168,15 @@ namespace GundamGame.BossDomain
         {
             if (domainTriggered || domainRunning || !bossFighter || actingEnemy != bossFighter || !bossFighter.IsAlive)
                 return false;
+            if (package && package.player && !package.player.IsAlive)
+                return false;
 
             float hpRatio = bossFighter.Health / (float)Mathf.Max(1, bossFighter.maxHealth);
             if (hpRatio > config.domainTriggerHpRatio)
                 return false;
+
+            if (GundamLobby.OnlineBattleSync.IsCoopOnline)
+                GundamLobby.OnlineBattleSync.NotifyCoopDomainStart(force: false, triggerRatio: config.domainTriggerHpRatio);
 
             domainTriggered = true;
             StartCoroutine(ExecuteFactoryAuditionSequence(resumeTurnFlowOnExit: true));
@@ -151,6 +186,7 @@ namespace GundamGame.BossDomain
         IEnumerator ExecuteFactoryAuditionSequence(bool resumeTurnFlowOnExit)
         {
             domainRunning = true;
+            GundamLobby.OnlineBattleSync.CoopDomainRunning = true;
             package.SetPaused(true);
             if (bossHud) bossHud.MarkDomainTriggered();
             if (bossVisual) bossVisual.SetEnraged(true);
@@ -200,6 +236,7 @@ namespace GundamGame.BossDomain
                 {
                     if (storyBattleHudCanvas) storyBattleHudCanvas.enabled = false;
                     if (bossHud) bossHud.SetVisible(false);
+                    GundamLobby.OnlineBattleSync.SetCoopHudVisible(false);
 
                     // Hide Orbital Frontier environment roots cleanly (preserve StoryArenaHost & Battle Roster!)
                     var mainScene = gameObject.scene;
@@ -280,7 +317,12 @@ namespace GundamGame.BossDomain
                 domainCamera: domainCam,
                 stageBeatRings: domainBeatRings);
 
-            // 3. APPLY EXACT -50% HP PENALTY TO BOSS (WIN) OR PLAYER (LOSE)
+            // 3. APPLY OUTCOME:
+            //    - Online Co-op: submit result to authoritative Server, wait for teammates to finish,
+            //      then let Server apply the single aggregated Boss outcome (2/2=-50%+Break, 1/2=-25%, 0/2=+25% Armor)
+            //      so Boss HP is NEVER double-subtracted!
+            //    - Solo / Offline: apply classic local -50% HP to Boss (Win) or Player (Lose).
+            bool exitWinBanner = result.playerWon;
             if (finisherMode)
             {
                 // Campaign finisher: win destroys the boss, lose lets it recover.
@@ -289,6 +331,82 @@ namespace GundamGame.BossDomain
                 if (package.unicorn) package.unicorn.CompleteChallengeExecution();
                 if (package.extreme) package.extreme.CompleteChallengeExecution();
                 if (package.rouge && package.rouge.presentation) package.rouge.presentation.CompleteExecutionClash();
+            }
+            else if (GundamLobby.OnlineBattleSync.IsCoopOnline)
+            {
+                int auditionScore = result.perfectCount * 100 + result.phrasesCleared * 50 + result.maxCombo * 10;
+                GundamLobby.OnlineBattleSync.SubmitCoopDomainResult(result.playerWon, auditionScore, result.mistakes);
+
+                // Wait for the HTTP submit first (fast when solo survivor 1/1; no waiting popup shown if alone!)
+                float waitStart = Time.unscaledTime;
+                const float maxWaitSeconds = 40f;
+                GundamLobby.OnlineBattleSync.DomainStateDto resolvedState = null;
+
+                while (Time.unscaledTime - waitStart < maxWaitSeconds)
+                {
+                    var dom = GundamLobby.OnlineBattleSync.LatestDomainState;
+                    if (dom != null && dom.resolved)
+                    {
+                        resolvedState = dom;
+                        break;
+                    }
+                    // If server rejected/404 (e.g. legacy backend or offline drop), exit immediately instead of stalling 40s!
+                    if (GundamLobby.OnlineBattleSync.CoopDomainResultSent && GundamLobby.OnlineBattleSync.CoopDomainResultFailed && dom == null)
+                        break;
+
+                    int aliveTotal = (dom != null && dom.totalCount > 0)
+                        ? dom.totalCount
+                        : Mathf.Max(1, GundamLobby.OnlineBattleSync.AliveCoopParticipantCount);
+
+                    // If only 1 alive pilot remains in Co-op, never wait for dead/departed teammates!
+                    if (aliveTotal <= 1 && GundamLobby.OnlineBattleSync.CoopDomainResultSent)
+                        break;
+
+                    if (aliveTotal > 1 && (Time.unscaledTime - waitStart > 0.25f || GundamLobby.OnlineBattleSync.CoopDomainResultSent))
+                    {
+                        waitingCoopTeammates = true;
+                        int rep = dom != null ? Mathf.Max(1, dom.reportedCount) : 1;
+                        int rem = Mathf.Max(0, Mathf.CeilToInt(maxWaitSeconds - (Time.unscaledTime - waitStart)));
+                        coopWaitStatus = $"ĐANG CHỜ ĐỒNG ĐỘI HOÀN THÀNH LÃNH ĐỊA...  ({rep}/{aliveTotal})  ·  {rem}s";
+                    }
+                    else
+                    {
+                        waitingCoopTeammates = false;
+                    }
+                    yield return null;
+                }
+                waitingCoopTeammates = false;
+
+                if (resolvedState != null)
+                {
+                    exitWinBanner = resolvedState.winnersCount > 0;
+                    if (!string.IsNullOrEmpty(resolvedState.summary))
+                    {
+                        transitionFx.WinBanner = resolvedState.summary;
+                        transitionFx.LoseBanner = resolvedState.summary;
+                    }
+                    // Perfect Co-op break (all alive participants won): bonus Burst refill for local pilot!
+                    if (result.playerWon && resolvedState.winnersCount >= resolvedState.totalCount && resolvedState.totalCount > 0)
+                        package.FillBurst();
+                }
+                else
+                {
+                    // Solo-survivor / legacy-server fallback: apply normal local -50% HP to Boss (Win) or Player (Lose)
+                    if (result.playerWon)
+                    {
+                        int dmg = config.bossPenaltyMode == DomainHpPenaltyMode.PercentOfMaxHp
+                            ? Mathf.CeilToInt(bossFighter.maxHealth * config.hpPenaltyFraction)
+                            : Mathf.CeilToInt(bossFighter.Health * config.hpPenaltyFraction);
+                        bossFighter.TakeDamage(Mathf.Max(1, dmg));
+                    }
+                    else
+                    {
+                        int dmg = config.playerPenaltyMode == DomainHpPenaltyMode.PercentOfMaxHp
+                            ? Mathf.CeilToInt(package.player.maxHealth * config.hpPenaltyFraction)
+                            : Mathf.CeilToInt(package.player.Health * config.hpPenaltyFraction);
+                        package.player.ReceivePreciseCombatHit(Mathf.Max(1, dmg), 0f, 1f, config.playerHealthFloor);
+                    }
+                }
             }
             else if (result.playerWon)
             {
@@ -307,7 +425,7 @@ namespace GundamGame.BossDomain
 
             // 4. EXIT BLUR & SHATTER TRANSITION BACK TO ORBITAL FRONTIER!
             yield return transitionFx.PlayExitTransition(
-                result.playerWon,
+                exitWinBanner,
                 onMidpointRestore: () =>
                 {
                     if (domainCam) domainCam.enabled = false;
@@ -322,6 +440,7 @@ namespace GundamGame.BossDomain
 
                     if (storyBattleHudCanvas) storyBattleHudCanvas.enabled = true;
                     if (bossHud) bossHud.SetVisible(true);
+                    GundamLobby.OnlineBattleSync.SetCoopHudVisible(true);
                 },
                 sfxSource: audition.SfxSource,
                 bassDrop: audition.BassDropClip);
@@ -331,6 +450,7 @@ namespace GundamGame.BossDomain
                 yield return SceneManager.UnloadSceneAsync(loadedFactoryScene);
 
             domainRunning = false;
+            GundamLobby.OnlineBattleSync.CoopDomainRunning = false;
             package.SetPaused(false);
             if (resumeTurnFlowOnExit || !bossFighter.IsAlive || !package.player.IsAlive)
                 package.ResumeAfterExternalDomain();
@@ -338,7 +458,30 @@ namespace GundamGame.BossDomain
 
         void OnGUI()
         {
-            if(finisherMode || !GundamGame.Administration.AdminAuthorizationService.IsAdmin)return;
+            if (waitingCoopTeammates)
+            {
+                if (coopWaitBoxStyle == null)
+                {
+                    coopWaitBoxStyle = new GUIStyle(GUI.skin.box);
+                    coopWaitTitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                    coopWaitTitleStyle.normal.textColor = new Color(0.28f, 0.94f, 1f);
+                    coopWaitSubStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                    coopWaitSubStyle.normal.textColor = new Color(1f, 0.88f, 0.45f);
+                }
+                float bw = Mathf.Min(Screen.width - 40f, 680f), bh = 104f;
+                var rect = new Rect((Screen.width - bw) * 0.5f, (Screen.height - bh) * 0.5f, bw, bh);
+                Color prev = GUI.color;
+                GUI.color = new Color(0.02f, 0.05f, 0.10f, 0.92f);
+                GUI.DrawTexture(rect, Texture2D.whiteTexture);
+                GUI.color = prev;
+                GUI.Box(rect, "", coopWaitBoxStyle);
+                GUI.Label(new Rect(rect.x + 16f, rect.y + 14f, rect.width - 32f, 36f), "ĐỒNG BỘ LÃNH ĐỊA TỔ ĐỘI", coopWaitTitleStyle);
+                GUI.Label(new Rect(rect.x + 16f, rect.y + 54f, rect.width - 32f, 34f), coopWaitStatus, coopWaitSubStyle);
+                return;
+            }
+            bool adminDemoAllowed = GundamGame.Administration.AdminAuthorizationService.IsAdmin
+                && (!GundamLobby.OnlineSquadPanel.LastLaunchedRoomIsActive() || GundamLobby.OnlineSquadPanel.IsAllAdminCoopDemoRoom());
+            if(finisherMode || !adminDemoAllowed || (package && package.player && !package.player.IsAlive))return;
             if (domainTriggered || domainRunning || !bossFighter || !bossFighter.IsAlive || !package || package.Cinematic || package.Victory || package.Defeat)
                 return;
 
@@ -347,9 +490,13 @@ namespace GundamGame.BossDomain
                 demoPillStyle = new GUIStyle(GUI.skin.button) { fontSize = 12, fontStyle = FontStyle.Bold };
                 demoPillStyle.normal.textColor = new Color(1f, 0.85f, 0.34f);
             }
-            // Clickable Demo button right beside AI HUD [B/F3] so presenter can test Factory Audition anytime!
-            float w = 176f, h = 28f;
-            if (GUI.Button(new Rect((Screen.width * 0.5f) + 76f, 12f, w, h), GundamGame.Loc.Text("THỬ VŨ ĐIỆU [F9]"), demoPillStyle))
+            // Compact responsive button right beside AI HUD [B/F3] cleanly above BossBarPanel on every resolution
+            float uiScale = Mathf.Clamp(Screen.height / 1080f, 0.62f, 1.15f);
+            float h = Mathf.Round(Mathf.Clamp(28f * uiScale, 20f, 30f));
+            float w = Mathf.Round(176f * uiScale);
+            float y = Mathf.Round(Mathf.Max(4f, 10f * uiScale));
+            demoPillStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(12f * uiScale, 10f, 13f));
+            if (GUI.Button(new Rect((Screen.width * 0.5f) + Mathf.Round(74f * uiScale), y, w, h), GundamGame.Loc.Text("THỬ VŨ ĐIỆU [F9]"), demoPillStyle))
                 TriggerDemoDomainNow();
         }
     }

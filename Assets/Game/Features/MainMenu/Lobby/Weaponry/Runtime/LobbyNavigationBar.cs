@@ -31,7 +31,7 @@ namespace GundamLobby
         void OnEnable() { Refresh(); }
         public void Refresh()
         {
-            if(!dashboard)return;
+            if(!dashboard||!dashboard.lobby)return;
             var data=dashboard.lobby.GetComponent<LobbyScreenData>();
             playerLabel.text=PlayerProgress.CommanderName;
             var unit=dashboard.ActiveUnit;
@@ -59,7 +59,7 @@ namespace GundamLobby
             shape.color=hover.normal;shape.border=selected?new Color(.125f,.785f,.965f):new Color(.13f,.275f,.33f);
             shape.SetVerticesDirty();
         }
-        void LateUpdate(){if(dashboard&&(lastModel!=dashboard.lobby.gundamPrefab||progressVersion!=PlayerProgress.Version))Refresh();}
+        void LateUpdate(){if(dashboard&&dashboard.lobby&&(lastModel!=dashboard.lobby.gundamPrefab||progressVersion!=PlayerProgress.Version))Refresh();}
         public void OpenLaboratory(){var menu=GetComponent<LaboratoryDropdown>();if(menu)menu.Toggle();else dashboard.OpenLaboratory();}
         public void OpenBattle(){dashboard.Battle();}
         public void OpenShop(){dashboard.Shop();}

@@ -208,8 +208,8 @@ namespace GundamGame.Challenge
             Label(v.content,"Title","SOLAR CONQUEST",.18f,.89f,.68f,.95f,43,White,true);
             v.coins=Label(v.content,"Coin value","",.75f,.9f,.84f,.945f,25,White,true);
             v.crystals=Label(v.content,"Crystal value","",.875f,.9f,.97f,.945f,25,Cyan,true);
-            Label(v.content,"Coin label","COIN",.75f,.947f,.84f,.975f,13,Muted);
-            Label(v.content,"Crystal label","MANACRYSTAL",.875f,.947f,.97f,.975f,13,Muted);
+            Label(v.content,"Coin label","CREDITS",.75f,.947f,.84f,.975f,13,Muted);
+            Label(v.content,"Crystal label","CRYSTALS",.875f,.947f,.97f,.975f,13,Muted);
             Image(v.content,"Header divider",.03f,.875f,.97f,.876f,new Color(.27f,.61f,.72f,.32f));
             v.selectedName=Label(v.content,"Selected planet","MERCURY",.04f,.765f,.65f,.84f,58,Cyan,true);
             v.coordinates=Label(v.content,"Sector location","",.043f,.727f,.65f,.766f,16,Muted);

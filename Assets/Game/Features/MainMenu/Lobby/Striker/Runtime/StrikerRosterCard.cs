@@ -22,14 +22,26 @@ namespace GundamLobby
                 if (roleLabel && roleLabel.font != vf) roleLabel.font = vf;
                 if (activeLabel && activeLabel.font != vf) activeLabel.font = vf;
             }
+            bool owned = PlayerProgress.OwnsGundam(unit.id);
+            bool vi = VietnameseLocalizer.IsVietnamese;
             titleLabel.text = unit.displayName;
             roleLabel.text = VietnameseLocalizer.Translate(unit.role);
-            activeLabel.text = "ĐANG DÙNG";
-            portrait.sprite = unit.CardPortrait;portrait.preserveAspect=true;
-            portrait.enabled = unit.CardPortrait;
+            activeLabel.text = equipped
+                ? (vi ? "ĐANG DÙNG" : "ACTIVE")
+                : (owned ? (vi ? "ĐÃ MUA" : "OWNED") : (vi ? "CHƯA MUA" : "LOCKED"));
+            activeLabel.color = equipped
+                ? new Color(.125f, .785f, .965f, 1f)
+                : (owned ? new Color(.35f, .95f, .66f, 1f) : new Color(.95f, .74f, .35f, .92f));
+            activeLabel.enableAutoSizing = true;
+            activeLabel.fontSizeMin = 11f;
+            activeLabel.fontSizeMax = 15f;
+            activeLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            var fullSprite = GundamFullBodyPortrait.Get(unit) ?? unit.CardPortrait;
+            portrait.sprite = fullSprite; portrait.preserveAspect = true;
+            portrait.enabled = fullSprite != null;
             selectedBorder.SetActive(selected);
             selectedCheck.SetActive(selected);
-            activeLabel.gameObject.SetActive(equipped);
+            activeLabel.gameObject.SetActive(true);
         }
     }
 }

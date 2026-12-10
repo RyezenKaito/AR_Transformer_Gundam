@@ -72,7 +72,8 @@ namespace GundamGame
                     Toggle("settings.damageNumbers",s.damageNumbers,v=>s.damageNumbers=v);
                     Cycle("settings.battleSpeed",new[]{"1×","1.5×","2×"},s.battleSpeed>=2?2:s.battleSpeed>=1.5?1:0,v=>s.battleSpeed=v==2?2:v==1?1.5f:1);break;
                 case 4:
-                    Label(AuthSession.Username+"  /  "+PlayerProgress.CommanderName);
+                    AccountHeader();
+                    row=1;right=false;
                     Action("settings.pull",()=>CloudSyncClient.PullFromCloud());Action("settings.push",()=>CloudSyncClient.PushToCloud());
                     if(CloudSyncClient.HasConflict){Action("cloud.keepLocal",()=>CloudSyncClient.ResolveConflict(true));Action("cloud.useRemote",()=>CloudSyncClient.ResolveConflict(false));}
                     Action("settings.feedback",()=>BetaFeedbackOverlay.Open());
@@ -100,7 +101,7 @@ namespace GundamGame
         {
             var p=Next();ProgressionUi.Text(key,Loc.Get(key),body,font,p.x,p.y,700,28,20,ProgressionUi.Muted);
             var box=ProgressionUi.Shape(key+" Field",body,p.x,p.y+32,700,48,new Color(.035f,.09f,.12f),ProgressionUi.Cyan);box.raycastTarget=true;
-            var text=ProgressionUi.Text("Value",value,box.transform,font,14,0,672,48,23,Color.white);
+            var text=ProgressionUi.Text("Value",value,box.transform,font,14,0,672,48,23,Color.white);text.enableAutoSizing=false;text.alignment=TextAlignmentOptions.MidlineLeft;
             var field=box.gameObject.AddComponent<TMP_InputField>();field.textViewport=box.rectTransform;field.textComponent=(TextMeshProUGUI)text;field.targetGraphic=box;field.text=value;field.characterLimit=180;field.onEndEdit.AddListener(v=>setter(v.Trim()));
         }
         IEnumerator Quit()
@@ -112,8 +113,37 @@ namespace GundamGame
             Application.Quit();
             #endif
         }
+        void AccountHeader()
+        {
+            bool vi = VietnameseLocalizer.IsVietnamese;
+            var banner = ProgressionUi.Shape("Account Identity Card", body, 0, 0, 1460, 74, new Color(.024f, .068f, .102f, .96f), new Color(.14f, .40f, .52f, .88f));
+            banner.cut = 10f;
+            ProgressionUi.Shape("Account Accent", banner.transform, 0, 0, 5, 74, ProgressionUi.Cyan, Color.clear);
+            string user = string.IsNullOrEmpty(AuthSession.Username) ? CloudSyncClient.PlayerId : AuthSession.Username;
+            string cmd = string.IsNullOrEmpty(PlayerProgress.CommanderName) ? user : PlayerProgress.CommanderName;
+            string srv = string.IsNullOrEmpty(AuthSession.ActiveServerCode) ? AuthSession.SelectedServerCode : AuthSession.ActiveServerCode;
+            string identity = vi
+                ? $"TÀI KHOẢN:  {user}   ·   CHỈ HUY:  {cmd} (CẤP {PlayerProgress.CommanderLevel})   ·   MÁY CHỦ:  {srv}"
+                : $"ACCOUNT:  {user}   ·   COMMANDER:  {cmd} (LV. {PlayerProgress.CommanderLevel})   ·   SERVER:  {srv}";
+            var idTxt = ProgressionUi.Text("Account Identity", identity, banner.transform, font, 24, 0, 1080, 74, 23, Color.white);
+            idTxt.enableAutoSizing = true; idTxt.fontSizeMin = 17f; idTxt.fontSizeMax = 23f; idTxt.textWrappingMode = TextWrappingModes.NoWrap; idTxt.overflowMode = TextOverflowModes.Ellipsis;
+
+            bool live = CloudSyncClient.IsOnline;
+            string status = live
+                ? (vi ? "●  TRỰC TUYẾN" : "●  ONLINE")
+                : (vi ? "●  NGOẠI TUYẾN" : "●  OFFLINE");
+            var stTxt = ProgressionUi.Text("Account Status", status, banner.transform, font, 1120, 0, 316, 74, 20, live ? new Color(.35f, .95f, .66f, 1f) : new Color(1f, .78f, .38f, 1f));
+            stTxt.alignment = TextAlignmentOptions.MidlineRight;
+            stTxt.enableAutoSizing = true; stTxt.fontSizeMin = 15f; stTxt.fontSizeMax = 20f; stTxt.textWrappingMode = TextWrappingModes.NoWrap;
+        }
         void Label(string text){var p=Next();ProgressionUi.Text("Account",text,body,font,p.x,p.y,700,80,24,Color.white);}
-        void Action(string key,Action action){var p=Next();ProgressionUi.Button(key,Loc.Get(key),body,font,p.x,p.y,700,58,()=>action());}
+        void Action(string key,Action action)
+        {
+            var p=Next();
+            var btn=ProgressionUi.Button(key,Loc.Get(key),body,font,p.x,p.y,700,58,()=>action());
+            var lbl=btn.GetComponentInChildren<TMP_Text>();
+            if(lbl){lbl.enableAutoSizing=true;lbl.fontSizeMin=16f;lbl.fontSizeMax=22f;lbl.textWrappingMode=TextWrappingModes.NoWrap;lbl.margin=new Vector4(16f,0f,16f,0f);}
+        }
         void Cycle(string key,string[] labels,int index,Action<int> setter)
         {
             var p=Next();ProgressionUi.Text(key,Loc.Get(key),body,font,p.x,p.y,700,28,21,ProgressionUi.Muted);

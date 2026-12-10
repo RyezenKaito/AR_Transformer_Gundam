@@ -44,6 +44,7 @@ namespace GundamLobby
             public float maxArmor;
             public int totalDamage;
             public bool alive;
+            public bool left;
         }
 
         [Serializable]
@@ -61,12 +62,28 @@ namespace GundamLobby
         }
 
         [Serializable]
+        public sealed class DomainStateDto
+        {
+            public bool active;
+            public bool triggered;
+            public bool resolved;
+            public int winnersCount;
+            public int totalCount;
+            public int reportedCount;
+            public int bossDamageApplied;
+            public string summary;
+            public int timeoutSeconds;
+            public string[] participants;
+        }
+
+        [Serializable]
         class BattleStateDto
         {
             public string code;
             public string mode;
             public string winner;
             public int seq;
+            public bool allAdminDemo;
             public string activeTurnPlayerId;
             public int turnNumber;
             public bool aborted;
@@ -75,6 +92,7 @@ namespace GundamLobby
             public PlayerStateDto[] players;
             public string[] feed;
             public ActionMetaDto lastAction;
+            public DomainStateDto domain;
         }
 
         [Serializable]
@@ -110,6 +128,70 @@ namespace GundamLobby
         public static string PvpIncomingMove { get; private set; } = "";
         public static DemoFighter PvpIncomingAttacker { get; private set; }
         public static event Action<BattleReactionResult> PvpReactionResolved;
+
+        // Synchronized Co-op Boss Domain (Audition) bridge
+        public static bool IsCoopOnline => activeInstance != null && !activeInstance.isPvp && !string.IsNullOrEmpty(activeInstance.roomCode);
+        public static bool IsAllAdminCoopDemo => IsCoopOnline && activeInstance.isAllAdminCoopDemo;
+        public static bool CoopDomainRunning { get; set; }
+        public static bool CoopDomainResultSent { get; private set; }
+        public static bool CoopDomainResultFailed { get; private set; }
+        public static DomainStateDto LatestDomainState => activeInstance != null ? activeInstance.latestDomain : null;
+        public static int AliveCoopParticipantCount
+        {
+            get
+            {
+                if (!activeInstance) return 1;
+                var dom = activeInstance.latestDomain;
+                if (dom != null && dom.active)
+                {
+                    if (dom.participants != null && dom.participants.Length > 0) return dom.participants.Length;
+                    if (dom.totalCount > 0) return dom.totalCount;
+                }
+                if (activeInstance.latestBattle != null && activeInstance.latestBattle.players != null)
+                {
+                    int alive = 0;
+                    foreach (var p in activeInstance.latestBattle.players)
+                        if (p != null && !p.left && p.alive && p.hp > 0) alive++;
+                    if (alive > 0) return alive;
+                }
+                return activeInstance.playerFighter && activeInstance.playerFighter.IsAlive ? 1 : 0;
+            }
+        }
+        public static bool IsLocalPilotInDomain(DomainStateDto dom)
+        {
+            if (activeInstance && activeInstance.playerFighter && !activeInstance.playerFighter.IsAlive)
+                return false;
+            if (dom != null && dom.participants != null && dom.participants.Length > 0)
+            {
+                string myId = CloudSyncClient.PlayerId;
+                foreach (var pid in dom.participants)
+                    if (pid == myId) return true;
+                return false;
+            }
+            return true;
+        }
+        public static event Action<DomainStateDto> DomainStartReceived;
+        public static event Action<DomainStateDto> DomainResolvedReceived;
+
+        public static void SetCoopHudVisible(bool visible)
+        {
+            if (activeInstance && activeInstance.onlineHudCanvas)
+                activeInstance.onlineHudCanvas.enabled = visible;
+        }
+
+        public static void NotifyCoopDomainStart(bool force = false, float triggerRatio = 0.50f)
+        {
+            if (!IsCoopOnline) return;
+            activeInstance.StartCoroutine(activeInstance.SendDomainStartRoutine(force, triggerRatio));
+        }
+
+        public static void SubmitCoopDomainResult(bool won, int score, int mistakes)
+        {
+            if (!IsCoopOnline) return;
+            CoopDomainResultSent = false;
+            CoopDomainResultFailed = false;
+            activeInstance.StartCoroutine(activeInstance.SendDomainResultRoutine(won, score, mistakes));
+        }
 
         static OnlineBattleSync activeInstance;
         static readonly HttpClient abortHttpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
@@ -178,8 +260,16 @@ namespace GundamLobby
         bool initialized;
         bool localLeaving;
         bool remoteAbortExitTriggered;
+        bool isAllAdminCoopDemo;
+        bool coopStandaloneFallback;
+        readonly HashSet<string> notifiedLeavers = new HashSet<string>();
         float lastBossActionSentAt = -10f;
         float nextPollAt;
+        DomainStateDto latestDomain;
+        BattleStateDto latestBattle;
+        bool localDomainStartFired;
+        bool localDomainResolvedFired;
+        Canvas onlineHudCanvas;
 
         // PvP turn-based state
         string activeTurnPlayerId = "";
@@ -263,6 +353,8 @@ namespace GundamLobby
             }
             playerFighter.ImpactReceived += OnPlayerImpact;
 
+            var launchedRoom = OnlineSquadPanel.LastLaunchedRoom;
+            isAllAdminCoopDemo = !isPvp && launchedRoom != null && launchedRoom.allAdminDemo;
             BuildOnlineHud(font);
             UpdateTurnBanner(null);
             CloudSyncClient.RoomEventReceived += OnWsEvent;
@@ -278,6 +370,9 @@ namespace GundamLobby
         void OnDestroy()
         {
             if (activeInstance == this) activeInstance = null;
+            CoopDomainRunning = false;
+            CoopDomainResultSent = false;
+            CoopDomainResultFailed = false;
             IsPvpTurnLocked = false;
             PvpReactionActive = false;
             PvpCanDefend = false;
@@ -350,7 +445,7 @@ namespace GundamLobby
                 clashBannerGroup.alpha = Mathf.MoveTowards(clashBannerGroup.alpha, goal, Time.unscaledDeltaTime * 6f);
             }
 
-            if (isTurnSynced && package)
+            if (isTurnSynced && package && !CoopDomainRunning)
             {
                 bool readyNow = package.PlayerReady;
                 if (!localActionInProgress && wasPlayerReady && !readyNow && !IsPvpTurnLocked)
@@ -392,10 +487,11 @@ namespace GundamLobby
                 wasPlayerReady = readyNow;
             }
 
-            if (!initialized || string.IsNullOrEmpty(roomCode)) return;
+            if (!initialized || coopStandaloneFallback || string.IsNullOrEmpty(roomCode)) return;
             if (Time.unscaledTime >= nextPollAt)
             {
-                nextPollAt = Time.unscaledTime + (isTurnSynced ? 1.0f : 2.5f);
+                bool domainActive = CoopDomainRunning || (latestDomain != null && latestDomain.active);
+                nextPollAt = Time.unscaledTime + (domainActive ? 0.75f : (isTurnSynced ? 1.0f : 2.5f));
                 StartCoroutine(PollBattleRoutine());
             }
         }
@@ -413,7 +509,9 @@ namespace GundamLobby
         void ApplyServerBattleState(BattleStateDto state, HitMetaDto hit, ActionMetaDto action = null)
         {
             if (state == null) return;
-            if (state.aborted && !localLeaving && !remoteAbortExitTriggered)
+            latestBattle = state;
+            if (!isPvp) isAllAdminCoopDemo = state.allAdminDemo;
+            if (state.aborted && isPvp && !localLeaving && !remoteAbortExitTriggered)
             {
                 StartCoroutine(RemoteAbortReturnToLobbyRoutine(state.abortedBy));
                 return;
@@ -544,14 +642,56 @@ namespace GundamLobby
                     }
                 }
 
-                // Sync teammate ally 3D Gundams' knocked-out state if a teammate falls
+                // Sync teammate ally 3D Gundams' knocked-out / left state
+                int remainingAliveCount = 0;
                 if (state.players != null)
                 {
                     foreach (var p in state.players)
                     {
-                        if (p.playerId == myId) continue;
-                        if (allyActors.TryGetValue(p.playerId, out var ally) && ally)
+                        if (!p.left && p.alive && p.hp > 0) remainingAliveCount++;
+                        if (p.playerId == myId)
+                        {
+                            // Apply server-authoritative personal HP penalty once Co-op Domain resolves
+                            if (state.domain != null && state.domain.resolved && !localDomainResolvedFired && playerFighter && p.hp >= 0 && playerFighter.Health != p.hp)
+                                playerFighter.ApplyRemoteSync(p.hp, p.armor, Mathf.Max(0, playerFighter.Health - p.hp), false);
+                            continue;
+                        }
+                        if (p.left && notifiedLeavers.Add(p.playerId))
+                        {
+                            string leftName = string.IsNullOrWhiteSpace(p.commanderName) ? "ĐỒNG ĐỘI" : p.commanderName.ToUpperInvariant();
+                            ShowClashBanner($"{leftName} ĐÃ RỜI TRẬN  ·  TIẾP TỤC CHIẾN ĐẤU!", false);
+                            if (allyActors.TryGetValue(p.playerId, out var leftAlly) && leftAlly)
+                                leftAlly.gameObject.SetActive(false);
+                        }
+                        else if (allyActors.TryGetValue(p.playerId, out var ally) && ally)
+                        {
                             ally.ApplyRemoteSync(p.hp, p.armor, 0, false);
+                        }
+                    }
+                }
+                if (isTurnSynced && remainingAliveCount <= 1 && playerFighter && playerFighter.IsAlive)
+                {
+                    // Last pilot standing in Co-op: never stall waiting for a departed/down teammate
+                    IsPvpTurnLocked = false;
+                    awaitingTurnFlip = false;
+                    if (package && !CoopDomainRunning) package.SetEnemiesFrozenForTest(false);
+                }
+
+                // Synchronized Co-op Boss Domain (Audition 50% HP) state notifications
+                if (state.domain != null)
+                {
+                    latestDomain = state.domain;
+                    if (state.domain.active && !localDomainStartFired)
+                    {
+                        localDomainStartFired = true;
+                        DomainStartReceived?.Invoke(state.domain);
+                    }
+                    if (state.domain.resolved && !localDomainResolvedFired)
+                    {
+                        localDomainResolvedFired = true;
+                        if (!string.IsNullOrEmpty(state.domain.summary))
+                            ShowClashBanner(state.domain.summary, state.domain.winnersCount == 0);
+                        DomainResolvedReceived?.Invoke(state.domain);
                     }
                 }
             }
@@ -850,7 +990,8 @@ namespace GundamLobby
                 }
                 else if (req.responseCode == 404 && initialized && !localLeaving && !remoteAbortExitTriggered)
                 {
-                    StartCoroutine(RemoteAbortReturnToLobbyRoutine("PARTNER"));
+                    if (isPvp) StartCoroutine(RemoteAbortReturnToLobbyRoutine("PARTNER"));
+                    else SwitchCoopToLocalSolo();
                 }
                 else if (hudFeed)
                 {
@@ -898,6 +1039,51 @@ namespace GundamLobby
             endTurnInFlight = false;
         }
 
+        IEnumerator SendDomainStartRoutine(bool force, float triggerRatio)
+        {
+            if (string.IsNullOrEmpty(roomCode)) yield break;
+            string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle/domain/start";
+            string payload = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\",\"force\":{(force ? "true" : "false")},\"triggerRatio\":{triggerRatio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}}}";
+            using (var req = PostJson(url, payload))
+            {
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success)
+                {
+                    var env = JsonUtility.FromJson<BattleSyncEnvelope>(req.downloadHandler.text);
+                    if (env != null && env.battle != null)
+                        ApplyServerBattleState(env.battle, null);
+                }
+            }
+        }
+
+        IEnumerator SendDomainResultRoutine(bool won, int score, int mistakes)
+        {
+            if (string.IsNullOrEmpty(roomCode))
+            {
+                CoopDomainResultFailed = true;
+                CoopDomainResultSent = true;
+                yield break;
+            }
+            string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle/domain/result";
+            string payload = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\",\"won\":{(won ? "true" : "false")},\"score\":{Mathf.Max(0, score)},\"mistakes\":{Mathf.Max(0, mistakes)}}}";
+            using (var req = PostJson(url, payload))
+            {
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success)
+                {
+                    var env = JsonUtility.FromJson<BattleSyncEnvelope>(req.downloadHandler.text);
+                    if (env != null && env.battle != null)
+                        ApplyServerBattleState(env.battle, null);
+                    CoopDomainResultFailed = false;
+                }
+                else
+                {
+                    CoopDomainResultFailed = true;
+                }
+                CoopDomainResultSent = true;
+            }
+        }
+
         IEnumerator PollBattleRoutine()
         {
             string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle";
@@ -913,13 +1099,25 @@ namespace GundamLobby
                 }
                 else if (req.responseCode == 404 && initialized && !localLeaving && !remoteAbortExitTriggered)
                 {
-                    StartCoroutine(RemoteAbortReturnToLobbyRoutine("PARTNER"));
+                    if (isPvp) StartCoroutine(RemoteAbortReturnToLobbyRoutine("PARTNER"));
+                    else SwitchCoopToLocalSolo();
                 }
                 else if (hudFeed)
                 {
                     hudFeed.text = $"ONLINE BATTLE CONNECTION ERROR ({req.responseCode}) — CHECK YOUR CONNECTION";
                 }
             }
+        }
+
+        void SwitchCoopToLocalSolo()
+        {
+            if (coopStandaloneFallback) return;
+            coopStandaloneFallback = true;
+            IsPvpTurnLocked = false;
+            awaitingTurnFlip = false;
+            if (package && !CoopDomainRunning) package.SetEnemiesFrozenForTest(false);
+            ShowClashBanner("ĐỒNG ĐỘI ĐÃ RỜI PHÒNG  ·  TIẾP TỤC CHIẾN ĐẤU!", false);
+            if (hudFeed) hudFeed.text = "ĐỒNG ĐỘI ĐÃ RỜI PHÒNG — BẠN TIẾP TỤC ĐÁNH BOSS ĐỘC LẬP";
         }
 
         IEnumerator RemoteAbortReturnToLobbyRoutine(string who)
@@ -958,6 +1156,7 @@ namespace GundamLobby
             var canvasGo = new GameObject("Online Battle Sync HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.GetComponent<Canvas>();
+            onlineHudCanvas = canvas;
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 155;
             var scaler = canvasGo.GetComponent<CanvasScaler>();
@@ -1005,7 +1204,8 @@ namespace GundamLobby
             clashBannerGroup.interactable = false;
 
             float panelH = isPvp ? 188f : 268f;
-            var panel = ProgressionUi.Shape("Online Panel", canvasGo.transform, 1510, 96, 386, panelH,
+            float panelY = (!isPvp && SortieSession.IsChallenge) ? 164f : 96f;
+            var panel = ProgressionUi.Shape("Online Panel", canvasGo.transform, 1510, panelY, 386, panelH,
                 new Color(.018f, .052f, .084f, .88f), isPvp ? new Color(1f, .74f, .34f, .85f) : new Color(.125f, .785f, .965f, .75f));
             panel.geometry = LobbyShape.Geometry.Panel;
             panel.cut = 12f;
@@ -1066,10 +1266,10 @@ namespace GundamLobby
                     string tag = isMe ? " [YOU]" : (isPvp ? " [RIVAL]" : " [ALLY]");
                     int shownHp = (isMe && playerFighter) ? playerFighter.Health : p.hp;
                     int shownMaxHp = (isMe && playerFighter) ? Mathf.Max(1, playerFighter.maxHealth) : Mathf.Max(1, p.maxHp);
-                    bool shownAlive = (isMe && playerFighter) ? playerFighter.IsAlive : (p.alive && p.hp > 0);
+                    bool shownAlive = !p.left && ((isMe && playerFighter) ? playerFighter.IsAlive : (p.alive && p.hp > 0));
                     rowNames[i].text = $"{p.commanderName}{tag}";
                     rowNames[i].color = shownAlive ? Color.white : new Color(.55f, .45f, .45f);
-                    rowStats[i].text = shownAlive ? $"HP {shownHp}  ·  DMG {p.totalDamage:N0}" : $"KO  ·  DMG {p.totalDamage:N0}";
+                    rowStats[i].text = p.left ? $"ĐÃ RỜI TRẬN  ·  DMG {p.totalDamage:N0}" : (shownAlive ? $"HP {shownHp}  ·  DMG {p.totalDamage:N0}" : $"KO  ·  DMG {p.totalDamage:N0}");
                     float ratio = Mathf.Clamp01(shownHp / (float)shownMaxHp);
                     rowHpFills[i].sizeDelta = new Vector2(358f * ratio, 7f);
                 }
@@ -1150,6 +1350,8 @@ namespace GundamLobby
             req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
             req.downloadHandler = new DownloadHandlerBuffer();
             req.SetRequestHeader("Content-Type", "application/json");
+            if (!string.IsNullOrEmpty(CloudSyncClient.AuthToken))
+                req.SetRequestHeader("Authorization", "Bearer " + CloudSyncClient.AuthToken);
             req.timeout = 12;
             return req;
         }

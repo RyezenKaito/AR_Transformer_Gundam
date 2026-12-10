@@ -188,7 +188,9 @@ namespace GundamLobby
         void OpenOnlineInvite()
         {
             var dash=UnityEngine.Object.FindFirstObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
-            OnlineSquadPanel.For(dash).Open(SortieSession.ModeTitle,currentStageId,deployCallback);
+            string protoMode=SortieSession.IsChallenge?"CHALLENGE":(SortieSession.IsPvP?"PVP ARENA":"CAMPAIGN");
+            int maxP=protoMode=="PVP ARENA"?2:4;
+            OnlineSquadPanel.For(dash).Open(protoMode,currentStageId,deployCallback,maxP);
         }
         public void RefreshInviteLabel()
         {
@@ -198,6 +200,50 @@ namespace GundamLobby
             inviteText.text=string.IsNullOrEmpty(code)
                 ? "+ MỜI BẠN BÈ"
                 : $"ĐỘI  {count}/4  [{code}]";
+        }
+
+        internal static bool StoryStageUnlocked(string stageId)
+        {
+            if (GundamGame.Administration.AdminAuthorizationService.IsAdmin) return true;
+            if (string.IsNullOrWhiteSpace(stageId)) return false;
+            string clean = stageId.Trim().ToUpperInvariant();
+            if (clean.StartsWith("CH-")) return true;
+            var parts = clean.Split('-');
+            if (parts.Length != 2 || !int.TryParse(parts[0], out int chapter) || !int.TryParse(parts[1], out int level))
+                return false;
+            if (chapter < 1 || chapter > StoryCampaignCatalog.MapsCount || level < 1 || level > StoryCampaignCatalog.LevelsPerMap)
+                return false;
+            bool ch1Credit = PlayerProgress.HasTutorialFlag("story_chapter1_credit") ||
+                (PlayerProgress.TutorialStatus == 2 &&
+                 PlayerProgress.HasTutorialFlag("done_battle") &&
+                 PlayerProgress.HasTutorialFlag("done_shop") &&
+                 PlayerProgress.HasTutorialFlag("done_equip"));
+            for (int c = 1; c <= chapter; c++)
+            {
+                int limit = c == chapter ? level - 1 : StoryCampaignCatalog.LevelsPerMap;
+                for (int s = 1; s <= limit; s++)
+                {
+                    if (c == 1 && ch1Credit) continue;
+                    if (!PlayerProgress.IsStageCleared(c + "-" + s)) return false;
+                }
+            }
+            return true;
+        }
+
+        internal static string StoryLockedMessage(string stageId)
+        {
+            bool vi = VietnameseLocalizer.IsVietnamese;
+            var parts = (stageId ?? "").Trim().Split('-');
+            if (parts.Length == 2 && int.TryParse(parts[0], out int c) && int.TryParse(parts[1], out int s))
+            {
+                string prev = s > 1 ? $"{c}-{s - 1}" : $"{Mathf.Max(1, c - 1)}-{StoryCampaignCatalog.LevelsPerMap}";
+                return vi
+                    ? $"Màn {stageId} đang bị khóa — hãy vượt qua màn {prev} trước khi xuất kích!"
+                    : $"Stage {stageId} is locked — clear stage {prev} first!";
+            }
+            return vi
+                ? "Màn Chiến dịch này đang bị khóa — hãy hoàn thành các màn trước trước!"
+                : "This Campaign stage is locked — clear previous stages first!";
         }
 
         public void SetAllChapterProgress(StoryChapterPlan[] chapters, StoryStage[] stages)
@@ -212,7 +258,9 @@ namespace GundamLobby
                     int idx=chapter.firstStageIndex+s;
                     if(idx<stages.Length && stages[idx] && stages[idx].Cleared)cleared++;
                 }
-                chapterCards[c].SetProgress(cleared,total);
+                string firstId = chapter.firstStageIndex < stages.Length && stages[chapter.firstStageIndex] ? stages[chapter.firstStageIndex].stageId : (c + 1) + "-1";
+                bool chapterLocked = cleared == 0 && !StoryStageUnlocked(firstId);
+                chapterCards[c].SetProgress(cleared,total,chapterLocked);
             }
         }
 
@@ -294,7 +342,10 @@ namespace GundamLobby
             selectedName.text=profile?profile.displayName.ToUpperInvariant():"CHƯA CHỌN GUNDAM";
             var id=GundamGame.CombatDemo.PlayerSelectionData.EquippedId;
             selectedStats.text=profile?$"HP {PlayerProgress.Scaled(id,profile.maxHealth,"hp")}  /  GIÁP {PlayerProgress.Scaled(id,profile.maxArmor,"armor")}  /  ATK {PlayerProgress.Scaled(id,profile.attack,"attack")}  /  TỐC {PlayerProgress.Scaled(id,profile.speed,"speed")}":"";
-            deploy.interactable=profile!=null;
+            bool locked=!StoryStageUnlocked(stage.stageId);
+            if(locked)missionBrief.text=StoryLockedMessage(stage.stageId)+"\n"+missionBrief.text;
+            deploy.interactable=profile!=null&&!locked;
+            if(inviteButton)inviteButton.interactable=!locked;
             for(int i=0;i<stageItems.Length;i++)
                 stageItems[i].SetSelected(i==index);
         }
@@ -315,7 +366,7 @@ namespace GundamLobby
                 this.progressFill=progressFill;
             }
 
-            public void SetProgress(int cleared, int total)
+            public void SetProgress(int cleared, int total, bool locked = false)
             {
                 progressText.text=cleared+"/"+total+" MÀN";
                 progressFill.anchorMax=new Vector2(cleared/(float)Mathf.Max(1,total),1);
@@ -330,6 +381,12 @@ namespace GundamLobby
                     badgeText.text="ĐANG ĐÁNH";
                     badgeText.color=Cyan;
                     badgePlate.border=Cyan;
+                }
+                else if(locked)
+                {
+                    badgeText.text="ĐÃ KHÓA";
+                    badgeText.color=new Color(.60f,.66f,.72f);
+                    badgePlate.border=new Color(.35f,.42f,.48f);
                 }
                 else
                 {
@@ -362,19 +419,20 @@ namespace GundamLobby
             {
                 if(!stage)return;
                 Button.name=stage.stageId;
+                bool locked = !stage.Cleared && !StoryStageUnlocked(stage.stageId);
                 if(plan!=null)
                 {
                     if(plan.isFinalDomainBoss)
                     {
                         marker.text=$"{plan.stageId}  ·  1× TRÙM CUỐI  ·  AI CẤP 30";
                         name.text="VÀNH ĐAI QUỸ ĐẠO · TRÙM CUỐI";
-                        Status.text=stage.Cleared?"ĐÃ QUA":"BOSS";
+                        Status.text=stage.Cleared?"ĐÃ QUA":locked?"ĐÃ KHÓA":"BOSS";
                     }
                     else if(plan.stageId.StartsWith("CH-"))
                     {
                         marker.text=$"{plan.stageId}  ·  AI CẤP {plan.globalLevel:00}  ·  {plan.enemyCount}× BOT";
                         name.text=plan.levelTitle;
-                        Status.text=stage.Cleared?"ĐÃ QUA":"SẴN SÀNG";
+                        Status.text=stage.Cleared?"ĐÃ QUA":locked?"ĐÃ KHÓA":"SẴN SÀNG";
                     }
                     else
                     {
@@ -382,14 +440,14 @@ namespace GundamLobby
                             ? $"MÀN {plan.levelInMap:00}  ·  AI CẤP {plan.globalLevel:00}  [BOSS]"
                             : $"MÀN {plan.levelInMap:00}  ·  AI CẤP {plan.globalLevel:00}  ·  {plan.enemyCount}× ĐỊCH";
                         name.text=plan.levelTitle;
-                        Status.text=stage.Cleared?"ĐÃ QUA":(plan.isBoss?"BOSS":"SẴN SÀNG");
+                        Status.text=stage.Cleared?"ĐÃ QUA":locked?"ĐÃ KHÓA":(plan.isBoss?"BOSS":"SẴN SÀNG");
                     }
                 }
                 else
                 {
                     marker.text=$"MÀN {localIndex+1:00}  /  {stage.stageId}";
                     name.text=stage.locationName.ToUpperInvariant();
-                    Status.text=stage.Cleared?"ĐÃ QUA":"SẴN SÀNG";
+                    Status.text=stage.Cleared?"ĐÃ QUA":locked?"ĐÃ KHÓA":"SẴN SÀNG";
                 }
             }
 

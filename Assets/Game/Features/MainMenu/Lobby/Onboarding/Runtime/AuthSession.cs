@@ -38,8 +38,8 @@ namespace GundamLobby
         public static readonly ServerEntry[] Servers =
         {
             new ServerEntry("S1", "S1 - Vành Đai Quỹ Đạo (OPEN)", false),
-            new ServerEntry("S2", "S2 - Đại Lộ Thành Phố (MỚI)", false)
-            // S3 "Căn Cứ Cục Bộ (OFFLINE)" removed 2026-12-09: accounts live only on the server.
+            new ServerEntry("S2", "S2 - Đại Lộ Thành Phố (MỚI)", false),
+            new ServerEntry("S3", "S3 - Căn Cứ Cục Bộ (OFFLINE)", true)
         };
 
         public static int SelectedServerIndex
@@ -53,6 +53,9 @@ namespace GundamLobby
         }
 
         public static bool IsSelectedServerOffline => Servers[SelectedServerIndex].ForceOffline;
+        public static string SelectedServerCode => Servers[SelectedServerIndex].Code;
+        public static string SelectedServerLabel => Servers[SelectedServerIndex].Label;
+        public static string ActiveServerCode { get; private set; } = "S1";
 
         public static bool CanResumeRememberedUser(string username)
         {
@@ -200,6 +203,7 @@ namespace GundamLobby
             AuthToken = "";
             IsGuest = false;
             IsOfflineAccount = false;
+            ActiveServerCode = SelectedServerCode;
             NeedsOnboardingChoice = false;
             Authenticated = null;
             LoggedOut = null;
@@ -342,6 +346,7 @@ namespace GundamLobby
             AuthToken = token ?? "";
             IsGuest = isGuest;
             IsOfflineAccount = isOffline;
+            ActiveServerCode = (isGuest || isOffline) ? "S3" : SelectedServerCode;
             IsAuthenticated = true;
             Role=!isGuest&&!isOffline&&role=="admin"?"admin":"user";
             if(isOffline&&!isGuest&&TryLocalResumeByToken(AuthToken,out var localProof)&&localProof.playerId==cleanPid&&localProof.role=="admin")Role="admin";
@@ -422,6 +427,7 @@ namespace GundamLobby
             AuthToken = "";
             IsGuest = false;
             IsOfflineAccount = false;
+            ActiveServerCode = SelectedServerCode;
             NeedsOnboardingChoice = false;
 
             ClearRememberedSession();

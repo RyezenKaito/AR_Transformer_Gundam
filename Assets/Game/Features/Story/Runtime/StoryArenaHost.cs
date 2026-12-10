@@ -815,9 +815,9 @@ namespace GundamGame.Story
                         hud.ShowBossBar(opponents[bossSlot], bossDef ? bossDef.portrait : null, tagVi, tagEn);
                     }
                 }
-                // Campaign boss stages and Challenge bosses (except the Map 6 arena, which has its own domain):
-                // the lethal hit opens the Audition domain (lãnh địa vũ điệu).
-                if (!onlineDuel && !isBossArena && !isTutorial && !isTraining && !isPvp &&
+                // Campaign boss stages and Challenge bosses (except the Map 6 arena, which has its own synced Co-op domain):
+                // the lethal hit opens the Audition domain (solo only — in Online Co-op the Server already ends the match at 0 HP).
+                if (!onlineDuel && string.IsNullOrEmpty(GundamLobby.SortieSession.OnlineRoomCode) && !isBossArena && !isTutorial && !isTraining && !isPvp &&
                     ((useRoster && plan.isBoss) || challengeEncounter != null))
                 {
                     GundamGame.Challenge.ChallengeBossController finisherBoss = null;

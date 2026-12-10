@@ -382,7 +382,26 @@ namespace GundamLobby
             if(!prefab)return;
             previewModel=Instantiate(prefab,modelMount.transform);previewModel.name="Battle Gundam Preview";var skin=previewModel.AddComponent<GundamSkinBinding>();skin.dashboard=dashboard;previewModel.transform.localPosition=Vector3.zero;previewModel.transform.localRotation=Quaternion.identity;
             var renderers=previewModel.GetComponentsInChildren<Renderer>();if(renderers.Length>0){var bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);previewModel.transform.localScale*=9f/Mathf.Max(.1f,bounds.size.y);}
-            if(unit!=null){unitLabel.text=unit.displayName+(VietnameseLocalizer.IsVietnamese?"\nCẤP ":"\nLV.")+PlayerProgress.UnitLevel(unit.id);unitPortrait.sprite=unit.CardPortrait;unitPortrait.preserveAspect=true;unitPortrait.enabled=unit.CardPortrait;}
+            if(unit!=null)
+            {
+                unitLabel.text=unit.displayName+(VietnameseLocalizer.IsVietnamese?"\nCẤP ":"\nLV.")+PlayerProgress.UnitLevel(unit.id);
+                var fullSprite=GundamFullBodyPortrait.Get(unit)??unit.CardPortrait;
+                unitPortrait.sprite=fullSprite;
+                unitPortrait.preserveAspect=true;
+                unitPortrait.enabled=fullSprite!=null;
+                var cardRt=unitPortrait.transform.parent as RectTransform;
+                if(cardRt)
+                {
+                    float cw=cardRt.sizeDelta.x>100f?cardRt.sizeDelta.x:320f;
+                    float ch=cardRt.sizeDelta.y>60f?cardRt.sizeDelta.y:134f;
+                    float pw=Mathf.Clamp(cw*0.44f,110f,160f);
+                    float ph=Mathf.Max(80f,ch-12f);
+                    var prt=unitPortrait.rectTransform;
+                    prt.anchorMin=prt.anchorMax=prt.pivot=new Vector2(0f,1f);
+                    prt.anchoredPosition=new Vector2(cw-pw-10f,-6f);
+                    prt.sizeDelta=new Vector2(pw,ph);
+                }
+            }
         }
         public void SelectMode(int index)
         {
@@ -401,6 +420,11 @@ namespace GundamLobby
                 : (isTraining ? (vi ? "TẬP LUYỆN" : "TRAINING")
                 : (isChallenge ? (vi ? "THỬ THÁCH" : "CHALLENGE")
                 : (isOnline ? (vi ? "ĐẤU TRƯỜNG ONLINE 1V1" : "ONLINE PVP ARENA") : VietnameseLocalizer.Translate(mode.title))));
+            modeLabel.enableAutoSizing = true;
+            modeLabel.fontSizeMin = 19f;
+            modeLabel.fontSizeMax = 34f;
+            modeLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            modeLabel.overflowMode = TextOverflowModes.Ellipsis;
 
             descriptionLabel.text = isCampaign
                 ? (vi ? "Vượt qua 6 khu vực chiến trường (30 màn chơi) theo cốt truyện để nhận 100% Credits & Lõi F-Core. Nhấn CHỌN MÀN > để mở bản đồ vượt ải."
@@ -418,7 +442,12 @@ namespace GundamLobby
                 (isCampaign ? (vi ? "6 BẢN ĐỒ · 30 MÀN" : "6 SECTORS · 30 STAGES")
                 : (isTraining ? (vi ? "CHỌN TỰ DO 6 BẢN ĐỒ" : "FREE MAP SELECT (01-06)")
                 : (isChallenge ? (vi ? "6 BẢN ĐỒ · BOSS CUỐI" : "6 MAPS · FINAL BOSS")
-                : (vi ? "PHÒNG TRỰC TUYẾN 2 NGƯỜI · ĐẤU TAY ĐÔI" : "ONLINE ROOM 2P · 1V1 DUEL"))));
+                : (vi ? "PVP 1V1 TRỰC TUYẾN (2 NGƯỜI)" : "ONLINE 1V1 PVP (2 PLAYERS)"))));
+            codeLabel.enableAutoSizing = true;
+            codeLabel.fontSizeMin = 11f;
+            codeLabel.fontSizeMax = 15.5f;
+            codeLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            codeLabel.overflowMode = TextOverflowModes.Ellipsis;
 
             energyLabel.text = isTraining
                 ? (vi ? "5/5 BURST  ·  NHẤN CHỌN BẢN ĐỒ TRÊN HOLOGRAM" : "5/5 BURST  ·  CLICK ANY MAP ON HOLOGRAM")
@@ -427,6 +456,11 @@ namespace GundamLobby
                     : (isOnline
                         ? (vi ? "MÃ MỜI 4 KÝ TỰ  ·  THƯỞNG CO-OP +15%" : "4-CHAR INVITE CODE  ·  +15% CO-OP BONUS")
                         : (vi ? "6 BẢN ĐỒ CỐT TRUYỆN  ·  100% THƯỞNG" : "6 STORY MAPS  ·  100% REWARDS")));
+            energyLabel.enableAutoSizing = true;
+            energyLabel.fontSizeMin = 11.5f;
+            energyLabel.fontSizeMax = 16f;
+            energyLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            energyLabel.overflowMode = TextOverflowModes.Ellipsis;
 
             var preparation=GameItems.Find(PlayerProgress.PreparedItem(dashboard.ActiveUnit.id));
             if(preparation!=null)energyLabel.text=GameItems.Summary(preparation)+(isTraining?(vi?" (MIỄN PHÍ)":" (FREE)"):"");
@@ -468,6 +502,10 @@ namespace GundamLobby
                     locationLabel.text = vi ? "PHÒNG TRỰC TUYẾN 2 NGƯỜI · ĐẤU TAY ĐÔI" : "ONLINE ROOM 2P · 1V1 DUEL";
                 else
                     locationLabel.text = vi ? "VƯỢT ẢI CHIẾN DỊCH (MAP 01-06)" : "CAMPAIGN STAGES (MAP 01-06)";
+                locationLabel.enableAutoSizing = true;
+                locationLabel.fontSizeMin = 15f;
+                locationLabel.fontSizeMax = 24f;
+                locationLabel.textWrappingMode = TextWrappingModes.Normal;
             }
             if(hologramEnhancer)
                 hologramEnhancer.SetSelectedLocation(canSelect ? SelectedLocation : (SelectedMode == ChallengeModeIndex ? 5 : 0));

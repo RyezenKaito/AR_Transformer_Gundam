@@ -139,7 +139,19 @@ namespace GundamGame
         static readonly System.Text.RegularExpressions.Regex DeferredKeys=new(@"@[a-zA-Z_][a-zA-Z0-9_.]*",System.Text.RegularExpressions.RegexOptions.Compiled);
         public static string Get(string key)=>LocalizationManager.Get(key);
         public static string Format(string key,params object[] args)=>LocalizationManager.Format(key,args);
-        public static string Error(string code,string detail="")=>!string.IsNullOrEmpty(code)&&LocalizationManager.HasKey("err."+code)?Get("err."+code):Text(detail);
+        public static string Error(string code,string detail="")
+        {
+            string cleanCode=(code??"").Trim();
+            string cleanDetail=(detail??"").Trim();
+            if(!string.IsNullOrEmpty(cleanCode)&&LocalizationManager.HasKey("err."+cleanCode))return Get("err."+cleanCode);
+            if(!string.IsNullOrEmpty(cleanDetail)&&LocalizationManager.HasKey("err."+cleanDetail))return Get("err."+cleanDetail);
+            if(string.Equals(cleanDetail,"Room has already deployed",StringComparison.OrdinalIgnoreCase)&&LocalizationManager.HasKey("err.ROOM_ALREADY_STARTED"))
+                return Get("err.ROOM_ALREADY_STARTED");
+            if(string.Equals(cleanDetail,"Room not found",StringComparison.OrdinalIgnoreCase)&&LocalizationManager.HasKey("err.ROOM_NOT_FOUND"))
+                return Get("err.ROOM_NOT_FOUND");
+            if(!string.IsNullOrEmpty(cleanDetail))return Text(cleanDetail);
+            return LocalizationManager.HasKey("err.REQUEST_FAILED")?Get("err.REQUEST_FAILED"):"";
+        }
         public static string Text(string source)
         {
             if(source==null)return "";

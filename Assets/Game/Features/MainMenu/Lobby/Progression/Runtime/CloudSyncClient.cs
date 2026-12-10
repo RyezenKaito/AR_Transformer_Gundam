@@ -350,9 +350,9 @@ namespace GundamLobby
         void OnLocalProgressSaved(string json, string summary)
         {
             if(!HasExplicitAccount||AuthSession.IsOfflineAccount||AuthSession.IsGuest)return;
+            if (!initialSyncDone) return;
             PlayerPrefs.SetInt(PendingKey,1);
             PlayerPrefs.Save();
-            if (!initialSyncDone) return;
             queuedSummary = string.IsNullOrWhiteSpace(summary) ? "Synced profile from Unity" : summary;
             uploadQueued = true;
             uploadAt = Time.unscaledTime + .25f;
@@ -430,7 +430,7 @@ namespace GundamLobby
                 if (exists)
                 {
                     int remoteVersion=JsonExtractInt(body,"version",0);
-                    if(PlayerPrefs.GetInt(PendingKey,0)>0)
+                    if(PlayerPrefs.GetInt(PendingKey,0)>0&&ServerVersion>0)
                     {
                         initialSyncDone=true;
                         if(remoteVersion!=ServerVersion)
@@ -443,6 +443,7 @@ namespace GundamLobby
                         yield return UploadRoutine(PlayerProgress.ExportJson(),"Offline progress recovered");
                         yield break;
                     }
+                    PlayerPrefs.SetInt(PendingKey,0);
                     string saveObj = JsonExtractObject(body, "saveData");
                     if (!string.IsNullOrEmpty(saveObj))
                     {

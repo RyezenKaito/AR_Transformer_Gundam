@@ -417,6 +417,10 @@
       "value": "Only the host can start the battle."
     },
     {
+      "key": "err.ROOM_MIN_PLAYERS_REQUIRED",
+      "value": "At least 2 players are required in the room to start an online match."
+    },
+    {
       "key": "err.ROOM_NOT_FOUND",
       "value": "Room not found. Check the invite code."
     },
@@ -9019,6 +9023,14 @@
     {
       "key": "err.CHALLENGE_LOCKED",
       "value": "This Challenge tier is still locked."
+    },
+    {
+      "key": "err.STORY_LOCKED",
+      "value": "This Campaign stage is still locked. Clear the previous stages first."
+    },
+    {
+      "key": "err.ROOM_SERVER_MISMATCH",
+      "value": "This room belongs to another server — only Boss Challenge supports cross-server play!"
     },
     {
       "key": "ux.login.noConnection",

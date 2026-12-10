@@ -37,6 +37,9 @@ namespace GundamLobby
         float cameraFov, toastUntil;
         bool pivotWasActive, lobbyWasEnabled;
         int screenW, screenH;
+        int walletVersion = -1;
+        TMP_Text creditsHeaderText, crystalsHeaderText;
+        Button strikerCloseXButton;
 
         void Awake()
         {
@@ -90,8 +93,134 @@ namespace GundamLobby
             selectionCanvas.SetActive(true);
             previewMount.SetActive(true);
             FitScreen();
+            EnsureHeaderWalletAndClose();
+            RefreshHeaderCurrencies(force: true);
             Select(EquippedIndex);
             toast.alpha = 0;
+        }
+
+        void EnsureHeaderWalletAndClose()
+        {
+            if (!selectionCanvas) return;
+            var root = selectionCanvas.transform.childCount > 0 ? selectionCanvas.transform.GetChild(0) : selectionCanvas.transform;
+            // Hide all legacy static hexagon icons/amounts (indices 0..3) and replace with Lobby-matched CREDITS / CRYSTALS pills.
+            for (int i = 0; i < 4; i++)
+            {
+                var legacyIcon = root.Find("Resource icon " + i); if (legacyIcon) legacyIcon.gameObject.SetActive(false);
+                var legacyAmt = root.Find("Resource amount " + i); if (legacyAmt) legacyAmt.gameObject.SetActive(false);
+            }
+
+            var font = AuthSession.FindVietnameseFont(nameLabel ? nameLabel.font : null);
+            if (!creditsHeaderText && font)
+            {
+                var pillFill = new Color(.043f, .110f, .157f, 1f);
+                var pillBorder = new Color(.149f, .259f, .314f, 1f);
+                var socketFill = new Color(.067f, .173f, .224f, 1f);
+                var nameColor = new Color(.510f, .631f, .694f, 1f);
+                var amountColor = new Color(.882f, .937f, .961f, 1f);
+                var plusColor = new Color(.404f, .561f, .639f, 1f);
+
+                string[] keys = { "CREDITS", "CRYSTALS" };
+                LobbyHeaderIcon.Symbol[] symbols = { LobbyHeaderIcon.Symbol.Credits, LobbyHeaderIcon.Symbol.Crystal };
+                Color[] tints = { new Color(.886f, .773f, .459f, 1f), new Color(.318f, .780f, .957f, 1f) };
+                float[] xs = { 1482f, 1668f };
+                float pillW = 174f, pillH = 48f, pillY = 6f;
+
+                for (int i = 0; i < 2; i++)
+                {
+                    string serviceKey = keys[i];
+                    var pill = ProgressionUi.Shape("Resource Card " + serviceKey, root, xs[i], pillY, pillW, pillH, pillFill, pillBorder);
+                    pill.geometry = LobbyShape.Geometry.Panel;
+                    pill.cut = 6f;
+                    pill.thickness = 1f;
+                    pill.raycastTarget = true;
+
+                    var btn = pill.gameObject.AddComponent<Button>();
+                    btn.targetGraphic = pill;
+                    btn.transition = Selectable.Transition.None;
+                    btn.onClick.AddListener(() =>
+                    {
+                        var dash = FindFirstObjectByType<HomeLobbyDashboard>();
+                        if (dash) LobbyServices.For(dash).Open(serviceKey);
+                    });
+                    var hover = pill.gameObject.AddComponent<LobbyHover>();
+                    hover.surface = pill;
+                    hover.normal = pillFill;
+                    hover.hover = new Color(.071f, .224f, .290f, 1f);
+                    hover.pressed = new Color(.094f, .325f, .416f, 1f);
+                    hover.duration = .18f;
+
+                    var socket = ProgressionUi.Shape("Icon socket", pill.transform, 8f, 9f, 30f, 30f, socketFill, Color.clear);
+                    socket.geometry = LobbyShape.Geometry.Panel;
+                    socket.cut = 4f;
+
+                    var symRt = ProgressionUi.Rect("Currency symbol", pill.transform, 11f, 12f, 24f, 24f);
+                    symRt.gameObject.AddComponent<CanvasRenderer>();
+                    var sym = symRt.gameObject.AddComponent<LobbyHeaderIcon>();
+                    sym.symbol = symbols[i];
+                    sym.color = tints[i];
+                    sym.raycastTarget = false;
+
+                    var lblName = ProgressionUi.Text("Resource name", serviceKey, pill.transform, font, 46f, 4f, 102f, 16f, 12, nameColor);
+                    lblName.enableAutoSizing = false;
+                    lblName.textWrappingMode = TextWrappingModes.NoWrap;
+
+                    var lblAmt = ProgressionUi.Text("Resource amount", "0", pill.transform, font, 45f, 20f, 120f, 25f, 21, amountColor);
+                    lblAmt.enableAutoSizing = true;
+                    lblAmt.fontSizeMin = 14f;
+                    lblAmt.fontSizeMax = 21f;
+                    lblAmt.textWrappingMode = TextWrappingModes.NoWrap;
+                    lblAmt.overflowMode = TextOverflowModes.Overflow;
+
+                    var plusRt = ProgressionUi.Rect("Add resource", pill.transform, pillW - 20f, 7f, 11f, 11f);
+                    plusRt.gameObject.AddComponent<CanvasRenderer>();
+                    var plus = plusRt.gameObject.AddComponent<LobbyHeaderIcon>();
+                    plus.symbol = LobbyHeaderIcon.Symbol.Plus;
+                    plus.color = plusColor;
+                    plus.raycastTarget = false;
+
+                    if (i == 0) creditsHeaderText = lblAmt;
+                    else crystalsHeaderText = lblAmt;
+                }
+            }
+
+            if (!strikerCloseXButton && font)
+            {
+                strikerCloseXButton = ProgressionUi.Button("Striker Close X", "X", root, font, 1854f, 8f, 44f, 44f, Close, false);
+                strikerCloseXButton.transform.SetAsLastSibling();
+                var xShape = strikerCloseXButton.GetComponent<LobbyShape>();
+                if (xShape)
+                {
+                    xShape.color = new Color(.24f, .06f, .09f, .96f);
+                    xShape.border = new Color(.95f, .42f, .44f, .95f);
+                    xShape.cut = 8f;
+                    xShape.thickness = 1.6f;
+                    xShape.SetVerticesDirty();
+                }
+                var xHover = strikerCloseXButton.GetComponent<LobbyHover>();
+                if (xHover)
+                {
+                    xHover.normal = new Color(.24f, .06f, .09f, .96f);
+                    xHover.hover = new Color(.42f, .11f, .15f, 1f);
+                    xHover.pressed = new Color(.56f, .14f, .18f, 1f);
+                }
+                var xLbl = strikerCloseXButton.GetComponentInChildren<TMP_Text>();
+                if (xLbl)
+                {
+                    xLbl.enableAutoSizing = false;
+                    xLbl.fontSize = 21f;
+                    xLbl.fontStyle = FontStyles.Bold;
+                    xLbl.color = Color.white;
+                }
+            }
+        }
+
+        void RefreshHeaderCurrencies(bool force = false)
+        {
+            if (!force && walletVersion == PlayerProgress.Version) return;
+            walletVersion = PlayerProgress.Version;
+            if (creditsHeaderText) creditsHeaderText.text = PlayerProgress.Credits.ToString("N0");
+            if (crystalsHeaderText) crystalsHeaderText.text = PlayerProgress.Crystals.ToString("N0");
         }
 
         public void Select(int index)
@@ -111,24 +240,105 @@ namespace GundamLobby
             roleLabel.text = VietnameseLocalizer.Translate(unit.role) + "  /  CẤP " + PlayerProgress.UnitLevel(unit.id);
             powerLabel.text = unit.power.ToString("N0");
             counterLabel.text = (index + 1).ToString("00") + " / " + catalog.units.Length.ToString("00");
+            bool vi = VietnameseLocalizer.IsVietnamese;
             var values = EnglishLobbyStats.Specification(unit);
-            string[] names={"HP TỐI ĐA","TẤN CÔNG","PHÒNG THỦ","TỐC ĐỘ","PHÁ GIÁP","GIÁP","KỸ NĂNG 1","KỸ NĂNG 2","KỸ NĂNG 3","TUYỆT CHIÊU","BURST TỐI ĐA","TIÊU HAO CHIÊU","HỒI MỖI LƯỢT","TIÊU HAO TUYỆT CHIÊU"};
-            for(int i=0;i<statValues.Length;i++)
+            string[] names = vi
+                ? new[] { "HP TỐI ĐA", "TẤN CÔNG", "PHÒNG THỦ", "TỐC ĐỘ", "PHÁ GIÁP", "GIÁP", "KỸ NĂNG 1", "KỸ NĂNG 2", "KỸ NĂNG 3", "TUYỆT CHIÊU", "BURST TỐI ĐA", "TIÊU HAO CHIÊU", "HỒI MỖI LƯỢT", "GIÁ TUYỆT CHIÊU" }
+                : new[] { "MAX HP", "ATTACK", "DEFENSE", "SPEED", "BREAK", "ARMOR", "SKILL 1", "SKILL 2", "SKILL 3", "ULTIMATE", "MAX BURST", "SKILL COST", "TURN GAIN", "ULTIMATE COST" };
+            var viFont = AuthSession.FindVietnameseFont(nameLabel ? nameLabel.font : null);
+            for (int i = 0; i < statValues.Length; i++)
             {
-                statValues[i].transform.parent.gameObject.SetActive(i<values.Length);
-                if(i>=values.Length)continue;
-                statValues[i].text=values[i];
-                var label=statValues[i].transform.parent.Find("Label");
-                if(label)label.GetComponent<TMP_Text>().text=names[i];
-                statValues[i].enableAutoSizing=true;statValues[i].fontSizeMin=13;statValues[i].fontSizeMax=20;
+                statValues[i].transform.parent.gameObject.SetActive(i < values.Length);
+                if (i >= values.Length) continue;
+                string renderedVal = values[i];
+                if (vi)
+                {
+                    renderedVal = renderedVal
+                        .Replace("Psycho-Frame Awakening", "KHUNG TÂM LINH THỨC TỈNH")
+                        .Replace("PSYCHO-FRAME Awakening", "KHUNG TÂM LINH THỨC TỈNH")
+                        .Replace("PSYCHO-FRAME AWAKENING", "KHUNG TÂM LINH THỨC TỈNH")
+                        .Replace("Awakening", "THỨC TỈNH")
+                        .Replace("AWAKENING", "THỨC TỈNH")
+                        .Replace("FULL BURST", "TUYỆT CHIÊU")
+                        .Replace("START 2", "KHỞI ĐẦU 2")
+                        .Replace("/ TURN", "/ LƯỢT");
+                }
+                statValues[i].text = renderedVal;
+                if (viFont && statValues[i].font != viFont) statValues[i].font = viFont;
+
+                // Prevent left-label / right-value overlap by assigning clean per-group column widths (total row = 362px).
+                float labelW = i < 6 ? 190f : (i < 10 ? 104f : 150f);
+                float valueX = labelW + 6f;
+                float valueW = Mathf.Max(120f, 362f - valueX);
+
+                var labelTr = statValues[i].transform.parent.Find("Label");
+                if (labelTr)
+                {
+                    var labelTxt = labelTr.GetComponent<TMP_Text>();
+                    if (labelTxt)
+                    {
+                        if (viFont && labelTxt.font != viFont) labelTxt.font = viFont;
+                        labelTxt.text = names[i];
+                        labelTxt.rectTransform.anchoredPosition = new Vector2(0f, 0f);
+                        labelTxt.rectTransform.sizeDelta = new Vector2(labelW, 28f);
+                        labelTxt.enableAutoSizing = true;
+                        labelTxt.fontSizeMin = 12.5f;
+                        labelTxt.fontSizeMax = i < 6 ? 19f : 17f;
+                        labelTxt.textWrappingMode = TextWrappingModes.NoWrap;
+                        labelTxt.overflowMode = TextOverflowModes.Ellipsis;
+                    }
+                }
+
+                statValues[i].rectTransform.anchoredPosition = new Vector2(valueX, 0f);
+                statValues[i].rectTransform.sizeDelta = new Vector2(valueW, 28f);
+                statValues[i].alignment = TextAlignmentOptions.MidlineRight;
+                statValues[i].enableAutoSizing = true;
+                statValues[i].fontSizeMin = 11.5f;
+                statValues[i].fontSizeMax = i < 6 ? 21f : (i < 10 ? 17.5f : 18.5f);
+                statValues[i].textWrappingMode = TextWrappingModes.NoWrap;
+                statValues[i].overflowMode = TextOverflowModes.Ellipsis;
             }
-            statusLabel.text = index == EquippedIndex ? "GUNDAM ĐANG DÙNG" : "XEM TRƯỚC GUNDAM";
-            confirmButton.interactable = index != EquippedIndex;
+            bool owned = PlayerProgress.OwnsGundam(unit.id);
+            int unitPrice = GundamGame.Administration.AdminAuthorizationService.FreePurchase ? 0 : PlayerProgress.Rules.GundamPrice(unit.id);
+            bool canAfford = PlayerProgress.Credits >= unitPrice;
+            bool canConfirm = owned ? (index != EquippedIndex) : canAfford;
+
+            statusLabel.text = index == EquippedIndex
+                ? (vi ? "GUNDAM ĐANG DÙNG" : "ACTIVE STRIKER")
+                : (owned ? (vi ? "ĐÃ MUA  ·  SẴN SÀNG TRANG BỊ" : "OWNED  ·  READY TO EQUIP")
+                         : (vi ? "CHƯA MỞ KHÓA  ·  " + unitPrice.ToString("N0") + " CREDITS" : "LOCKED  ·  " + unitPrice.ToString("N0") + " CREDITS"));
+            confirmButton.interactable = canConfirm;
             var hover = confirmButton.GetComponent<LobbyHover>();
-            hover.normal = index == EquippedIndex ? new Color(.063f, .165f, .216f) : new Color(.031f, .486f, .671f);
-            hover.enabled = index != EquippedIndex;
-            confirmButton.targetGraphic.color = hover.normal;
-            confirmButton.GetComponentInChildren<TMP_Text>().text = !PlayerProgress.OwnsGundam(unit.id)?"MUA  "+PlayerProgress.Rules.GundamPrice(unit.id).ToString("N0")+" CREDITS":index == EquippedIndex ? "ĐANG TRANG BỊ" : "CHỌN GUNDAM NÀY";
+            var btnShape = confirmButton.GetComponent<LobbyShape>();
+            Color btnColor = !owned
+                ? (canAfford ? new Color(.031f, .486f, .671f) : new Color(.12f, .16f, .20f, .88f))
+                : (index == EquippedIndex ? new Color(.06f, .22f, .18f, .92f) : new Color(.031f, .486f, .671f));
+            if (hover)
+            {
+                hover.normal = btnColor;
+                hover.enabled = canConfirm;
+            }
+            if (btnShape)
+            {
+                btnShape.color = btnColor;
+                btnShape.border = canConfirm ? ProgressionUi.Cyan : (owned ? new Color(.35f, .95f, .66f, .85f) : new Color(.35f, .42f, .48f, .6f));
+                btnShape.SetVerticesDirty();
+            }
+            if (confirmButton.targetGraphic) confirmButton.targetGraphic.color = btnColor;
+            var confirmTxt = confirmButton.GetComponentInChildren<TMP_Text>();
+            if (confirmTxt)
+            {
+                if (viFont && confirmTxt.font != viFont) confirmTxt.font = viFont;
+                confirmTxt.text = !owned
+                    ? (canAfford ? (vi ? "MUA  " + unitPrice.ToString("N0") + " CREDITS" : "BUY  " + unitPrice.ToString("N0") + " CREDITS")
+                                 : (vi ? "KHÔNG ĐỦ CREDITS (" + unitPrice.ToString("N0") + ")" : "INSUFFICIENT CREDITS (" + unitPrice.ToString("N0") + ")"))
+                    : (index == EquippedIndex ? (vi ? "ĐANG TRANG BỊ" : "EQUIPPED") : (vi ? "CHỌN GUNDAM NÀY" : "SELECT GUNDAM"));
+                confirmTxt.color = canConfirm ? Color.white : (owned ? new Color(.45f, .96f, .72f) : new Color(.62f, .70f, .76f));
+                confirmTxt.enableAutoSizing = true;
+                confirmTxt.fontSizeMin = 14f;
+                confirmTxt.fontSizeMax = 21f;
+                confirmTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            }
             for (int i = 0; i < cards.Length; i++) cards[i].Bind(catalog.units[i], i == index, i == EquippedIndex);
             FramePreview();
         }
@@ -154,7 +364,14 @@ namespace GundamLobby
         {
             if (!IsOpen) return;
             var unit = catalog.units[SelectedIndex];
-            if(!PlayerProgress.OwnsGundam(unit.id)&&!PlayerProgress.BuyGundam(unit.id,out var purchaseMessage)){toastLabel.text=purchaseMessage;toastUntil=Time.unscaledTime+3;return;}
+            if(!PlayerProgress.OwnsGundam(unit.id)&&!PlayerProgress.BuyGundam(unit.id,out var purchaseMessage))
+            {
+                int price = GundamGame.Administration.AdminAuthorizationService.FreePurchase ? 0 : PlayerProgress.Rules.GundamPrice(unit.id);
+                if (PlayerProgress.Credits < price)
+                    purchaseMessage = $"Không đủ Credits! Cần {price:N0} CREDITS (hiện có {PlayerProgress.Credits:N0})";
+                toastLabel.text=purchaseMessage;toastUntil=Time.unscaledTime+3.5f;return;
+            }
+            RefreshHeaderCurrencies(force: true);
             EquippedIndex = SelectedIndex;
             PlayerProgress.SetActiveGundam(unit.id);
             PlayerPrefs.SetString(PreferenceKey, unit.id);
@@ -223,6 +440,7 @@ namespace GundamLobby
         {
             if (!IsOpen || LobbyServices.BlocksInput) return;
             if (screenW != Screen.width || screenH != Screen.height) FitScreen();
+            RefreshHeaderCurrencies();
             toast.alpha = Mathf.MoveTowards(toast.alpha, Time.unscaledTime < toastUntil ? 1 : 0, Time.unscaledDeltaTime * 7);
 #if ENABLE_INPUT_SYSTEM
             if (Keyboard.current == null) return;

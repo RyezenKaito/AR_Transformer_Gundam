@@ -250,6 +250,11 @@ namespace GundamLobby
                 hud.ShowDeployError(CampaignHud.ChallengeLockedMessage(selectedStage));
                 return;
             }
+            if(CurrentPage==Page.Stages&&!CampaignHud.StoryStageUnlocked(stage.stageId))
+            {
+                hud.ShowDeployError(CampaignHud.StoryLockedMessage(stage.stageId));
+                return;
+            }
             // In a co-op room the room's map is authoritative: only the host deploys,
             // and only on the map the room was opened with.
             string roomStage=OnlineSquadPanel.ActiveRoomStageId;
@@ -264,6 +269,13 @@ namespace GundamLobby
                 if(!OnlineSquadPanel.SameStage(roomStage,stage.stageId))
                 {
                     hud.ShowDeployError(Loc.Format("challenge.roomStage",OnlineSquadPanel.ActiveRoomCode,roomId));
+                    return;
+                }
+                if(OnlineSquadPanel.ActivePlayerCount<2)
+                {
+                    hud.ShowDeployError(VietnameseLocalizer.IsVietnamese
+                        ? $"Phòng Online [{OnlineSquadPanel.ActiveRoomCode}] chưa có đồng đội (1 người) — cần tối thiểu 2 người hoặc rời phòng để đánh đơn!"
+                        : $"Online room [{OnlineSquadPanel.ActiveRoomCode}] needs at least 2 players (or leave room for solo)!");
                     return;
                 }
             }

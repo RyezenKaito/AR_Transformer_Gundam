@@ -410,10 +410,12 @@ namespace TurnBasedBattle.AI
             EnsurePolicies();
             EnsureStyles();
 
-            // Always-accessible clickable toggle button at top-center (avoids laptop Fn+F3 issue)
-            float pillW = 132f;
-            float pillH = 28f;
-            float pillY = GundamLobby.SortieSession.Practice ? 62f : 12f;
+            // Always-accessible clickable toggle button at top-center, scaled to stay strictly above the Boss HP bar
+            float uiScale = Mathf.Clamp(Screen.height / 1080f, 0.62f, 1.15f);
+            float pillW = Mathf.Round(132f * uiScale);
+            float pillH = Mathf.Round(Mathf.Clamp(28f * uiScale, 20f, 30f));
+            float pillY = GundamLobby.SortieSession.Practice ? Mathf.Round(56f * uiScale) : Mathf.Round(Mathf.Max(4f, 10f * uiScale));
+            pillStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(12f * uiScale, 10f, 13f));
             if (GUI.Button(new Rect((Screen.width - pillW) * 0.5f, pillY, pillW, pillH),
                 showDebugOverlay ? "AI HUD [B/F3] ✓" : "AI HUD [B/F3]", pillStyle))
             {

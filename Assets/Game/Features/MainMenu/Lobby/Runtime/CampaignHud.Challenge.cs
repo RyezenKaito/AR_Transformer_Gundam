@@ -78,8 +78,8 @@ namespace GundamLobby
             for (int i = 0; i < count; i++)
             {
                 int tier = i;
-                // Tier 1 at the bottom, final boss at the top: climb the gauntlet.
-                float y0 = bottom + i * (rowH + gap);
+                // Tier 1 (CH-1) at the top down to final boss (CH-6) at the bottom.
+                float y0 = bottom + (count - 1 - i) * (rowH + gap);
                 challengeTiers[i] = BuildTier(left, y0, y0 + rowH, i, () => selectStage(tier));
             }
 

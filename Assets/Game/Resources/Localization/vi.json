@@ -417,6 +417,10 @@
       "value": "Chỉ chủ phòng có thể bắt đầu trận đấu."
     },
     {
+      "key": "err.ROOM_MIN_PLAYERS_REQUIRED",
+      "value": "Cần tối thiểu 2 người trong phòng mới được bắt đầu đấu Online."
+    },
+    {
       "key": "err.ROOM_NOT_FOUND",
       "value": "Không tìm thấy phòng. Hãy kiểm tra mã mời."
     },
@@ -1146,11 +1150,11 @@
     },
     {
       "key": "legacy.label253",
-      "value": "VỆ BINH NỬA ĐÊM"
+      "value": "VỆ BINH BÓNG ĐÊM"
     },
     {
       "key": "legacy.label254",
-      "value": "SAO CHỔI ĐỎ THẪM"
+      "value": "VỆ BINH SAO CHỔI"
     },
     {
       "key": "legacy.label255",
@@ -2122,7 +2126,7 @@
     },
     {
       "key": "skin.crimson",
-      "value": "SAO CHỔI ĐỎ THẪM"
+      "value": "VỆ BINH SAO CHỔI"
     },
     {
       "key": "skin.default",
@@ -2134,7 +2138,7 @@
     },
     {
       "key": "skin.midnight",
-      "value": "VỆ BINH NỬA ĐÊM"
+      "value": "VỆ BINH BÓNG ĐÊM"
     },
     {
       "key": "skin.owned",
@@ -5206,7 +5210,7 @@
     },
     {
       "key": "text.e2c0035dbdcc",
-      "value": " CRYSTALS\nTiền tệ ngoại hình dùng cho Ngoại hình Gundam (Strike Design).\nVệ Binh Nửa Đêm: 300 / Sao Chổi Đỏ Thẫm: 450.\nNgoại hình chỉ đổi diện mạo, không nạp tiền thật."
+      "value": " CRYSTALS\nTiền tệ ngoại hình dùng cho Ngoại hình Gundam (Strike Design).\nVệ Binh Bóng Đêm: 300 / Vệ Binh Sao Chổi: 450.\nNgoại hình chỉ đổi diện mạo, không nạp tiền thật."
     },
     {
       "key": "text.e3d45fedc737",
@@ -6570,11 +6574,11 @@
     },
     {
       "key": "merged.ea52369da0ea",
-      "value": "VỆ BINH NỬA ĐÊM"
+      "value": "VỆ BINH BÓNG ĐÊM"
     },
     {
       "key": "merged.c3e9ae1882fe",
-      "value": "SAO CHỔI ĐỎ THẪM"
+      "value": "VỆ BINH SAO CHỔI"
     },
     {
       "key": "merged.6fdb8c788544",
@@ -7718,7 +7722,7 @@
     },
     {
       "key": "merged.53a0e1cae05a",
-      "value": " CRYSTALS\nTiền tệ ngoại hình dùng cho Ngoại hình Gundam (Strike Design).\nVệ Binh Nửa Đêm: 300 / Sao Chổi Đỏ Thẫm: 450.\nNgoại hình chỉ đổi diện mạo, không nạp tiền thật."
+      "value": " CRYSTALS\nTiền tệ ngoại hình dùng cho Ngoại hình Gundam (Strike Design).\nVệ Binh Bóng Đêm: 300 / Vệ Binh Sao Chổi: 450.\nNgoại hình chỉ đổi diện mạo, không nạp tiền thật."
     },
     {
       "key": "merged.fcb246f81a15",
@@ -9019,6 +9023,14 @@
     {
       "key": "err.CHALLENGE_LOCKED",
       "value": "Cấp Thử thách này vẫn đang bị khóa."
+    },
+    {
+      "key": "err.STORY_LOCKED",
+      "value": "Màn Chiến dịch này vẫn đang bị khóa. Hãy hoàn thành các màn trước trước."
+    },
+    {
+      "key": "err.ROOM_SERVER_MISMATCH",
+      "value": "Phòng này thuộc máy chủ khác — chỉ Đánh Boss (Thử Thách) mới cho phép ghép liên server!"
     },
     {
       "key": "ux.login.noConnection",

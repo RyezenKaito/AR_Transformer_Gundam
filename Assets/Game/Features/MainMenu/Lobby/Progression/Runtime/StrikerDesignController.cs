@@ -7,7 +7,7 @@ namespace GundamLobby
  public sealed class StrikerDesignController : MonoBehaviour
  {
   public HomeLobbyDashboard dashboard;public GameObject designCanvas;public RectTransform body;public TMP_FontAsset font;public GundamSkinBinding skinBinding;
-  readonly string[] names={"NGUYÊN BẢN NHÀ MÁY","VỆ BINH NỬA ĐÊM","SAO CHỔI ĐỎ THẪM"};
+  readonly string[] names={"NGUYÊN BẢN NHÀ MÁY","VỆ BINH BÓNG ĐÊM","VỆ BINH SAO CHỔI"};
   readonly Button[] cards=new Button[3];readonly TMP_Text[] states=new TMP_Text[3];readonly Image[] portraits=new Image[3];readonly GameObject[] lockBadges=new GameObject[3];
   TMP_Text title,wallet,detail,notice;Button action;int selected,version=-1;string shown;
   public bool IsOpen=>designCanvas&&designCanvas.activeSelf;
@@ -60,7 +60,7 @@ namespace GundamLobby
    {
     bool comingSoon=i>0;
     bool equipped=!comingSoon&&PlayerProgress.EquippedSkin(unit.id)==0;
-    portraits[i].sprite=unit.CardPortrait;portraits[i].color=GundamSkinBinding.Tint(i);
+    portraits[i].sprite=GundamFullBodyPortrait.Get(unit)??unit.CardPortrait;portraits[i].color=GundamSkinBinding.Tint(i);
     states[i].text=comingSoon?"SẮP RA MẮT":(equipped?"ĐANG CHỌN  /  ĐÃ TRANG BỊ":"MẶC ĐỊNH  /  CÓ SẴN");
     lockBadges[i].SetActive(false);
     cards[i].interactable=!comingSoon;

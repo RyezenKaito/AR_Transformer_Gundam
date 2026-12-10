@@ -62,7 +62,11 @@ namespace GundamGame.Administration
         {
             var go=new GameObject("Admin Entry Canvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));go.transform.SetParent(transform);go.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay;go.GetComponent<Canvas>().sortingOrder=1800;UiCanvasScalerHelper.Fit16x9(go.GetComponent<CanvasScaler>());
             entry=AdminBubble.Create(go.transform,()=>AdminPanelUI.Open(package?session:null));
-            watermark=ProgressionUi.Text("DEV watermark","",go.transform,LocFontResolver.Resolve(),460,108,1130,90,18,new Color(1,.75f,.2f));watermark.textWrappingMode=TextWrappingModes.Normal;
+            // Place DEV watermark cleanly centered BELOW the Boss HP bar (y=170) so it never overlaps Boss HP/Armor bars
+            watermark=ProgressionUi.Text("DEV watermark","",go.transform,LocFontResolver.Resolve(),530,170,860,64,15,new Color(1,.78f,.25f));
+            UiCanvasScalerHelper.CenterOn1080(watermark.rectTransform);
+            watermark.alignment=TextAlignmentOptions.Top;watermark.enableAutoSizing=false;watermark.textWrappingMode=TextWrappingModes.Normal;
+            watermark.outlineColor=new Color32(6,10,18,220);watermark.outlineWidth=0.22f;
         }
         void OnDestroy(){AuthSession.LoggedOut-=Revoked;AuthSession.Authenticated-=Revoked;}
     }

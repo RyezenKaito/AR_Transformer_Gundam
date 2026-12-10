@@ -28,6 +28,19 @@ namespace GundamLobby
             return Array.FindIndex(GundamGame.Story.StoryCampaignCatalog.Stages,p=>string.Equals(p.stageId,clean,StringComparison.OrdinalIgnoreCase));
         }
         public static bool LastLaunchedRoomIsActive()=>!string.IsNullOrEmpty(SortieSession.OnlineRoomCode);
+        public static bool IsAllAdminCoopDemoRoom()
+        {
+            if (SortieSession.IsPvP) return false;
+            if (OnlineBattleSync.IsAllAdminCoopDemo) return true;
+            if (LastLaunchedRoom != null && LastLaunchedRoom.allAdminDemo) return true;
+            if (LastLaunchedRoom != null && LastLaunchedRoom.members != null && LastLaunchedRoom.members.Length > 0)
+            {
+                foreach (var m in LastLaunchedRoom.members)
+                    if (m == null || !m.isAdmin) return false;
+                return true;
+            }
+            return false;
+        }
         // "CH-01", "ch-1" and "CH-1" name the same Challenge tier.
         public static string NormalizeStageId(string id)
         {
@@ -37,6 +50,8 @@ namespace GundamLobby
         }
         public static bool SameStage(string a,string b)=>NormalizeStageId(a)==NormalizeStageId(b);
         static bool IsStageBound(string mode)=>!IsPvpMode(mode);
+        static bool IsCrossServerMode(string mode)=>string.Equals((mode??"").Trim(),"CHALLENGE",StringComparison.OrdinalIgnoreCase);
+        static string MyServerCode()=>string.IsNullOrEmpty(AuthSession.ActiveServerCode)?AuthSession.SelectedServerCode:AuthSession.ActiveServerCode;
         // 1v1 PvP is strictly two players, whatever an older server reports as maxPlayers.
         public const int PvpMaxPlayers = 2;
         static bool IsPvpMode(string mode)=>!string.IsNullOrEmpty(mode)&&mode.IndexOf("PVP",StringComparison.OrdinalIgnoreCase)>=0;
@@ -57,8 +72,10 @@ namespace GundamLobby
             public string unitId;
             public int level;
             public int power;
+            public string serverCode;
             public bool ready;
             public bool isHost;
+            public bool isAdmin;
         }
 
         [Serializable]
@@ -67,6 +84,9 @@ namespace GundamLobby
             public string code;
             public string mode;
             public string stageId;
+            public string serverCode;
+            public bool crossServer;
+            public bool allAdminDemo;
             public string hostPlayerId;
             public string status;
             public int maxPlayers;
@@ -148,7 +168,10 @@ namespace GundamLobby
         public void Open(string modeName, string stageId, Action onLaunchMatch, int maxPlayers = 4)
         {
             if (!dashboard) dashboard = FindFirstObjectByType<HomeLobbyDashboard>(FindObjectsInactive.Include);
-            string nextMode = string.IsNullOrEmpty(modeName) ? "CHALLENGE" : modeName.ToUpperInvariant();
+            string nextMode = string.IsNullOrEmpty(modeName) ? "CHALLENGE" : modeName.Trim().ToUpperInvariant();
+            if (nextMode == "THỬ THÁCH") nextMode = "CHALLENGE";
+            else if (nextMode == "CHIẾN DỊCH") nextMode = "CAMPAIGN";
+            else if (nextMode == "ĐẤU TRƯỜNG PVP" || nextMode == "PVP") nextMode = "PVP ARENA";
             string nextStage = string.IsNullOrEmpty(stageId) ? "CH-01" : stageId;
             bool modeChanged = currentRoom != null && !string.Equals(currentRoom.mode, nextMode, StringComparison.OrdinalIgnoreCase);
             // A co-op room is locked to the map it was opened on. Selecting another
@@ -218,7 +241,7 @@ namespace GundamLobby
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = .5f;
 
-            var dim = ProgressionUi.Shape("Squad Backdrop", root.transform, 0, 0, 1920, 1080, new Color(.014f, .036f, .062f, .92f), Color.clear);
+            var dim = ProgressionUi.Shape("Squad Backdrop", root.transform, 0, 0, 1920, 1080, new Color(.010f, .026f, .048f, .96f), Color.clear);
             dim.geometry = LobbyShape.Geometry.Box;
             dim.raycastTarget = true;
             Stretch(dim.rectTransform);
@@ -342,6 +365,12 @@ namespace GundamLobby
                 publicRoomLabels[i].alignment = TextAlignmentOptions.MidlineLeft;
                 publicRoomLabels[i].rectTransform.anchoredPosition = new Vector2(18, 0);
                 publicRoomLabels[i].rectTransform.sizeDelta = new Vector2(558, 56);
+                publicRoomLabels[i].enableAutoSizing = true;
+                publicRoomLabels[i].fontSizeMin = 13f;
+                publicRoomLabels[i].fontSizeMax = 17.5f;
+                publicRoomLabels[i].textWrappingMode = TextWrappingModes.NoWrap;
+                publicRoomLabels[i].overflowMode = TextOverflowModes.Ellipsis;
+                publicRoomLabels[i].margin = new Vector4(0, 0, 10, 0);
             }
 
             // --- State B: Inside a room ---
@@ -442,9 +471,10 @@ namespace GundamLobby
         {
             if (!cloudBadge) return;
             bool live = CloudSyncClient.IsOnline;
+            string srv = MyServerCode();
             cloudBadge.text = live
-                ? $"ONLINE  ·  ID: {CloudSyncClient.PlayerId}"
-                : "OFFLINE  ·  CHECK CONNECTION IN SETTINGS";
+                ? $"ONLINE  ·  {srv}  ·  ID: {CloudSyncClient.PlayerId}"
+                : $"OFFLINE ({srv})  ·  KIỂM TRA KẾT NỐI";
             cloudBadge.color = live ? Green : Amber;
         }
 
@@ -456,27 +486,45 @@ namespace GundamLobby
             noRoomGroup.SetActive(!inRoom);
             inRoomGroup.SetActive(inRoom);
 
+            bool vi = VietnameseLocalizer.IsVietnamese;
             bool isPvp = currentMode == "PVP ARENA";
+            bool isBossCross = IsCrossServerMode(currentMode);
+            string mySrv = MyServerCode();
             int count = inRoom && currentRoom.members != null ? currentRoom.members.Length : 1;
             int max = isPvp ? PvpMaxPlayers : (inRoom ? RoomCap(currentRoom) : currentMaxPlayers);
             if (headingLabel)
-                headingLabel.text = isPvp ? "PVP ARENA  //  1v1 REAL-TIME DUEL" : "CHALLENGE CO-OP  //  BOSS RAID SQUAD";
+                headingLabel.text = isPvp
+                    ? (vi ? "ĐẤU TRƯỜNG PVP  //  ĐẤU TAY ĐÔI 1V1" : "PVP ARENA  //  1v1 REAL-TIME DUEL")
+                    : (isBossCross
+                        ? (vi ? "ĐÁNH BOSS LIÊN SERVER  //  ĐỘI SĂN BOSS" : "CROSS-SERVER BOSS RAID  //  CO-OP SQUAD")
+                        : (vi ? "VƯỢT ẢI CHIẾN DỊCH  //  PHÒNG CÙNG SERVER" : "CAMPAIGN CO-OP  //  SAME-SERVER SQUAD"));
             headerSub.text = isPvp
-                ? $"1v1 REAL-TIME GUNDAM DUEL  ·  MAX {max} PLAYERS"
-                : $"CO-OP BOSS RAID  ·  {currentStageId}  ·  MAX {max} PLAYERS";
-            squadCountLabel.text = $"{count} / {max} PLAYERS";
+                ? (vi ? $"ĐẤU 1V1 TRỰC TUYẾN  ·  CHỈ CÙNG MÁY CHỦ {mySrv}  ·  TỐI ĐA {max} NGƯỜI" : $"1v1 DUEL  ·  SERVER {mySrv} ONLY  ·  MAX {max} PLAYERS")
+                : (isBossCross
+                    ? (vi ? $"SĂN BOSS LIÊN SERVER (S1 ↔ S2)  ·  {currentStageId}  ·  TỐI ĐA {max} NGƯỜI" : $"CROSS-SERVER BOSS RAID (S1 ↔ S2)  ·  {currentStageId}  ·  MAX {max} PLAYERS")
+                    : (vi ? $"VƯỢT ẢI NHỎ  ·  CHỈ CÙNG MÁY CHỦ {mySrv}  ·  {currentStageId}  ·  TỐI ĐA {max} NGƯỜI" : $"CAMPAIGN  ·  SERVER {mySrv} ONLY  ·  {currentStageId}  ·  MAX {max} PLAYERS"));
+            squadCountLabel.text = vi ? $"{count} / {max} NGƯỜI CHƠI" : $"{count} / {max} PLAYERS";
             if (hostDescLabel)
                 hostDescLabel.text = isPvp
-                    ? "Create a 1v1 PvP room (MAX 2) and share the 4-character Invite Code with 1 opponent."
-                    : "Create a Co-op Boss room (MAX 4) and share the 4-character Invite Code with up to 3 friends.";
+                    ? (vi ? $"Tạo phòng PvP 1v1 tại máy chủ {mySrv} (chỉ người cùng máy chủ {mySrv} mới thấy và vào được)." : $"Create a 1v1 PvP room on {mySrv} (only players on {mySrv} can see and join).")
+                    : (isBossCross
+                        ? (vi ? "Tạo phòng Đánh Boss LIÊN SERVER (tối đa 4 người) — người chơi ở S1 và S2 đều thấy và vào đánh Boss chung!" : "Create a Cross-Server Boss room (MAX 4) — pilots from both S1 and S2 can see and join!")
+                        : (vi ? $"Tạo phòng Vượt ải nhỏ tại máy chủ {mySrv} (chỉ người cùng máy chủ {mySrv} mới vào được, không gặp khác server)." : $"Create a Campaign room on {mySrv} (same server {mySrv} only)."));
             if (createBtnLabel)
                 createBtnLabel.text = isPvp
-                    ? "+  CREATE 1v1 PVP ROOM (MAX 2)"
-                    : "+  CREATE CO-OP ROOM (MAX 4)";
+                    ? (vi ? $"+  TẠO PHÒNG PVP 1V1 [{mySrv}]" : $"+  CREATE 1v1 PVP ROOM [{mySrv}]")
+                    : (isBossCross
+                        ? (vi ? "+  TẠO PHÒNG ĐÁNH BOSS (LIÊN SERVER)" : "+  CREATE BOSS ROOM (CROSS-SERVER)")
+                        : (vi ? $"+  TẠO PHÒNG VƯỢT ẢI [{mySrv}]" : $"+  CREATE CAMPAIGN ROOM [{mySrv}]"));
             if (roomTipLabel)
                 roomTipLabel.text = isPvp
-                    ? "• Opponent opens Battle → PvP Arena and enters this Invite Code.\n• Maximum 2 players (1v1) playing live online.\n• When Host clicks START 1v1 DUEL, both pilots enter combat together!"
-                    : "• Friends open Challenge → Invite Co-op and enter this Invite Code.\n• Maximum 4 players per room playing live online.\n• When Host clicks START CO-OP RAID, all squad members launch together!";
+                    ? (vi ? $"• Đối thủ phải chọn cùng máy chủ {mySrv} khi đăng nhập mới thấy & vào phòng.\n• Tối thiểu 2 người (2/2) mới được bấm BẮT ĐẦU ĐẤU 1V1.\n• Chỉ chế độ Đánh Boss (Thử Thách) mới ghép được liên server!"
+                          : $"• Opponent must be on the same server ({mySrv}) to see and join.\n• Requires 2 players (2/2) to launch.\n• Only Boss Challenge supports cross-server rooms!")
+                    : (isBossCross
+                        ? (vi ? "• Phòng Đánh Boss mở LIÊN SERVER: người chơi S1 và S2 đều thấy và vào đánh chung!\n• Cần tối thiểu 2 người trong phòng để bắt đầu săn Boss Co-op.\n• Khi Chủ phòng bấm BẮT ĐẦU, cả đội cùng vào chiến trường Boss!"
+                              : "• Cross-Server Boss Raid: pilots from both S1 and S2 can see and join!\n• Requires at least 2 players to launch.\n• When Host clicks START, the whole squad enters together!")
+                        : (vi ? $"• Vượt ải nhỏ bị tách theo máy chủ: chỉ người cùng {mySrv} mới thấy & vào phòng.\n• Người ở máy chủ khác không thể gặp nhau ở ải nhỏ (chỉ gặp khi Đánh Boss).\n• Cần tối thiểu 2 người trong phòng để xuất kích cùng nhau!"
+                              : $"• Campaign stages are server-isolated: only pilots on {mySrv} can join.\n• Players on other servers cannot meet in small stages (Boss Challenge only).\n• Requires at least 2 players to launch!"));
 
             SortieSession.OnlineRoomCode = inRoom ? currentRoom.code : "";
             SortieSession.OnlineSquadCount = count;
@@ -507,7 +555,8 @@ namespace GundamLobby
                     slotShapes[i].color = isMe ? new Color(.035f, .21f, .29f, .97f) : new Color(.030f, .13f, .19f, .96f);
                     slotShapes[i].border = m.isHost ? Cyan : (isPvp ? Amber : BrightCyan);
                     slotShapes[i].SetVerticesDirty();
-                    slotBadges[i].text = (isPvp ? (m.isHost ? "PLAYER 1  ·  HOST" : "PLAYER 2  ·  RIVAL") : (m.isHost ? "HOST" : "CO-OP ALLY")) + (isMe ? "  ·  YOU" : "");
+                    string mSrv = string.IsNullOrEmpty(m.serverCode) ? (string.IsNullOrEmpty(currentRoom.serverCode) ? mySrv : currentRoom.serverCode) : m.serverCode;
+                    slotBadges[i].text = (isPvp ? (m.isHost ? "PLAYER 1  ·  HOST" : "PLAYER 2  ·  RIVAL") : (m.isHost ? "HOST" : "CO-OP ALLY")) + $"  ·  [{mSrv}]" + (isMe ? "  ·  YOU" : "");
                     slotBadges[i].color = m.isHost ? Cyan : (isPvp ? Amber : Green);
                     slotNames[i].text = $"{m.commanderName}  ({m.playerId})";
                     slotNames[i].color = Color.white;
@@ -546,23 +595,52 @@ namespace GundamLobby
                 }
             }
 
+            bool canLaunchOnline = inRoom && amHost && count >= 2 && !busy;
             if (inRoom)
             {
                 inviteCodeValue.text = currentRoom.code;
                 roomMetaLabel.text = isPvp
-                    ? (count >= 2 ? "CHALLENGER READY (2/2)  ·  REAL-TIME 1v1 DUEL" : "WAITING FOR PLAYER 2 TO JOIN (1/2)")
-                    : (count > 1 ? $"CO-OP BOSS RAID ({count}/{max})  ·  SHARED BOSS HP LIVE" : $"ROOM OPEN ({count}/{max})  ·  INVITE FRIENDS TO FIGHT BOSS");
-                readyBtnLabel.text = amReady ? "CANCEL READY" : "MARK READY";
-                deployBtn.interactable = !busy && amHost;
+                    ? (count >= 2 ? (vi ? "ĐỐI THỦ ĐÃ SẴN SÀNG (2/2)  ·  ĐẤU 1V1 TRỰC TUYẾN" : "CHALLENGER READY (2/2)  ·  REAL-TIME 1v1 DUEL")
+                                  : (vi ? "ĐANG CHỜ NGƯỜI CHƠI 2 VÀO PHÒNG (1/2) — CHƯA THỂ BẮT ĐẦU" : "WAITING FOR PLAYER 2 TO JOIN (1/2) — CANNOT START ALONE"))
+                    : (count >= 2 ? (vi ? $"ĐỘI SĂN BOSS ({count}/{max})  ·  ĐỒNG BỘ MÁU BOSS TRỰC TIẾP" : $"CO-OP BOSS RAID ({count}/{max})  ·  SHARED BOSS HP LIVE")
+                                  : (vi ? $"ĐANG CHỜ ĐỒNG ĐỘI VÀO PHÒNG (1/{max}) — CẦN TỐI THIỂU 2 NGƯỜI" : $"WAITING FOR TEAMMATES (1/{max}) — NEED AT LEAST 2 PLAYERS"));
+                readyBtnLabel.text = amReady ? (vi ? "HỦY SẴN SÀNG" : "CANCEL READY") : (vi ? "SẴN SÀNG" : "MARK READY");
+                deployBtn.interactable = canLaunchOnline;
                 deployBtnLabel.text = amHost
-                    ? (isPvp ? (count >= 2 ? "START 1v1 DUEL   >" : "START DUEL (1/2)   >") : (count > 1 ? $"START CO-OP RAID ({count}/{max})   >" : "START SOLO BOSS   >"))
-                    : "WAITING FOR HOST TO START...";
+                    ? (count < 2
+                        ? (isPvp ? (vi ? "CHỜ ĐỐI THỦ VÀO PHÒNG (1/2)" : "WAITING FOR OPPONENT (1/2)")
+                                 : (vi ? $"CHỜ ĐỒNG ĐỘI VÀO PHÒNG (1/{max})" : $"WAITING FOR TEAMMATES (1/{max})"))
+                        : (isPvp ? (vi ? "BẮT ĐẦU ĐẤU 1V1 (2/2)   >" : "START 1v1 DUEL (2/2)   >")
+                                 : (vi ? $"BẮT ĐẦU SĂN BOSS ({count}/{max})   >" : $"START CO-OP RAID ({count}/{max})   >")))
+                    : (vi ? "CHỜ CHỦ PHÒNG BẮT ĐẦU..." : "WAITING FOR HOST TO START...");
             }
             else
             {
-                deployBtn.interactable = !busy;
-                deployBtnLabel.text = isPvp ? "START 1v1 PRACTICE   >" : "START SOLO BOSS   >";
+                deployBtn.interactable = false;
+                deployBtnLabel.text = isPvp
+                    ? (vi ? "TẠO HOẶC VÀO PHÒNG ĐỂ ĐẤU 1V1 (CẦN 2 NGƯỜI)" : "CREATE OR JOIN A ROOM FIRST (NEED 2 PLAYERS)")
+                    : (vi ? "TẠO HOẶC VÀO PHÒNG ĐỂ ĐẤU CO-OP (CẦN ≥ 2 NGƯỜI)" : "CREATE OR JOIN A ROOM FIRST (NEED 2+ PLAYERS)");
             }
+
+            deployBtnLabel.enableAutoSizing = true;
+            deployBtnLabel.fontSizeMin = 16f;
+            deployBtnLabel.fontSizeMax = 22f;
+            deployBtnLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            var dShape = deployBtn ? deployBtn.GetComponent<LobbyShape>() : null;
+            var dHover = deployBtn ? deployBtn.GetComponent<LobbyHover>() : null;
+            if (dShape)
+            {
+                dShape.color = canLaunchOnline ? new Color(.05f, .48f, .64f, .99f) : new Color(.035f, .085f, .12f, .88f);
+                dShape.border = canLaunchOnline ? BrightCyan : new Color(.20f, .32f, .40f, .70f);
+                dShape.SetVerticesDirty();
+            }
+            if (dHover)
+            {
+                dHover.enabled = canLaunchOnline;
+                if (canLaunchOnline) dHover.normal = new Color(.05f, .48f, .64f, .99f);
+            }
+            if (deployBtnLabel)
+                deployBtnLabel.color = canLaunchOnline ? Color.white : new Color(.58f, .69f, .76f, .92f);
 
             SquadChanged?.Invoke();
         }
@@ -577,20 +655,24 @@ namespace GundamLobby
         void OnDeployClicked()
         {
             if (busy) return;
-            if (currentRoom != null && !string.IsNullOrEmpty(currentRoom.code))
+            bool vi = VietnameseLocalizer.IsVietnamese;
+            if (currentRoom == null || string.IsNullOrEmpty(currentRoom.code))
             {
-                if (currentRoom.hostPlayerId != CloudSyncClient.PlayerId)
-                {
-                    ShowNotice("Only the Room Host can launch deployment.", Amber);
-                    return;
-                }
-                StartCoroutine(LaunchRoomRoutine(true));
+                ShowNotice(vi ? "Hãy TẠO PHÒNG hoặc NHẬP MÃ PHÒNG trước khi đấu Online!" : "Create or join an online room first!", Amber);
+                return;
             }
-            else
+            if (currentRoom.hostPlayerId != CloudSyncClient.PlayerId)
             {
-                Close();
-                launchCallback?.Invoke();
+                ShowNotice(vi ? "Chỉ Chủ phòng mới có thể bấm bắt đầu trận đấu." : "Only the Room Host can launch deployment.", Amber);
+                return;
             }
+            int memberCount = currentRoom.members != null ? currentRoom.members.Length : 1;
+            if (memberCount < 2)
+            {
+                ShowNotice(vi ? "Cần tối thiểu 2 người trong phòng mới được bắt đầu đấu Online!" : "At least 2 players must be in the room to start an online match!", Amber);
+                return;
+            }
+            StartCoroutine(LaunchRoomRoutine(true));
         }
 
         void OnRoomWsEvent(string evt, string rawJson)
@@ -697,16 +779,25 @@ namespace GundamLobby
             string pid = EscapeJson(CloudSyncClient.PlayerId);
             string cname = EscapeJson(PlayerProgress.CommanderName);
             string uid = EscapeJson(unitId);
+            string srv = EscapeJson(MyServerCode());
             if (!includeRoomMeta)
-                return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr},\"expectedMode\":\"{EscapeJson(currentMode)}\",\"expectedStageId\":\"{(IsStageBound(currentMode) ? EscapeJson(currentStageId) : "")}\"}}";
-            return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr},\"mode\":\"{EscapeJson(currentMode)}\",\"stageId\":\"{EscapeJson(currentStageId)}\",\"maxPlayers\":{currentMaxPlayers}}}";
+                return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr},\"serverCode\":\"{srv}\",\"expectedMode\":\"{EscapeJson(currentMode)}\",\"expectedStageId\":\"{(IsStageBound(currentMode) ? EscapeJson(currentStageId) : "")}\"}}";
+            return $"{{\"playerId\":\"{pid}\",\"commanderName\":\"{cname}\",\"unitId\":\"{uid}\",\"level\":{lv},\"power\":{pwr},\"serverCode\":\"{srv}\",\"mode\":\"{EscapeJson(currentMode)}\",\"stageId\":\"{EscapeJson(currentStageId)}\",\"maxPlayers\":{currentMaxPlayers}}}";
         }
 
         IEnumerator CreateRoomRoutine()
         {
             if (busy) yield break;
+            bool vi = VietnameseLocalizer.IsVietnamese;
+            if (AuthSession.IsGuest || AuthSession.IsOfflineAccount || string.IsNullOrEmpty(CloudSyncClient.AuthToken))
+            {
+                ShowNotice(vi
+                    ? "Chế độ Khách / Offline không thể tạo phòng Online. Hãy đăng nhập tài khoản trực tuyến!"
+                    : "Guest / Offline accounts cannot host Online rooms. Please sign in with an online account!", Amber);
+                yield break;
+            }
             busy = true;
-            ShowNotice("Creating an online room...", BrightCyan);
+            ShowNotice(vi ? "Đang tạo phòng trực tuyến..." : "Creating an online room...", BrightCyan);
             string url = CloudSyncClient.BaseUrl + "/api/rooms";
             using (var req = PostJson(url, BuildMemberJson(true)))
             {
@@ -718,12 +809,15 @@ namespace GundamLobby
                     {
                         currentRoom = env.room;
                         activeRoomCode = env.room.code;
-                        ShowNotice($"ROOM CREATED! INVITE CODE: {activeRoomCode}", Green);
+                        ShowNotice(vi ? $"ĐÃ TẠO PHÒNG! MÃ MỜI: {activeRoomCode}" : $"ROOM CREATED! INVITE CODE: {activeRoomCode}", Green);
                     }
                 }
                 else
                 {
-                    ShowNotice("Unable to connect to the server. Check your internet connection.", Amber);
+                    string fallback = req.responseCode == 0 || req.result == UnityWebRequest.Result.ConnectionError
+                        ? (vi ? "Không kết nối được máy chủ. Hãy kiểm tra mạng Internet." : "Unable to connect to the server. Check your internet connection.")
+                        : (vi ? "Không thể tạo phòng Online." : "Unable to create online room.");
+                    ShowNotice(ExtractError(req.downloadHandler?.text, fallback), Amber);
                 }
             }
             busy = false;
@@ -732,11 +826,23 @@ namespace GundamLobby
 
         IEnumerator JoinRoomRoutine(string rawCode)
         {
+            bool vi = VietnameseLocalizer.IsVietnamese;
+            if (AuthSession.IsGuest || AuthSession.IsOfflineAccount || string.IsNullOrEmpty(CloudSyncClient.AuthToken))
+            {
+                ShowNotice(vi
+                    ? "Chế độ Khách / Offline không thể vào phòng Online. Hãy đăng nhập tài khoản trực tuyến!"
+                    : "Guest / Offline accounts cannot join Online rooms. Please sign in with an online account!", Amber);
+                yield break;
+            }
             string code = (rawCode ?? "").Trim().ToUpperInvariant();
-            if (string.IsNullOrEmpty(code)) { ShowNotice("Enter a 4-character Room Code first.", Amber); yield break; }
+            if (code.Length < 4)
+            {
+                ShowNotice(vi ? "Hãy nhập đủ mã phòng gồm 4 ký tự trước khi vào." : "Enter a 4-character Room Code first.", Amber);
+                yield break;
+            }
             if (busy) yield break;
             busy = true;
-            ShowNotice($"Joining room {code}...", BrightCyan);
+            ShowNotice(vi ? $"Đang vào phòng {code}..." : $"Joining room {code}...", BrightCyan);
             string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(code) + "/join";
             using (var req = PostJson(url, BuildMemberJson(false)))
             {
@@ -780,6 +886,17 @@ namespace GundamLobby
                             currentRoom = null;
                             activeRoomCode = "";
                             ShowNotice(GundamGame.Loc.Error("ROOM_FULL", "ROOM IS FULL (2/2 PLAYERS)"), Amber);
+                        }
+                        else if (!IsCrossServerMode(env.room.mode) && !string.IsNullOrEmpty(env.room.serverCode) &&
+                            !string.Equals(env.room.serverCode, MyServerCode(), StringComparison.OrdinalIgnoreCase))
+                        {
+                            string leaveUrl = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(env.room.code) + "/leave";
+                            string leaveBody = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\"}}";
+                            using (var leaveReq = PostJson(leaveUrl, leaveBody))
+                                yield return leaveReq.SendWebRequest();
+                            currentRoom = null;
+                            activeRoomCode = "";
+                            ShowNotice(GundamGame.Loc.Error("ROOM_SERVER_MISMATCH"), Amber);
                         }
                         else
                         {
@@ -832,7 +949,9 @@ namespace GundamLobby
 
         IEnumerator FetchOpenRoomsRoutine()
         {
-            string url = CloudSyncClient.BaseUrl + "/api/rooms?mode=" + UnityWebRequest.EscapeURL(currentMode);
+            string mySrv = MyServerCode();
+            string url = CloudSyncClient.BaseUrl + "/api/rooms?mode=" + UnityWebRequest.EscapeURL(currentMode)
+                       + "&serverCode=" + UnityWebRequest.EscapeURL(mySrv);
             using (var req = UnityWebRequest.Get(url))
             {
                 req.timeout = 6;
@@ -841,6 +960,7 @@ namespace GundamLobby
                 {
                     var env = JsonUtility.FromJson<RoomListEnvelope>(req.downloadHandler.text);
                     var rooms = env != null && env.rooms != null ? env.rooms : Array.Empty<RoomDto>();
+                    bool vi = VietnameseLocalizer.IsVietnamese;
                     int shown = 0;
                     for (int i = 0; i < rooms.Length && shown < publicRoomBtns.Length; i++)
                     {
@@ -849,18 +969,31 @@ namespace GundamLobby
                         if (!string.IsNullOrEmpty(r.mode) && !string.IsNullOrEmpty(currentMode) &&
                             !string.Equals(r.mode, currentMode, StringComparison.OrdinalIgnoreCase))
                             continue;
+                        bool cross = r.crossServer || IsCrossServerMode(r.mode);
+                        string rSrv = string.IsNullOrEmpty(r.serverCode) ? "S1" : r.serverCode.ToUpperInvariant();
+                        if (!cross && !string.Equals(rSrv, mySrv, StringComparison.OrdinalIgnoreCase))
+                            continue;
                         publicRoomCodes[shown] = r.code;
                         int cap = RoomCap(r);
                         bool full = r.playerCount >= cap;
                         publicRoomBtns[shown].interactable = !full;
-                        publicRoomLabels[shown].text = $"[{r.code}]   {r.mode}  ·  {Mathf.Min(r.playerCount, cap)}/{cap} PILOTS   {(full ? "(FULL)" : "→ CLICK TO JOIN")}";
+                        string srvTag = cross
+                            ? (vi ? $"{rSrv} · LIÊN SV" : $"{rSrv} · X-SRV")
+                            : rSrv;
+                        string stageTag = IsStageBound(r.mode) && !string.IsNullOrEmpty(r.stageId) ? $" {r.stageId}" : "";
+                        publicRoomLabels[shown].text = $"[{r.code}]  [{srvTag}]{stageTag}  ·  {Mathf.Min(r.playerCount, cap)}/{cap}  {(full ? (vi ? "(ĐẦY)" : "(FULL)") : (vi ? "→ BẤM ĐỂ VÀO" : "→ JOIN"))}";
                         shown++;
                     }
+                    string modeShort = currentMode == "PVP ARENA"
+                        ? (vi ? $"PVP 1V1 ({mySrv})" : $"PVP ({mySrv})")
+                        : (IsCrossServerMode(currentMode) ? (vi ? "ĐÁNH BOSS LIÊN SERVER" : "CROSS-SERVER BOSS") : (vi ? $"VƯỢT ẢI ({mySrv})" : $"CAMPAIGN ({mySrv})"));
                     for (int i = shown; i < publicRoomBtns.Length; i++)
                     {
                         publicRoomCodes[i] = "";
                         publicRoomBtns[i].interactable = false;
-                        publicRoomLabels[i].text = i == 0 ? $"No open {currentMode} rooms yet — click CREATE ONLINE ROOM above" : "—";
+                        publicRoomLabels[i].text = i == 0
+                            ? (vi ? $"Chưa có phòng {modeShort} — nhấn TẠO PHÒNG ở trên" : $"No open {modeShort} rooms — click CREATE ROOM above")
+                            : "—";
                     }
                 }
                 else
@@ -920,12 +1053,29 @@ namespace GundamLobby
         IEnumerator LaunchRoomRoutine(bool triggerCallback)
         {
             if (busy || string.IsNullOrEmpty(activeRoomCode)) yield break;
+            if (currentRoom == null || currentRoom.members == null || currentRoom.members.Length < 2)
+            {
+                ShowNotice(VietnameseLocalizer.IsVietnamese
+                    ? "Chưa có đối thủ/đồng đội vào phòng (cần ≥ 2 người)!"
+                    : "Need at least 2 players in the room to launch!", Amber);
+                RefreshUi();
+                yield break;
+            }
             busy = true;
             string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(activeRoomCode) + "/launch";
             string body = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\"}}";
             using (var req = PostJson(url, body))
             {
                 yield return req.SendWebRequest();
+                if (req.result != UnityWebRequest.Result.Success)
+                {
+                    busy = false;
+                    ShowNotice(ExtractError(req.downloadHandler.text, VietnameseLocalizer.IsVietnamese
+                        ? "Không thể bắt đầu trận (cần tối thiểu 2 người trong phòng)."
+                        : "Cannot launch match (need at least 2 players)."), Amber);
+                    RefreshUi();
+                    yield break;
+                }
             }
             int sqCount = ActivePlayerCount;
             string code = activeRoomCode;
@@ -958,7 +1108,11 @@ namespace GundamLobby
             try
             {
                 var env = JsonUtility.FromJson<RoomEnvelope>(body);
-                if (env != null && !string.IsNullOrEmpty(env.detail)) return GundamGame.Loc.Error(env.errorCode,env.detail);
+                if (env != null && (!string.IsNullOrEmpty(env.errorCode) || !string.IsNullOrEmpty(env.detail)))
+                {
+                    string code = !string.IsNullOrEmpty(env.errorCode) ? env.errorCode : env.detail;
+                    return GundamGame.Loc.Error(code, env.detail);
+                }
             }
             catch { }
             return fallback;
