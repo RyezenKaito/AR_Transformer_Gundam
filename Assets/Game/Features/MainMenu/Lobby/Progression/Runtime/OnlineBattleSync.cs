@@ -77,6 +77,20 @@ namespace GundamLobby
         }
 
         [Serializable]
+        public class RetryRequestDto
+        {
+            public bool active;
+            public int requestId;
+            public string requesterId;
+            public string requesterName;
+            public string[] pendingIds;
+            public string[] declinedIds;
+            public string[] acceptedIds;
+            public string[] exitingPlayerIds;
+            public bool allDeclined;
+        }
+
+        [Serializable]
         class BattleStateDto
         {
             public string code;
@@ -93,6 +107,7 @@ namespace GundamLobby
             public string[] feed;
             public ActionMetaDto lastAction;
             public DomainStateDto domain;
+            public RetryRequestDto retryRequest;
         }
 
         [Serializable]
@@ -172,6 +187,13 @@ namespace GundamLobby
         }
         public static event Action<DomainStateDto> DomainStartReceived;
         public static event Action<DomainStateDto> DomainResolvedReceived;
+        public static event Action<string, bool> CoopRetryStatusChanged;
+
+        public static void RequestCoopRetry()
+        {
+            if (!IsCoopOnline || activeInstance.retryVoteInFlight || activeInstance.retryExitTriggered) return;
+            activeInstance.StartCoroutine(activeInstance.SendRetryRequestRoutine());
+        }
 
         public static void SetCoopHudVisible(bool visible)
         {
@@ -199,7 +221,7 @@ namespace GundamLobby
         public static void NotifyLocalLeaveBattle(bool waitBriefly = false)
         {
             if (!activeInstance || string.IsNullOrEmpty(activeInstance.roomCode)) return;
-            if (activeInstance.localLeaving || activeInstance.remoteAbortExitTriggered) return;
+            if (activeInstance.localLeaving || activeInstance.remoteAbortExitTriggered || activeInstance.retryExitTriggered) return;
             activeInstance.localLeaving = true;
             string url = CloudSyncClient.BaseUrl + "/api/rooms/" + Uri.EscapeDataString(activeInstance.roomCode) + "/battle/abort";
             string payload = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\",\"commanderName\":\"{EscapeJson(PlayerProgress.CommanderName)}\"}}";
@@ -270,6 +292,18 @@ namespace GundamLobby
         bool localDomainStartFired;
         bool localDomainResolvedFired;
         Canvas onlineHudCanvas;
+
+        // Co-op Boss Victory & Retry Vote state
+        bool squadVictoryReached;
+        float squadVictoryAt;
+        bool retryVoteInFlight;
+        bool retryExitTriggered;
+        int votedRetryRequestId;
+        int notifiedDeclinedRequestId;
+        GameObject retryModalRoot;
+        TMP_Text retryModalBody;
+        Button retryAcceptButton, retryDeclineButton;
+        TMP_FontAsset cachedHudFont;
 
         // PvP turn-based state
         string activeTurnPlayerId = "";
@@ -443,6 +477,15 @@ namespace GundamLobby
             {
                 float goal = Time.unscaledTime < clashBannerUntil ? 1f : 0f;
                 clashBannerGroup.alpha = Mathf.MoveTowards(clashBannerGroup.alpha, goal, Time.unscaledDeltaTime * 6f);
+            }
+
+            if (!isPvp && package && !package.Victory && !CoopDomainRunning && !retryExitTriggered)
+            {
+                bool allOpponentsDown = opponents != null && opponents.Length > 0 && Array.TrueForAll(opponents, e => !e || !e.IsAlive);
+                if (squadVictoryReached && (!package.Cinematic || Time.unscaledTime - squadVictoryAt >= 1.2f))
+                    package.ForceOnlineVictory = true;
+                else if (allOpponentsDown && !package.Cinematic)
+                    package.ForceOnlineVictory = true;
             }
 
             if (isTurnSynced && package && !CoopDomainRunning)
@@ -694,6 +737,24 @@ namespace GundamLobby
                         DomainResolvedReceived?.Invoke(state.domain);
                     }
                 }
+
+                if (string.Equals(state.winner, "SQUAD_VICTORY", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!squadVictoryReached)
+                    {
+                        squadVictoryReached = true;
+                        squadVictoryAt = Time.unscaledTime;
+                    }
+                    IsPvpTurnLocked = true;
+                    if (opponents != null)
+                    {
+                        foreach (var boss in opponents)
+                            if (boss && boss.IsAlive) boss.ApplyRemoteSync(0, 0f, 0, true);
+                    }
+                }
+
+                // Co-op Boss Retry Vote handling (when 1 fallen pilot requests "CHƠI LẠI")
+                HandleRetryVoteState(state.retryRequest, myId);
             }
 
             RefreshHud(state);
@@ -1152,6 +1213,7 @@ namespace GundamLobby
         {
             if (!font) font = Resources.FindObjectsOfTypeAll<TMP_FontAsset>()[0];
             if (!font) return;
+            cachedHudFont = AuthSession.FindVietnameseFont(font) ?? font;
 
             var canvasGo = new GameObject("Online Battle Sync HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             canvasGo.transform.SetParent(transform, false);
@@ -1246,6 +1308,212 @@ namespace GundamLobby
             hudFeed = ProgressionUi.Text("Live Feed", "PLAYING LIVE ONLINE", panel.transform, font, 14, feedY + 6, 358, 44, 13, new Color(1f, .80f, .40f));
             hudFeed.textWrappingMode = TextWrappingModes.Normal;
             hudFeed.enableAutoSizing = false;
+        }
+
+        void HandleRetryVoteState(RetryRequestDto retry, string myId)
+        {
+            if (isPvp || retry == null) return;
+            if (retry.exitingPlayerIds != null && Array.IndexOf(retry.exitingPlayerIds, myId) >= 0)
+            {
+                if (!retryExitTriggered)
+                    StartCoroutine(ExitTogetherForRetryRoutine(retry.requesterName));
+                return;
+            }
+
+            if (retry.active && !string.IsNullOrEmpty(retry.requesterId) && retry.requesterId != myId && !localLeaving && !retryExitTriggered)
+            {
+                bool alreadyDeclined = retry.declinedIds != null && Array.IndexOf(retry.declinedIds, myId) >= 0;
+                if (alreadyDeclined || votedRetryRequestId == retry.requestId)
+                {
+                    HideRetryVoteModal();
+                    return;
+                }
+                ShowRetryVoteModal(retry.requestId, retry.requesterName);
+                return;
+            }
+
+            HideRetryVoteModal();
+            if (retry.requesterId == myId && retry.allDeclined && notifiedDeclinedRequestId != retry.requestId)
+            {
+                notifiedDeclinedRequestId = retry.requestId;
+                CoopRetryStatusChanged?.Invoke("ĐỒNG ĐỘI TỪ CHỐI CHƠI LẠI!\nBạn có thể bấm VỀ SẢNH hoặc gửi lại yêu cầu.", true);
+            }
+        }
+
+        void EnsureRetryVoteModal()
+        {
+            if (retryModalRoot) return;
+            var modalCanvasGo = new GameObject("Coop Retry Vote Modal", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            modalCanvasGo.transform.SetParent(transform, false);
+            var canvas = modalCanvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 220;
+            var scaler = modalCanvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = .5f;
+
+            retryModalRoot = modalCanvasGo;
+            var font = cachedHudFont ? cachedHudFont : Resources.FindObjectsOfTypeAll<TMP_FontAsset>()[0];
+
+            var shade = ProgressionUi.Shape("Shade", modalCanvasGo.transform, 0, 0, 1920, 1080, new Color(.006f, .016f, .034f, .82f), Color.clear);
+            shade.geometry = LobbyShape.Geometry.Box;
+            shade.raycastTarget = true;
+
+            var card = ProgressionUi.Shape("Card", modalCanvasGo.transform, 520, 320, 880, 440,
+                new Color(.016f, .048f, .082f, .98f), new Color(1f, .76f, .32f, .95f));
+            card.geometry = LobbyShape.Geometry.Panel;
+            card.cut = 22f;
+            card.thickness = 2f;
+            card.raycastTarget = true;
+
+            var accent = ProgressionUi.Shape("Accent", card.transform, 28, 8, 220, 5, ProgressionUi.Cyan, Color.clear);
+            accent.geometry = LobbyShape.Geometry.Box;
+
+            var title = ProgressionUi.Text("Title", "YÊU CẦU CHƠI LẠI CÙNG ĐỒNG ĐỘI", card.transform, font, 40, 34, 800, 56, 34, new Color(1f, .82f, .38f));
+            title.alignment = TextAlignmentOptions.Center;
+            title.fontStyle = FontStyles.Bold;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 20;
+            title.fontSizeMax = 34;
+
+            retryModalBody = ProgressionUi.Text("Body", "", card.transform, font, 48, 108, 784, 175, 25, Color.white);
+            retryModalBody.alignment = TextAlignmentOptions.Center;
+            retryModalBody.textWrappingMode = TextWrappingModes.Normal;
+            retryModalBody.enableAutoSizing = true;
+            retryModalBody.fontSizeMin = 17;
+            retryModalBody.fontSizeMax = 26;
+
+            retryAcceptButton = MakeRetryModalButton(card.transform, font, "ĐỒNG Ý · THOÁT CÙNG ĐỘI", 56, 316, 366, 84,
+                new Color(.06f, .36f, .48f), ProgressionUi.Cyan, () => SubmitRetryVote(true));
+            retryDeclineButton = MakeRetryModalButton(card.transform, font, "Ở LẠI · TIẾP TỤC ĐÁNH", 458, 316, 366, 84,
+                new Color(.05f, .10f, .16f), new Color(.35f, .52f, .64f), () => SubmitRetryVote(false));
+
+            retryModalRoot.SetActive(false);
+        }
+
+        Button MakeRetryModalButton(Transform parent, TMP_FontAsset font, string label, float x, float y, float w, float h, Color fill, Color border, Action onClick)
+        {
+            var shape = ProgressionUi.Shape(label, parent, x, y, w, h, fill, border);
+            shape.geometry = LobbyShape.Geometry.Panel;
+            shape.cut = 12f;
+            shape.thickness = 1.6f;
+            shape.raycastTarget = true;
+            var btn = shape.gameObject.AddComponent<Button>();
+            btn.targetGraphic = shape;
+            btn.onClick.AddListener(() => onClick?.Invoke());
+            var txt = ProgressionUi.Text("Label", label, shape.transform, font, 14, 6, w - 28f, h - 12f, 22, Color.white);
+            txt.alignment = TextAlignmentOptions.Center;
+            txt.fontStyle = FontStyles.Bold;
+            txt.enableAutoSizing = true;
+            txt.fontSizeMin = 14;
+            txt.fontSizeMax = 22;
+            return btn;
+        }
+
+        void ShowRetryVoteModal(int requestId, string requesterName)
+        {
+            EnsureRetryVoteModal();
+            if (!retryModalRoot) return;
+            string who = string.IsNullOrWhiteSpace(requesterName) ? "ĐỒNG ĐỘI" : requesterName.Trim().ToUpperInvariant();
+            if (retryModalBody)
+            {
+                retryModalBody.text = $"Người chơi <color=#5CE1FF><b>{who}</b></color> đã bị hạ và muốn CHƠI LẠI!\n\nBạn có đồng ý thoát ra khỏi trận cùng {who} không?\n<size=19><color=#9AB8C8>(Nếu ĐỒNG Ý, bạn và {who} sẽ cùng thoát ra Sảnh)</color></size>";
+            }
+            if (retryAcceptButton) retryAcceptButton.interactable = !retryVoteInFlight;
+            if (retryDeclineButton) retryDeclineButton.interactable = !retryVoteInFlight;
+            retryModalRoot.SetActive(true);
+            activePromptRequestId = requestId;
+        }
+
+        int activePromptRequestId;
+
+        void HideRetryVoteModal()
+        {
+            if (retryModalRoot && retryModalRoot.activeSelf)
+                retryModalRoot.SetActive(false);
+        }
+
+        void SubmitRetryVote(bool accept)
+        {
+            if (retryVoteInFlight || retryExitTriggered) return;
+            votedRetryRequestId = activePromptRequestId;
+            if (retryAcceptButton) retryAcceptButton.interactable = false;
+            if (retryDeclineButton) retryDeclineButton.interactable = false;
+            StartCoroutine(SendRetryRespondRoutine(accept));
+        }
+
+        IEnumerator SendRetryRequestRoutine()
+        {
+            if (string.IsNullOrEmpty(roomCode)) yield break;
+            retryVoteInFlight = true;
+            string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle/retry/request";
+            string payload = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\",\"commanderName\":\"{EscapeJson(PlayerProgress.CommanderName)}\"}}";
+            using (var req = PostJson(url, payload))
+            {
+                yield return req.SendWebRequest();
+                retryVoteInFlight = false;
+                if (req.result == UnityWebRequest.Result.Success)
+                {
+                    var env = JsonUtility.FromJson<BattleSyncEnvelope>(req.downloadHandler.text);
+                    if (env != null && env.battle != null)
+                        ApplyServerBattleState(env.battle, null);
+                }
+                else
+                {
+                    CoopRetryStatusChanged?.Invoke($"Gửi yêu cầu chơi lại thất bại ({req.responseCode}). Vui lòng thử lại hoặc bấm VỀ SẢNH!", true);
+                }
+            }
+        }
+
+        IEnumerator SendRetryRespondRoutine(bool accept)
+        {
+            if (string.IsNullOrEmpty(roomCode)) yield break;
+            retryVoteInFlight = true;
+            string url = CloudSyncClient.BaseUrl + "/api/rooms/" + UnityWebRequest.EscapeURL(roomCode) + "/battle/retry/respond";
+            string payload = $"{{\"playerId\":\"{EscapeJson(CloudSyncClient.PlayerId)}\",\"accept\":{(accept ? "true" : "false")}}}";
+            using (var req = PostJson(url, payload))
+            {
+                yield return req.SendWebRequest();
+                retryVoteInFlight = false;
+                HideRetryVoteModal();
+                if (req.result == UnityWebRequest.Result.Success)
+                {
+                    var env = JsonUtility.FromJson<BattleSyncEnvelope>(req.downloadHandler.text);
+                    if (env != null && env.battle != null)
+                        ApplyServerBattleState(env.battle, null);
+                }
+            }
+        }
+
+        IEnumerator ExitTogetherForRetryRoutine(string requesterName)
+        {
+            if (retryExitTriggered) yield break;
+            retryExitTriggered = true;
+            HideRetryVoteModal();
+            IsPvpTurnLocked = true;
+            PvpReactionActive = false;
+            PvpCanDefend = false;
+            if (package) package.SetEnemiesFrozenForTest(true);
+
+            string who = string.IsNullOrWhiteSpace(requesterName) ? "ĐỒNG ĐỘI" : requesterName.Trim().ToUpperInvariant();
+            string msg = $"ĐỒNG Ý CHƠI LẠI CÙNG {who}  ·  ĐANG THOÁT RA SẢNH...";
+            CoopRetryStatusChanged?.Invoke($"ĐỒNG ĐỘI ĐỒNG Ý CHƠI LẠI CÙNG {who}!\nĐang thoát ra Sảnh...", false);
+            ShowClashBanner(msg, false);
+            if (hudFeed) hudFeed.text = msg;
+
+            yield return new WaitForSecondsRealtime(0.85f);
+            SortieSession.OnlineRoomCode = "";
+            SortieSession.OnlineSquadCount = 1;
+            GundamGame.Story.StoryArenaSession.Clear();
+            GundamBgmManager.ClearBattleModifiers();
+            GundamBgmManager.SetState(BgmState.Lobby, 1.1f);
+            Time.timeScale = 1f;
+            if (!GundamGame.GameLoadingScreen.Load(GundamGame.Story.StoryStage.LobbyScenePath,
+                    GundamGame.Loc.Get("loadscreen.lobby"),
+                    GundamGame.Loc.Get("loadscreen.lobbySub"),
+                    GundamGame.Loc.Get("loadscreen.tag.return")))
+                SceneManager.LoadSceneAsync(GundamGame.Story.StoryStage.LobbyScenePath);
         }
 
         void RefreshHud(BattleStateDto state)

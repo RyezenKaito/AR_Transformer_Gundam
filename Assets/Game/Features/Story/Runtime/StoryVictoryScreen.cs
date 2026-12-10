@@ -17,6 +17,8 @@ namespace GundamGame.Story
             public string stageHeader;
             public int defeated, total, credits, cores;
             public bool rewarded, tutorial, challenge, hasNext;
+            public float autoExitSeconds;
+            public bool autoLobbyPrimary;
             public DemoFighter player;
         }
 
@@ -32,7 +34,8 @@ namespace GundamGame.Story
         TMP_FontAsset font;
         CanvasGroup group, panelGroup, buttonGroup;
         RectTransform title, titleGlow, burst, burstInner, lineLeft, lineRight, panel;
-        TMP_Text creditsText, coresText;
+        TMP_Text creditsText, coresText, autoExitNote;
+        Action onLobbyAction;
         LobbyShape[] stars = new LobbyShape[3];
         Button[] buttons = Array.Empty<Button>();
         bool locked;
@@ -149,12 +152,13 @@ namespace GundamGame.Story
             }
 
             // Buttons
+            onLobbyAction = lobby;
             var row = Area("Buttons", panel, .05f, .045f, .95f, .17f);
             buttonGroup = row.gameObject.AddComponent<CanvasGroup>();
             var list = new System.Collections.Generic.List<Button>();
             if (data.hasNext && next != null) list.Add(MakeButton(row, Loc.Get(data.challenge ? "victory.nextChallenge" : "victory.next"), true, next));
             if (retry != null) list.Add(MakeButton(row, Loc.Get("victory.retry"), false, retry));
-            list.Add(MakeButton(row, Loc.Get("victory.lobby"), false, lobby));
+            list.Add(MakeButton(row, Loc.Get("victory.lobby"), data.autoLobbyPrimary || !data.hasNext, lobby));
             buttons = list.ToArray();
             float step = 1f / buttons.Length;
             for (int i = 0; i < buttons.Length; i++)
@@ -163,6 +167,10 @@ namespace GundamGame.Story
                 rect.anchorMin = new Vector2(step * i + .012f, 0);
                 rect.anchorMax = new Vector2(step * (i + 1) - .012f, 1);
                 rect.offsetMin = rect.offsetMax = Vector2.zero;
+            }
+            if (data.autoExitSeconds > 0f)
+            {
+                autoExitNote = Text("Auto Exit Note", $"TỰ ĐỘNG THOÁT RA SẢNH SAU {Mathf.CeilToInt(data.autoExitSeconds)}s...", panel, .08f, .175f, .92f, .23f, 20, Cyan, TextAlignmentOptions.Center, true);
             }
             StartCoroutine(Play());
         }
@@ -241,6 +249,25 @@ namespace GundamGame.Story
             for (float e = 0; e < .25f; e += Time.unscaledDeltaTime) { buttonGroup.alpha = e / .25f; Spin(); yield return null; }
             buttonGroup.alpha = 1; buttonGroup.interactable = true;
             if (buttons.Length > 0 && EventSystem.current) EventSystem.current.SetSelectedGameObject(buttons[0].gameObject);
+            if (data.autoExitSeconds > 0f && onLobbyAction != null)
+            {
+                float remain = data.autoExitSeconds;
+                while (remain > 0f && !locked)
+                {
+                    if (autoExitNote)
+                        autoExitNote.text = $"TỰ ĐỘNG THOÁT RA SẢNH SAU {Mathf.Max(1, Mathf.CeilToInt(remain))}s...";
+                    remain -= Time.unscaledDeltaTime;
+                    Spin();
+                    yield return null;
+                }
+                if (!locked)
+                {
+                    locked = true;
+                    foreach (var b in buttons) if (b) b.interactable = false;
+                    onLobbyAction.Invoke();
+                    yield break;
+                }
+            }
             while (true) { Spin(); yield return null; }
         }
 

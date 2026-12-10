@@ -930,6 +930,14 @@ namespace GundamGame.Story
         void LateUpdate()
         {
             if (paused || resultShown || !activePackage || (bossDomain && bossDomain.IsDomainRunning)) return;
+            bool isOnlineCoop = GundamLobby.OnlineBattleSync.IsCoopOnline;
+            if (isOnlineCoop && !activePackage.Cinematic)
+            {
+                if (activePackage.Opponents != null && activePackage.Opponents.Length > 0 && activePackage.Opponents.All(e => !e || !e.IsAlive))
+                    activePackage.ForceOnlineVictory = true;
+                else if (activePackage.player && !activePackage.player.IsAlive)
+                    activePackage.ForceOnlineDefeat = true;
+            }
             if (activePackage.Victory)
             {
                 bool isTutorialTrial = GundamLobby.SortieSession.IsTutorialTrial;
@@ -945,7 +953,7 @@ namespace GundamGame.Story
                 int total = activePackage.Opponents.Length;
                 int normalLimit = StoryCampaignCatalog.MapsCount * StoryCampaignCatalog.LevelsPerMap;
                 bool inChallenge = stageIndex >= normalLimit;
-                int nextIdx = !isTutorialTrial && !GundamLobby.SortieSession.Practice && (inChallenge ? stageIndex + 1 < StoryCampaignCatalog.Stages.Length : stageIndex + 1 < normalLimit)
+                int nextIdx = !isOnlineCoop && !isTutorialTrial && !GundamLobby.SortieSession.Practice && (inChallenge ? stageIndex + 1 < StoryCampaignCatalog.Stages.Length : stageIndex + 1 < normalLimit)
                     ? stageIndex + 1 : -1;
                 string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
                 if (StoryVictoryScreen.Show(transform, new StoryVictoryScreen.Data
@@ -959,19 +967,25 @@ namespace GundamGame.Story
                         tutorial = isTutorialTrial,
                         challenge = inChallenge,
                         hasNext = nextIdx >= 0,
+                        autoExitSeconds = isOnlineCoop ? 4.5f : 0f,
+                        autoLobbyPrimary = isOnlineCoop,
                         player = activePackage.player,
                     },
-                    () => OpenStage(nextIdx), isTutorialTrial ? null : (Action)(() => OpenStage(stageIndex)), ReturnToLobby))
+                    isOnlineCoop || nextIdx < 0 ? null : (Action)(() => OpenStage(nextIdx)),
+                    isOnlineCoop || isTutorialTrial ? null : (Action)(() => OpenStage(stageIndex)),
+                    ReturnToLobby))
                     return;
                 ShowResult(
                     "CHIẾN THẮNG",
                     stageHeader + $"\nMục tiêu đã hạ   {total} / {total}" +
                     (isTutorialTrial
                         ? "\nHOÀN THÀNH ĐẤU THỬ TÂN THỦ (+2,000 CREDITS + 1 MÔ-ĐUN ASSAULT)\nNhấn VỀ SẢNH để tiếp tục mua đồ tại CỬA HÀNG & gán trang bị!"
-                        : (rewarded ? "\nPHẦN THƯỞNG  +" + credits.ToString("N0") + " CREDITS  /  +" + cores + " F-CORE" : "\nTẬP LUYỆN TỰ DO · KHÔNG THƯỞNG")),
+                        : (rewarded ? "\nPHẦN THƯỞNG  +" + credits.ToString("N0") + " CREDITS  /  +" + cores + " F-CORE" : "\nTẬP LUYỆN TỰ DO · KHÔNG THƯỞNG")) +
+                    (isOnlineCoop ? "\nĐội hình đã chiến thắng! Đang tự động thoát ra Sảnh..." : ""),
                     nextIdx >= 0 ? (inChallenge ? "THỬ THÁCH TIẾP" : "MÀN TIẾP THEO") : null,
                     nextIdx,
-                    showRetry: !isTutorialTrial);
+                    showRetry: !isTutorialTrial && !isOnlineCoop);
+                if (isOnlineCoop) StartCoroutine(AutoReturnToLobbyFallbackRoutine(4.5f));
             }
             else if (activePackage.Defeat)
             {
@@ -980,7 +994,10 @@ namespace GundamGame.Story
                 int defeated = activePackage.Opponents.Count(enemy => !enemy.IsAlive);
                 int total = activePackage.Opponents.Length;
                 string stageHeader = runtimeStage ? $"{runtimeStage.stageId}  /  {runtimeStage.locationName}" : $"{plan.stageId}  /  {plan.locationName}";
-                ShowResult("THẤT BẠI", stageHeader + $"\nMục tiêu đã hạ   {defeated} / {total}", showRetry: true);
+                string coopNote = isOnlineCoop && GundamLobby.OnlineBattleSync.AliveCoopParticipantCount > 0
+                    ? "\nBấm CHƠI LẠI để hỏi đồng đội thoát ra chơi lại cùng nhau."
+                    : "";
+                ShowResult("THẤT BẠI", stageHeader + $"\nMục tiêu đã hạ   {defeated} / {total}" + coopNote, showRetry: true);
             }
         }
 
@@ -1212,9 +1229,10 @@ namespace GundamGame.Story
             resultDetail.textWrappingMode = TextWrappingModes.Normal;
 
             resumeButton = CreateDialogButton(card.transform, "TIẾP TỤC", displayFont, Cyan, TogglePause, out _);
-            retryButton = CreateDialogButton(card.transform, "CHƠI LẠI", displayFont, Line, () => OpenStage(stageIndex), out _);
+            retryButton = CreateDialogButton(card.transform, "CHƠI LẠI", displayFont, Line, OnRetryButtonClicked, out _);
             primaryButton = CreateDialogButton(card.transform, "MÀN TIẾP THEO", displayFont, Cyan, () => OpenStage(primaryNextIndex), out primaryLabel);
             lobbyButton = CreateDialogButton(card.transform, "VỀ SẢNH", displayFont, Line, ReturnToLobby, out _);
+            GundamLobby.OnlineBattleSync.CoopRetryStatusChanged += HandleCoopRetryStatusChanged;
 
             overlayRoot.SetActive(false);
         }
@@ -1252,6 +1270,35 @@ namespace GundamGame.Story
             }
             if (visible.Length > 0 && EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(visible[0].gameObject);
+        }
+
+        void OnRetryButtonClicked()
+        {
+            if (changingScene) return;
+            if (!GundamLobby.OnlineBattleSync.IsCoopOnline)
+            {
+                OpenStage(stageIndex);
+                return;
+            }
+            if (retryButton) retryButton.interactable = false;
+            if (resultDetail)
+                resultDetail.text = "ĐÃ GỬI YÊU CẦU CHƠI LẠI!\nĐang chờ đồng đội xác nhận... (Bạn vẫn có thể bấm VỀ SẢNH)";
+            GundamLobby.OnlineBattleSync.RequestCoopRetry();
+        }
+
+        void HandleCoopRetryStatusChanged(string message, bool allowRetryAgain)
+        {
+            if (!resultShown || changingScene || !overlayRoot || !overlayRoot.activeSelf) return;
+            if (resultDetail && !string.IsNullOrEmpty(message))
+                resultDetail.text = message;
+            if (retryButton)
+                retryButton.interactable = allowRetryAgain;
+        }
+
+        IEnumerator AutoReturnToLobbyFallbackRoutine(float delay)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            if (!changingScene) ReturnToLobby();
         }
 
         void OpenStage(int targetIndex)
@@ -1294,6 +1341,7 @@ namespace GundamGame.Story
 
         void OnDestroy()
         {
+            GundamLobby.OnlineBattleSync.CoopRetryStatusChanged -= HandleCoopRetryStatusChanged;
             Time.timeScale = 1f;
             GundamLobby.GundamBgmManager.ClearBattleModifiers();
             GundamLobby.PlayerProgress.ClearBattlePreparation();

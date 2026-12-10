@@ -359,6 +359,112 @@ class CoopDomainAuditionTests(unittest.TestCase):
         self.assertEqual(b_left["enemies"][0]["hp"], 1000)
         self.assertEqual(b_left["enemies"][0]["armor"], 0.0)
 
+    def test_2p_retry_request_accepted_exits_both_teammates_cleanly(self):
+        api = self.api
+        store, code, _ = self._setup_ch6_two_player_battle(p1_hp=1000, p2_hp=800, boss_hp=2000)
+        store.battle_self(code, api.BattleSelfSyncRequest(playerId="p1", hp=0, maxHp=1000, armor=0.0, maxArmor=200.0))
+
+        # Dead P1 clicks CHƠI LẠI -> prompt targets P2
+        b_req, members_req = store.battle_retry_request(code, api.BattleRetryRequest(playerId="p1", commanderName="PilotA"))
+        self.assertEqual(set(members_req), {"p1", "p2"})
+        self.assertTrue(b_req["retryRequest"]["active"])
+        self.assertEqual(b_req["retryRequest"]["requesterId"], "p1")
+        self.assertEqual(b_req["retryRequest"]["pendingIds"], ["p2"])
+        self.assertEqual(b_req["retryRequest"]["exitingPlayerIds"], [])
+
+        # P2 clicks ĐỒNG Ý -> BOTH p1 and p2 appear in exitingPlayerIds & leave room cleanly!
+        b_acc, members_acc = store.battle_retry_respond(code, api.BattleRetryRespondRequest(playerId="p2", accept=True))
+        self.assertEqual(set(members_acc), {"p1", "p2"})
+        self.assertFalse(b_acc["retryRequest"]["active"])
+        self.assertFalse(b_acc["retryRequest"]["allDeclined"])
+        self.assertEqual(b_acc["retryRequest"]["exitingPlayerIds"], ["p1", "p2"])
+        self.assertEqual(store.get_room(code)["members"], [])
+
+    def test_3p_retry_vote_partial_decline_and_accept_exits_only_agreeing_players(self):
+        api = self.api
+        store, code, _ = self._setup_n_player_ch6_battle(3, boss_hp=2000)
+        store.battle_self(code, api.BattleSelfSyncRequest(playerId="p1", hp=0, maxHp=1000, armor=0.0, maxArmor=200.0))
+
+        b_req, _ = store.battle_retry_request(code, api.BattleRetryRequest(playerId="p1", commanderName="Pilot1"))
+        self.assertEqual(set(b_req["retryRequest"]["pendingIds"]), {"p2", "p3"})
+
+        # P2 declines -> P1 & P3 still active, P2 stays in fight
+        b_dec, _ = store.battle_retry_respond(code, api.BattleRetryRespondRequest(playerId="p2", accept=False))
+        self.assertTrue(b_dec["retryRequest"]["active"])
+        self.assertEqual(b_dec["retryRequest"]["declinedIds"], ["p2"])
+        self.assertEqual(b_dec["retryRequest"]["exitingPlayerIds"], [])
+
+        # P3 agrees -> P1 & P3 exit together; P2 remains alive & in room!
+        b_acc, members_acc = store.battle_retry_respond(code, api.BattleRetryRespondRequest(playerId="p3", accept=True))
+        self.assertEqual(set(members_acc), {"p1", "p2", "p3"})
+        self.assertFalse(b_acc["retryRequest"]["active"])
+        self.assertFalse(b_acc["retryRequest"]["allDeclined"])
+        self.assertEqual(b_acc["retryRequest"]["exitingPlayerIds"], ["p1", "p3"])
+        self.assertEqual([m["playerId"] for m in store.get_room(code)["members"]], ["p2"])
+        self.assertEqual(b_acc["activeTurnPlayerId"], "p2")
+        self.assertEqual(b_acc["winner"], "")
+
+    def test_2p_retry_request_all_declined_sets_flag_and_keeps_survivor(self):
+        api = self.api
+        store, code, _ = self._setup_ch6_two_player_battle(p1_hp=1000, p2_hp=800, boss_hp=2000)
+        store.battle_self(code, api.BattleSelfSyncRequest(playerId="p1", hp=0, maxHp=1000, armor=0.0, maxArmor=200.0))
+
+        store.battle_retry_request(code, api.BattleRetryRequest(playerId="p1", commanderName="PilotA"))
+        b_dec, _ = store.battle_retry_respond(code, api.BattleRetryRespondRequest(playerId="p2", accept=False))
+        self.assertFalse(b_dec["retryRequest"]["active"])
+        self.assertTrue(b_dec["retryRequest"]["allDeclined"])
+        self.assertEqual(b_dec["retryRequest"]["declinedIds"], ["p2"])
+        self.assertEqual(b_dec["retryRequest"]["exitingPlayerIds"], [])
+        self.assertEqual([m["playerId"] for m in store.get_room(code)["members"]], ["p1", "p2"])
+
+    def test_retry_vote_routes_enforce_owner_and_membership(self):
+        from fastapi.testclient import TestClient
+
+        api = self.api
+        client = TestClient(api.app)
+        store, code, _ = self._setup_ch6_two_player_battle(p1_hp=1000, p2_hp=800, boss_hp=2000)
+        orig_store = api.room_store
+        api.room_store = store
+        try:
+            # Unauthenticated request must fail (401/403)
+            unauth = client.post(
+                f"/api/rooms/{code}/battle/retry/request",
+                json={"playerId": "p1", "commanderName": "PilotA"},
+            )
+            self.assertIn(unauth.status_code, (401, 403))
+
+            # Non-member authenticated token must be rejected with 403 ROOM_NOT_MEMBER
+            issue_fn = api._extract_bearer.__globals__["issue_token"]
+            tok_outsider = issue_fn("outsider", "Outsider")
+            forbidden = client.post(
+                f"/api/rooms/{code}/battle/retry/request",
+                headers={"Authorization": f"Bearer {tok_outsider}"},
+                json={"playerId": "outsider", "commanderName": "Outsider"},
+            )
+            self.assertEqual(forbidden.status_code, 403)
+            self.assertEqual(forbidden.json()["detail"], "ROOM_NOT_MEMBER")
+
+            # Authenticated member p1 request + member p2 respond works over HTTP
+            tok_p1 = issue_fn("p1", "PilotA")
+            tok_p2 = issue_fn("p2", "PilotB")
+            r_req = client.post(
+                f"/api/rooms/{code}/battle/retry/request",
+                headers={"Authorization": f"Bearer {tok_p1}"},
+                json={"playerId": "p1", "commanderName": "PilotA"},
+            )
+            self.assertEqual(r_req.status_code, 200)
+            self.assertTrue(r_req.json()["battle"]["retryRequest"]["active"])
+
+            r_acc = client.post(
+                f"/api/rooms/{code}/battle/retry/respond",
+                headers={"Authorization": f"Bearer {tok_p2}"},
+                json={"playerId": "p2", "accept": True},
+            )
+            self.assertEqual(r_acc.status_code, 200)
+            self.assertEqual(r_acc.json()["battle"]["retryRequest"]["exitingPlayerIds"], ["p1", "p2"])
+        finally:
+            api.room_store = orig_store
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -391,6 +391,16 @@ class BattleDomainResultRequest(BaseModel):
     mistakes: int = Field(default=0, ge=0, le=99)
 
 
+class BattleRetryRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    commanderName: str = Field(default="Commander", max_length=40)
+
+
+class BattleRetryRespondRequest(BaseModel):
+    playerId: str = Field(..., min_length=1, max_length=40)
+    accept: bool = True
+
+
 class OnlineRoomStore:
     """In-memory real-time Online Squad / PvP Room manager (capped at 4 players per room)."""
 
@@ -769,6 +779,17 @@ class OnlineRoomStore:
             elif active_players and all(player.get("initialized") for player in active_players) and all(int(player["hp"])<=0 for player in active_players):
                 b["winner"]="SQUAD_DEFEAT"
         dom = b.get("domain") or self._default_domain()
+        retry = b.get("retryRequest") or {
+            "active": False,
+            "requestId": 0,
+            "requesterId": "",
+            "requesterName": "",
+            "pendingIds": [],
+            "declinedIds": [],
+            "acceptedIds": [],
+            "exitingPlayerIds": [],
+            "allDeclined": False,
+        }
         return {
             "code": room["code"],
             "mode": b["mode"],
@@ -794,6 +815,17 @@ class OnlineRoomStore:
                 "summary": str(dom.get("summary", "")),
                 "timeoutSeconds": int(dom.get("timeoutSeconds", 38)),
                 "participants": list(dom.get("participants") or []),
+            },
+            "retryRequest": {
+                "active": bool(retry.get("active", False)),
+                "requestId": int(retry.get("requestId", 0)),
+                "requesterId": str(retry.get("requesterId", "")),
+                "requesterName": str(retry.get("requesterName", "")),
+                "pendingIds": list(retry.get("pendingIds") or []),
+                "declinedIds": list(retry.get("declinedIds") or []),
+                "acceptedIds": list(retry.get("acceptedIds") or []),
+                "exitingPlayerIds": list(retry.get("exitingPlayerIds") or []),
+                "allDeclined": bool(retry.get("allDeclined", False)),
             },
         }
 
@@ -1067,8 +1099,136 @@ class OnlineRoomStore:
             b["abortedBy"] = actor_name
             b["feed"].insert(0, f"{actor_name} LEFT THE MATCH")
 
+        # Cancel or trim any pending retry vote if requester/voter leaves manually
+        retry = b.get("retryRequest")
+        if retry and retry.get("active"):
+            if retry.get("requesterId") == req.playerId:
+                retry["active"] = False
+                retry["pendingIds"] = []
+            elif req.playerId in (retry.get("pendingIds") or []):
+                retry["pendingIds"] = [pid for pid in retry["pendingIds"] if pid != req.playerId]
+                if not retry["pendingIds"]:
+                    retry["active"] = False
+                    if not retry.get("acceptedIds"):
+                        retry["allDeclined"] = True
+
         del b["feed"][10:]
         b["seq"] += 1
+        return self._serialize_battle(room), members_before
+
+    def _remove_player_for_retry(self, room: dict[str, Any], b: dict[str, Any], player_id: str) -> None:
+        pl = b["players"].get(player_id)
+        if pl is not None:
+            pl["hp"] = 0
+            pl["alive"] = False
+            pl["left"] = True
+        room["members"] = [m for m in room["members"] if m["playerId"] != player_id]
+        if room["members"] and room.get("hostPlayerId") == player_id:
+            room["hostPlayerId"] = room["members"][0]["playerId"]
+            room["members"][0]["isHost"] = True
+        self._advance_turn_past(room, b, player_id)
+
+    def battle_retry_request(self, code: str, req: BattleRetryRequest) -> tuple[dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
+        if is_pvp_mode(room["mode"]):
+            raise HTTPException(status_code=409, detail="RETRY_VOTE_COOP_ONLY")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        actor = b["players"].get(req.playerId)
+        actor_name = (actor or {}).get("commanderName") or req.commanderName or req.playerId
+        teammates = [
+            m["playerId"]
+            for m in room["members"]
+            if m["playerId"] != req.playerId and not b["players"].get(m["playerId"], {}).get("left")
+        ]
+        prev_id = int((b.get("retryRequest") or {}).get("requestId", 0))
+        members_before = [m["playerId"] for m in room["members"]]
+
+        if not teammates:
+            # Solo / no remaining teammates -> immediate exit for requester
+            self._remove_player_for_retry(room, b, req.playerId)
+            self._sync_domain_participants(room, b)
+            if not room["members"]:
+                room["status"] = "aborted"
+            b["retryRequest"] = {
+                "active": False,
+                "requestId": prev_id + 1,
+                "requesterId": req.playerId,
+                "requesterName": actor_name,
+                "pendingIds": [],
+                "declinedIds": [],
+                "acceptedIds": [],
+                "exitingPlayerIds": [req.playerId],
+                "allDeclined": False,
+            }
+            b["feed"].insert(0, f"{actor_name} THOÁT RA ĐỂ CHƠI LẠI")
+        else:
+            b["retryRequest"] = {
+                "active": True,
+                "requestId": prev_id + 1,
+                "requesterId": req.playerId,
+                "requesterName": actor_name,
+                "pendingIds": teammates,
+                "declinedIds": [],
+                "acceptedIds": [],
+                "exitingPlayerIds": [],
+                "allDeclined": False,
+            }
+            b["feed"].insert(0, f"{actor_name} MUỐN CHƠI LẠI — ĐANG HỎI Ý KIẾN ĐỒNG ĐỘI!")
+
+        del b["feed"][10:]
+        b["seq"] = int(b.get("seq", 0)) + 1
+        return self._serialize_battle(room), members_before
+
+    def battle_retry_respond(self, code: str, req: BattleRetryRespondRequest) -> tuple[dict[str, Any], list[str]]:
+        room = self.rooms.get(code.upper())
+        if not room:
+            raise HTTPException(status_code=404, detail="ROOM_NOT_FOUND")
+        b = room.setdefault("battle", {"mode": room["mode"], "enemies": [], "players": {}, "activeTurnPlayerId": "", "turnNumber": 1, "feed": [], "winner": "", "seq": 0})
+        retry = b.get("retryRequest")
+        if not retry or not retry.get("requesterId"):
+            raise HTTPException(status_code=409, detail="RETRY_REQUEST_NOT_ACTIVE")
+        members_before = [m["playerId"] for m in room["members"]]
+        actor = b["players"].get(req.playerId)
+        actor_name = (actor or {}).get("commanderName") or req.playerId
+        requester_id = str(retry.get("requesterId", ""))
+        requester_name = str(retry.get("requesterName", requester_id))
+
+        pending = [pid for pid in (retry.get("pendingIds") or []) if pid != req.playerId]
+        retry["pendingIds"] = pending
+        declined = list(retry.get("declinedIds") or [])
+        accepted = list(retry.get("acceptedIds") or [])
+        exiting = list(retry.get("exitingPlayerIds") or [])
+
+        if req.accept:
+            if req.playerId not in accepted:
+                accepted.append(req.playerId)
+            for pid in (requester_id, req.playerId):
+                if pid and pid not in exiting:
+                    exiting.append(pid)
+                    self._remove_player_for_retry(room, b, pid)
+            retry["acceptedIds"] = accepted
+            retry["exitingPlayerIds"] = exiting
+            retry["allDeclined"] = False
+            retry["active"] = len(pending) > 0
+            self._sync_domain_participants(room, b)
+            if not room["members"]:
+                room["status"] = "aborted"
+            b["feed"].insert(0, f"{actor_name} ĐỒNG Ý CHƠI LẠI — THOÁT CÙNG {requester_name}!")
+        else:
+            if req.playerId not in declined:
+                declined.append(req.playerId)
+            retry["declinedIds"] = declined
+            retry["active"] = len(pending) > 0
+            if not pending and len(accepted) == 0:
+                retry["allDeclined"] = True
+                b["feed"].insert(0, f"ĐỒNG ĐỘI TỪ CHỐI CHƠI LẠI VỚI {requester_name}")
+            else:
+                b["feed"].insert(0, f"{actor_name} Ở LẠI TIẾP TỤC CHIẾN ĐẤU")
+
+        del b["feed"][10:]
+        b["seq"] = int(b.get("seq", 0)) + 1
         return self._serialize_battle(room), members_before
 
     def battle_state(self, code: str) -> dict[str, Any]:
@@ -1772,6 +1932,32 @@ async def submit_room_battle_domain_result(code: str, body: BattleDomainResultRe
     await hub.push_to_room(members, event)
     await hub.broadcast_dashboard({"event": "room_updated"})
     return {"battle": battle, "resolved": resolved}
+
+
+@app.post("/api/rooms/{code}/battle/retry/request")
+async def request_room_battle_retry(code: str, body: BattleRetryRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    room = room_store.get_room(code)
+    if room and not any(member["playerId"] == body.playerId for member in room["members"]):
+        raise HTTPException(403, detail="ROOM_NOT_MEMBER")
+    battle, members = room_store.battle_retry_request(code, body)
+    event = {"event": "battle_sync", "battle": battle}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard({"event": "room_updated"})
+    return {"battle": battle}
+
+
+@app.post("/api/rooms/{code}/battle/retry/respond")
+async def respond_room_battle_retry(code: str, body: BattleRetryRespondRequest, authorization: str | None = Header(default=None)):
+    require_owner(body.playerId, authorization)
+    room = room_store.get_room(code)
+    if room and not any(member["playerId"] == body.playerId for member in room["members"]):
+        raise HTTPException(403, detail="ROOM_NOT_MEMBER")
+    battle, members = room_store.battle_retry_respond(code, body)
+    event = {"event": "battle_sync", "battle": battle}
+    await hub.push_to_room(members, event)
+    await hub.broadcast_dashboard({"event": "room_updated"})
+    return {"battle": battle}
 
 
 @app.websocket("/ws/dashboard")

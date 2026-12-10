@@ -11,11 +11,13 @@ namespace GundamGame.CombatDemo
         public UnicornCombatDemo unicorn;
         public RougeBattleDemo rouge;
         public ExtremeBattle extreme;
+        [NonSerialized] public bool ForceOnlineVictory;
+        [NonSerialized] public bool ForceOnlineDefeat;
         public bool IsPaused => extreme ? extreme.Paused : unicorn ? unicorn.IsPaused : rouge && !rouge.gameplayEnabled;
 
         public bool Cinematic => extreme ? extreme.Cinematic : unicorn ? unicorn.Cinematic : rouge.presentation && rouge.presentation.CinematicActive;
-        public bool Victory => extreme ? Array.TrueForAll(extreme.Enemies,e=>!e.IsAlive) : unicorn ? unicorn.State==UnicornCombatDemo.Phase.Victory : rouge.Phase==RougeBattleDemo.BattlePhase.Victory;
-        public bool Defeat => extreme ? !player.IsAlive : unicorn ? unicorn.State==UnicornCombatDemo.Phase.Defeat : rouge.Phase==RougeBattleDemo.BattlePhase.Defeat;
+        public bool Victory => ForceOnlineVictory || (extreme ? Array.TrueForAll(extreme.Enemies,e=>!e.IsAlive) : unicorn ? unicorn.State==UnicornCombatDemo.Phase.Victory : rouge.Phase==RougeBattleDemo.BattlePhase.Victory);
+        public bool Defeat => ForceOnlineDefeat || (extreme ? !player.IsAlive : unicorn ? unicorn.State==UnicornCombatDemo.Phase.Defeat : rouge.Phase==RougeBattleDemo.BattlePhase.Defeat);
         public bool PlayerReady => extreme ? extreme.Ready : unicorn ? (unicorn.HasStarted && unicorn.CanChooseAction) : rouge && rouge.Phase == RougeBattleDemo.BattlePhase.PlayerTurn;
         public DemoFighter[] Opponents => extreme ? extreme.Enemies : unicorn ? unicorn.enemies : rouge.enemies;
         public bool ExecutionActive=>Array.Exists(Opponents,enemy=>enemy&&enemy.ExecutionActive);
