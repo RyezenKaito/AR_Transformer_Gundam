@@ -82,9 +82,11 @@ namespace GundamLobby
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
 
             Vector3 pivotWorld = mount ? mount.position : model.transform.position;
+            // Gundam Preview Pivot & Striker Preview Mount sit at y=0.79 above the Hangar pedestal floor (y≈0).
+            float pedestalFloorY = pivotWorld.y > 0.4f ? 0.02f : pivotWorld.y;
             model.transform.position += new Vector3(
                 pivotWorld.x - bounds.center.x,
-                pivotWorld.y - bounds.min.y,
+                pedestalFloorY - bounds.min.y,
                 pivotWorld.z - bounds.center.z);
 
             bounds = renderers[0].bounds;
