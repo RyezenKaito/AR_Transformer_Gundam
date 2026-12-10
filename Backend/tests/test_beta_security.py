@@ -161,5 +161,40 @@ class BetaSecurityTests(unittest.TestCase):
                 self.assertEqual(2,a.receive_json()['room']['playerCount'])
                 self.assertEqual(2,b.receive_json()['room']['playerCount'])
 
+    def test_two_spectators_receive_each_skill_hit_and_boss_damage_immediately(self):
+        issue=self.api._extract_bearer.__globals__['issue_token']
+        guest={'Authorization':'Bearer '+issue('beta_b','beta_b')}
+        room=self.client.post('/api/rooms',headers=self.owner,json={'playerId':'beta_a','stageId':'CH-1'}).json()['room']
+        code=room['code'];base=f'/api/rooms/{code}/battle'
+        self.assertEqual(200,self.client.post(f'/api/rooms/{code}/join',headers=guest,json={'playerId':'beta_b'}).status_code)
+        self.assertEqual(200,self.client.post(f'/api/rooms/{code}/launch',headers=self.owner,json={'playerId':'beta_a'}).status_code)
+        with self.client.websocket_connect('/ws/beta_a',headers=self.owner) as a:
+            self.assertEqual('connected',a.receive_json()['event'])
+            with self.client.websocket_connect('/ws/beta_b',headers=guest) as b:
+                self.assertEqual('connected',b.receive_json()['event'])
+                def post(path,body,headers=self.owner):
+                    response=self.client.post(base+path,headers=headers,json=body)
+                    self.assertEqual(200,response.status_code,response.text)
+                    first,second=a.receive_json(),b.receive_json()
+                    self.assertEqual('battle_sync',first['event']);self.assertEqual(first,second)
+                    self.assertEqual(response.json()['battle']['seq'],second['battle']['seq'])
+                    return second
+                for pid,headers in [('beta_a',self.owner),('beta_b',guest)]:
+                    post('/init',{'playerId':pid,'maxHp':600,'maxArmor':180,'stageId':'CH-1','enemies':[{'index':0,'maxHp':1000,'maxArmor':200}]},headers)
+                action=post('/action',{'playerId':'beta_a','skillSlot':2,'skillName':'Beam Magnum'})
+                self.assertEqual('beta_a',action['action']['actorId'])
+                hp=action['battle']['enemies'][0]['hp']
+                hit=post('/hit',{'playerId':'beta_a','damage':70,'armorDamage':20,'skillSlot':2})
+                self.assertEqual(hp-70,hit['battle']['enemies'][0]['hp'])
+                self.assertEqual(180,hit['battle']['enemies'][0]['armor'])
+                boss=post('/action',{'playerId':'beta_a','actorRole':'BOSS','skillSlot':1,'skillName':'Boss Strike'})
+                self.assertEqual('BOSS',boss['action']['actorRole'])
+                hurt=post('/self',{'playerId':'beta_a','hp':510,'maxHp':600,'armor':120,'maxArmor':180})
+                host=next(p for p in hurt['battle']['players'] if p['playerId']=='beta_a')
+                ally=next(p for p in hurt['battle']['players'] if p['playerId']=='beta_b')
+                self.assertEqual((510,120),(host['hp'],host['armor']))
+                self.assertEqual(600,ally['hp'])
+                self.assertEqual(hp-70,hurt['battle']['enemies'][0]['hp'])
+
 
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -2,7 +2,7 @@
 import json,os,secrets
 from fastapi import APIRouter,Header,HTTPException
 from pydantic import BaseModel,Field
-from app.auth import _extract_bearer
+from app.auth import _extract_bearer, _notify_session_replaced, new_session_id
 from app.db import get_conn
 from app.defaults import default_save_data
 from app.admin_seed import BOOTSTRAP_HASH,BOOTSTRAP_SALT
@@ -76,6 +76,25 @@ def apply_command(data,operation,target,amount):
 def capabilities(authorization:str|None=Header(default=None)):
     identity=require_admin(authorization);return {'playerId':identity['pid'],'role':'admin'}
 
+
+@router.post('/accounts/{username}/grant-admin')
+def grant_admin(username:str,authorization:str|None=Header(default=None)):
+    """An existing administrator grants test tools without replacing account data."""
+    identity=require_admin(authorization)
+    changed=False
+    sid=new_session_id()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute('SELECT player_id,username_display,role FROM accounts WHERE username_lower = %s FOR UPDATE;',(username.strip().lower(),))
+            account=cur.fetchone()
+            if not account:raise HTTPException(404,'AUTH_ACCOUNT_NOT_FOUND')
+            if account.get('role')!='admin':
+                cur.execute('UPDATE accounts SET role = %s, session_id = %s WHERE player_id = %s;',('admin',sid,account['player_id']))
+                cur.execute("INSERT INTO transactions (player_id,tx_type,summary,payload) VALUES (%s,'admin',%s,%s::jsonb);",(identity['pid'],'Granted admin test tools',json.dumps({'targetPlayerId':account['player_id'],'username':account['username_display']})))
+                changed=True
+    if changed:_notify_session_replaced(account['player_id'],sid)
+    return {'username':account['username_display'],'role':'admin','reloginRequired':changed}
+
 @router.post('/command')
 def command(body:Command,authorization:str|None=Header(default=None)):
     identity=require_admin(authorization);pid=identity['pid']
@@ -84,9 +103,13 @@ def command(body:Command,authorization:str|None=Header(default=None)):
             cur.execute('SELECT pg_advisory_xact_lock(hashtext(%s));',(pid,))
             cur.execute('SELECT player_id,commander_name,save_data,version FROM players WHERE player_id = %s FOR UPDATE;',(pid,));row=cur.fetchone()
             if not row:raise HTTPException(404,'AUTH_ACCOUNT_NOT_FOUND')
-            if row['version']!=body.expectedVersion:raise HTTPException(409,'SAVE_VERSION_CONFLICT')
+            # These set-union operations are safe against the latest locked save.
+            # A stale client must not prevent unlocking maps, or overwrite newer
+            # currency/inventory. Other mutations still require an exact version.
+            rebased=row['version']!=body.expectedVersion
+            if rebased and body.operation not in ('stages','unlock'):raise HTTPException(409,'SAVE_VERSION_CONFLICT')
             data=apply_command(row['save_data'],body.operation,body.target,body.amount)
             version=row['version']+1
             cur.execute('UPDATE players SET save_data=%s::jsonb,version=%s,updated_at=NOW() WHERE player_id=%s;',(json.dumps(data),version,pid))
             cur.execute("INSERT INTO transactions (player_id,tx_type,summary,payload) VALUES (%s,'admin',%s,%s::jsonb);",(pid,body.operation+' '+body.target,json.dumps(body.model_dump())))
-    return {'saveData':data,'version':version,'role':'admin'}
+    return {'saveData':data,'version':version,'role':'admin','rebased':rebased}
