@@ -132,6 +132,17 @@
     </section>
 
     <section class="card">
+      <h2>Create / Promote Admin Demo Account</h2>
+      <div class="grid-form">
+        <div><label>Username</label><input id="admUser" value="phucadmin" placeholder="e.g. phucadmin" /></div>
+        <div><label>Password (min 4 chars; blank keeps existing)</label><input id="admPass" type="password" placeholder="e.g. phucadmin2026" /></div>
+        <div style="grid-column: 1 / -1;"><label>Commander Name</label><input id="admCmd" value="Admin Phuc" /></div>
+      </div>
+      <button onclick="provisionAdmin()">CREATE / PROMOTE ADMIN &amp; UNLOCK ALL MAPS (CH-1..CH-6)</button>
+      <div id="admToast" class="toast"></div>
+    </section>
+
+    <section class="card">
       <h2>Live Remote Config (No APK Rebuild)</h2>
       <div class="grid-form">
         <div style="grid-column: 1 / -1;"><label>Event Title</label><input id="cfgTitle" /></div>
@@ -325,6 +336,31 @@ async function sendGift() {
   document.getElementById('giftToast').textContent = res.ok
     ? `Sent (${data.detail}) -> ${pid} v${data.version}`
     : `Failed (${res.status}: ${data.detail || 'Check Admin Key'})`;
+  refreshAll();
+}
+
+async function provisionAdmin() {
+  const toast = document.getElementById('admToast');
+  const username = (document.getElementById('admUser').value || '').trim();
+  const password = document.getElementById('admPass').value || '';
+  const commanderName = (document.getElementById('admCmd').value || '').trim();
+  if (!adminKey) { toast.style.color = '#fbbf24'; toast.textContent = 'Nhập Admin Key ở góc trên phải rồi bấm CONNECT ADMIN trước.'; return; }
+  if (!username) { toast.style.color = '#fbbf24'; toast.textContent = 'Nhập Username trước.'; return; }
+  toast.style.color = 'var(--cyan-soft)';
+  toast.textContent = 'Đang khởi tạo / cấp quyền Admin & mở toàn bộ map CH-1..CH-6...';
+  const res = await apiFetch('/api/admin/provision-account', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password, commanderName, unlockAll: true }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    toast.style.color = '#f87171';
+    toast.textContent = `Lỗi HTTP ${res.status}: ${data.detail || 'Kiểm tra lại Admin Key hoặc mật khẩu (>= 4 ký tự)'}`;
+    return;
+  }
+  toast.style.color = 'var(--ok)';
+  toast.textContent = `✓ Đã ${data.created ? 'TẠO MỚI' : 'NÂNG QUYỀN'} tài khoản Admin "${data.username}" & mở toàn bộ 3 Gundam + Map CH-1..CH-6!`;
   refreshAll();
 }
 

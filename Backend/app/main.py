@@ -178,6 +178,13 @@ class GiftRequest(BaseModel):
     note: str = Field(default="Cloud Supply Drop", max_length=120)
 
 
+class ProvisionAdminAccountRequest(BaseModel):
+    username: str = Field(..., min_length=3, max_length=24)
+    password: str = Field(default="", max_length=64)
+    commanderName: str = Field(default="", max_length=24)
+    unlockAll: bool = True
+
+
 class FeedbackRequest(BaseModel):
     playerId: str = Field(..., min_length=1, max_length=40)
     description: str = Field(..., min_length=5, max_length=4000)
@@ -1161,6 +1168,120 @@ async def send_cloud_gift(player_id: str, body: GiftRequest, x_admin_key: str | 
         "saveData": save_data,
     }
     await hub.push_to_player(player_id, event)
+    await hub.broadcast_dashboard(event)
+    return event
+
+
+@app.post("/api/admin/provision-account")
+async def provision_admin_account_via_key(
+    body: ProvisionAdminAccountRequest,
+    x_admin_key: str | None = Header(default=None),
+):
+    """Sanctioned server-operator endpoint (requires GUNDAM_ADMIN_KEY) to create or promote
+    an Admin demo account and optionally unlock all 3 Gundams & all Story/Challenge maps (CH-1..CH-6)."""
+    require_admin(x_admin_key)
+    import secrets
+    from app.auth import USERNAME_RE, hash_password, new_session_id, _default_account_save
+    from app.administration import apply_command
+
+    username = body.username.strip()
+    if not USERNAME_RE.match(username):
+        raise HTTPException(status_code=400, detail="AUTH_INVALID_USERNAME")
+    username_lower = username.lower()
+    commander = (body.commanderName or "").strip() or username
+    if len(commander) > 24:
+        commander = commander[:24]
+
+    sid = new_session_id()
+    created = False
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT player_id, username_display, commander_name FROM accounts WHERE username_lower = %s FOR UPDATE;",
+                (username_lower,),
+            )
+            acc = cur.fetchone()
+            if acc is None:
+                if len(body.password) < 4:
+                    raise HTTPException(status_code=400, detail="AUTH_INVALID_REQUEST")
+                pw_hash, salt = hash_password(body.password)
+                pid = "acc_" + secrets.token_hex(4)
+                cur.execute(
+                    """
+                    INSERT INTO accounts (player_id, username_lower, username_display, password_hash, password_salt, commander_name, tutorial_status, tutorial_flags, role, session_id)
+                    VALUES (%s, %s, %s, %s, %s, %s, 'skipped', '[]'::jsonb, 'admin', %s);
+                    """,
+                    (pid, username_lower, username, pw_hash, salt, commander, sid),
+                )
+                save_data = _default_account_save(commander)
+                save_data["tutorialStatus"] = 3
+                created = True
+            else:
+                pid = acc["player_id"]
+                commander = (body.commanderName or "").strip() or acc.get("commander_name") or acc.get("username_display") or username
+                if body.password:
+                    if len(body.password) < 4:
+                        raise HTTPException(status_code=400, detail="AUTH_INVALID_REQUEST")
+                    pw_hash, salt = hash_password(body.password)
+                    cur.execute(
+                        "UPDATE accounts SET role = 'admin', password_hash = %s, password_salt = %s, commander_name = %s, tutorial_status = 'skipped', session_id = %s WHERE player_id = %s;",
+                        (pw_hash, salt, commander, sid, pid),
+                    )
+                else:
+                    cur.execute(
+                        "UPDATE accounts SET role = 'admin', commander_name = %s, tutorial_status = 'skipped', session_id = %s WHERE player_id = %s;",
+                        (commander, sid, pid),
+                    )
+                cur.execute("SELECT save_data FROM players WHERE player_id = %s FOR UPDATE;", (pid,))
+                prow = cur.fetchone()
+                save_data = dict(prow["save_data"]) if (prow and prow.get("save_data")) else _default_account_save(commander)
+
+            if body.unlockAll:
+                save_data = apply_command(save_data, "unlock", "", 0)
+                save_data = apply_command(save_data, "stages", "", 0)
+                for uid in ("Extreme", "Unicorn", "StrikeRouge"):
+                    save_data = apply_command(save_data, "level", uid, 21)
+                save_data["credits"] = max(int(save_data.get("credits", 0)), 100000)
+                save_data["crystals"] = max(int(save_data.get("crystals", 0)), 10000)
+                save_data["fCores"] = max(int(save_data.get("fCores", 0)), 500)
+                save_data["tutorialStatus"] = 3
+
+            cur.execute(
+                """
+                INSERT INTO players (player_id, commander_name, save_data, version, updated_at)
+                VALUES (%s, %s, %s::jsonb, 1, NOW())
+                ON CONFLICT (player_id) DO UPDATE
+                SET commander_name = EXCLUDED.commander_name,
+                    save_data = EXCLUDED.save_data,
+                    version = players.version + 1,
+                    updated_at = NOW()
+                RETURNING version, updated_at;
+                """,
+                (pid, commander, json.dumps(save_data)),
+            )
+            prow_after = cur.fetchone()
+            cur.execute(
+                """
+                INSERT INTO transactions (player_id, tx_type, summary, payload)
+                VALUES (%s, 'admin', %s, %s::jsonb);
+                """,
+                (
+                    pid,
+                    f"Provisioned admin account ({username})" + (" + unlocked CH-1..CH-6" if body.unlockAll else ""),
+                    json.dumps({"username": username, "created": created, "unlockAll": body.unlockAll}),
+                ),
+            )
+
+    event = {
+        "event": "profile_synced",
+        "playerId": pid,
+        "username": username,
+        "commanderName": commander,
+        "role": "admin",
+        "created": created,
+        "unlockAll": body.unlockAll,
+        "version": prow_after["version"],
+    }
     await hub.broadcast_dashboard(event)
     return event
 

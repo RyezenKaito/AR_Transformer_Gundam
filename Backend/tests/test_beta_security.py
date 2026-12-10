@@ -81,6 +81,7 @@ class BetaSecurityTests(unittest.TestCase):
             self.assertEqual(403,self.client.post('/api/player/beta_a/gift',json={}).status_code)
             self.assertEqual(403,self.client.get('/api/players').status_code)
             self.assertEqual(403,self.client.get('/api/transactions').status_code)
+            self.assertEqual(403,self.client.post('/api/admin/provision-account',json={'username':'phucadmin','password':'secret123','unlockAll':True}).status_code)
 
     def test_feedback_ownership_and_payload_limits(self):
         payload={'playerId':'beta_a','description':'Test report','diagnostics':'No live data'}
