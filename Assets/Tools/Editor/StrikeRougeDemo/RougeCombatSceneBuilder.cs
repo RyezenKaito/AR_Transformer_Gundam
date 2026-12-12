@@ -19,11 +19,11 @@ namespace GundamGame.CombatDemo.Editor
     {
         public const string ScenePath = "Assets/Sandbox/StrikeRougeCombat/Scenes/StrikeRougeCombatDemo.unity";
         const string Art = "Assets/Sandbox/StrikeRougeCombat/Materials";
-        [MenuItem("Gundam/Strike Rouge/Open Combat Demo")]
+        [MenuItem("Gundam/Strike Rouge/Open Story Battle")]
         public static void OpenDemo()
         {
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-                EditorSceneManager.OpenScene("Assets/Sandbox/CombatTest/Scenes/Combat Test.unity");
+                EditorSceneManager.OpenScene("Assets/Game/Scenes/Story/Stage_1_1.unity");
         }
         [MenuItem("Gundam/Strike Rouge/Create Combat Demo")]
         public static void CreateFromMenu()

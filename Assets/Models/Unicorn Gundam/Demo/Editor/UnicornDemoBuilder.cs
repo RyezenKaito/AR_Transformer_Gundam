@@ -24,10 +24,10 @@ namespace UnicornDemo.Editor
         static string ProjectRoot => Path.GetDirectoryName(Application.dataPath);
         static string ReportPath => Path.Combine(ProjectRoot,"Builds","UnicornDemo","build-status.json");
 
-        [MenuItem("Unicorn Combat/Open Demo")]
+        [MenuItem("Unicorn Combat/Open Story Battle")]
         static void OpenCombatDemo()
         {
-            const string combatScenePath = "Assets/Sandbox/CombatTest/Scenes/Combat Test.unity";
+            const string combatScenePath = "Assets/Game/Scenes/Story/Stage_1_1.unity";
             var scene = SceneManager.GetSceneByPath(combatScenePath);
             if (scene.IsValid() && scene.isLoaded)
             {
@@ -38,7 +38,7 @@ namespace UnicornDemo.Editor
                 EditorSceneManager.OpenScene(combatScenePath);
         }
 
-        [MenuItem("Unicorn Combat/Open Demo", true)]
+        [MenuItem("Unicorn Combat/Open Story Battle", true)]
         static bool CanOpenCombatDemo() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
         public static void Prepare()

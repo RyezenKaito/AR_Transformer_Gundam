@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoTrain · Theo dõi huấn luyện</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="AutoTrain trang chủ"><span class="brand-mark" aria-hidden="true"></span>AutoTrain<span class="brand-project">Gundam</span></a>
+    <div class="live-controls"><span id="connection" class="connection" role="status">Đang kết nối</span><button id="pause" class="button subtle" aria-pressed="false">Tạm dừng cập nhật</button></div>
+  </header>
+  <main>
+    <div class="page-heading">
+      <div><h1>Theo dõi huấn luyện</h1><p id="run-subtitle" class="muted">PPO + GRU và Skill Advisor</p></div>
+      <div class="run-picker"><label for="run">Lượt train</label><select id="run" aria-label="Chọn lượt train"><option value="">Đang tải…</option></select></div>
+    </div>
+    <div id="error" class="error" role="alert" hidden></div>
+    <section class="run-overview" aria-label="Tiến độ lượt train">
+      <div class="run-progress">
+        <div class="progress-heading"><span id="phase">Đang đọc dữ liệu</span><strong id="percentage">—</strong></div>
+        <div class="progress-track" role="progressbar" aria-label="Ngân sách thời gian train đã qua" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+        <span id="timeline" class="caption">Tiến độ theo thời gian</span>
+      </div>
+      <div class="overview-cell"><span class="label">Thời gian còn lại</span><strong id="remaining">—</strong><span id="deadline" class="caption"></span></div>
+      <div class="overview-cell"><span class="label">Thiết bị train</span><strong id="device">—</strong><span id="device-note" class="caption"></span></div>
+      <div class="overview-cell"><span class="label">Model</span><strong id="model-count">—</strong><span id="init" class="caption"></span></div>
+    </section>
+    <nav class="tabs" aria-label="Các mục theo dõi">
+      <button class="tab active" id="tab-overview" data-view="overview" aria-current="page">Tổng quan</button>
+      <button class="tab" id="tab-metrics" data-view="metrics">Chỉ số học</button>
+      <button class="tab" id="tab-logs" data-view="logs">Log</button>
+      <button class="tab" id="tab-results" data-view="results">Kết quả</button>
+    </nav>
+    <section id="view-overview" aria-labelledby="tab-overview">
+      <div class="section-heading"><h2>Chất lượng model</h2><span class="caption">Eval trên seed cố định · so với đầu lượt train</span></div>
+      <div id="models" class="model-grid"></div>
+      <p class="context-note">Train win rate thay đổi theo độ khó của các trận được lấy mẫu. Đánh giá tiến bộ bằng eval cùng bộ seed và từng level.</p>
+    </section>
+    <section id="view-metrics" aria-labelledby="tab-metrics" hidden>
+      <div class="section-heading"><h2>Chỉ số học</h2><div class="field-inline"><label for="metric-model">Model</label><select id="metric-model" aria-label="Model xem chỉ số"></select></div></div>
+      <div id="training-stats" class="stat-strip"></div>
+      <div class="diagnostic-grid">
+        <section class="card chart-card"><div class="card-heading"><h3>Loss</h3><span class="caption">Theo thời gian train</span></div><canvas id="loss-chart" role="img" aria-label="Biểu đồ loss"></canvas></section>
+        <section class="card chart-card"><div class="card-heading"><h3>Reward</h3><span class="caption">Trung bình trong train</span></div><canvas id="reward-chart" role="img" aria-label="Biểu đồ reward"></canvas></section>
+        <section class="card chart-card"><div class="card-heading"><h3>Train win rate</h3><span class="caption">Tập trận được lấy mẫu (%)</span></div><canvas id="train-chart" role="img" aria-label="Biểu đồ tỷ lệ thắng trong train"></canvas></section>
+        <section class="card chart-card"><div class="card-heading"><label for="metric-key">Metric bổ sung</label><select id="metric-key" aria-label="Chọn metric bổ sung"></select></div><canvas id="extra-chart" role="img" aria-label="Biểu đồ metric bổ sung"></canvas></section>
+      </div>
+      <div class="section-heading lower"><h2>Checkpoint & điều kiện dừng</h2><div id="metric-downloads" class="link-row"></div></div>
+      <div id="training-details" class="card detail-list"></div>
+    </section>
+    <section id="view-logs" aria-labelledby="tab-logs" hidden>
+      <div class="section-heading"><h2>Log trực tiếp</h2><span class="caption">180 dòng cuối mỗi nguồn</span></div>
+      <div class="log-toolbar">
+        <select id="log-source" aria-label="Nguồn log"><option value="console">Pipeline</option><option value="ppo">PPO + GRU</option><option value="advisor">Skill Advisor</option></select>
+        <input id="filter" type="search" placeholder="Tìm trong log…" aria-label="Lọc log">
+        <label class="checkbox-label"><input id="follow" type="checkbox" checked> Cuộn theo log</label>
+        <button id="download" class="button">Tải log gần nhất</button>
+      </div>
+      <pre id="logs" tabindex="0" aria-label="Nội dung log">Đang đọc log…</pre>
+    </section>
+    <section id="view-results" aria-labelledby="tab-results" hidden>
+      <div class="section-heading"><h2>Kết quả cuối lượt train</h2><div id="report-links" class="link-row"></div></div>
+      <div id="results"></div><div id="figures" class="gallery"></div>
+    </section>
+    <footer><span id="path"></span><span>Cập nhật mỗi 5 giây</span></footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

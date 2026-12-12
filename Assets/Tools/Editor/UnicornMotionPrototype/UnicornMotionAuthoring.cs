@@ -139,5 +139,7 @@ namespace GundamGame.UnicornPrototype.Editor
         }
         [MenuItem("Gundam/Unicorn/Open Animation Prototype")]
         static void Open() { if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(ScenePath); }
+        [MenuItem("Gundam/Unicorn/Open Animation Prototype", true)]
+        static bool CanOpen() => File.Exists(ScenePath) && !EditorApplication.isPlayingOrWillChangePlaymode;
     }
 }

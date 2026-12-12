@@ -21,10 +21,10 @@ namespace GundamGame.CombatDemo
         string message;
         Vector2 scroll;
         Rect selectorBounds;
-        const string ScenePath = "Assets/Sandbox/CombatTest/Scenes/Combat Test.unity";
+        const string ScenePath = "Assets/Game/Scenes/Story/Stage_1_1.unity";
 
 #if UNITY_EDITOR
-        [UnityEditor.MenuItem("Gundam/Combat/Open Test Scene")]
+        [UnityEditor.MenuItem("Gundam/Combat/Open Story Battle")]
         static void Open()
         {
             if(!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode &&

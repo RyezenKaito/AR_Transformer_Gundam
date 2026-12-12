@@ -36,6 +36,7 @@ namespace GundamGame.UnicornPrototype.Editor
         public static void Run()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play first.");
+            if(!File.Exists(UnicornMotionAuthoring.ScenePath))throw new InvalidOperationException("Build the animation prototype before validating it.");
             SessionState.SetString("UnicornMotionPrototype.OldStartScene",AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
             EditorSceneManager.playModeStartScene=AssetDatabase.LoadAssetAtPath<SceneAsset>(UnicornMotionAuthoring.ScenePath);
             SessionState.SetBool(Running,true);step=0;results.Clear();
@@ -43,6 +44,8 @@ namespace GundamGame.UnicornPrototype.Editor
             EditorWindow.GetWindow(typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.GameView")).Focus();
             EditorApplication.isPlaying=true;
         }
+        [MenuItem("Gundam/Unicorn/Validate Animation Prototype", true)]
+        static bool CanRun() => File.Exists(UnicornMotionAuthoring.ScenePath) && !EditorApplication.isPlayingOrWillChangePlaymode;
         static void Check(bool pass,string text){results.Add((pass?"PASS: ":"FAIL: ")+text);if(!pass)throw new Exception(text);}
         static void Capture(string name) { ScreenCapture.CaptureScreenshot(Path.GetFullPath(UnicornMotionAuthoring.Report+"/"+name+".png")); }
         static void SetPreviewResolution()
